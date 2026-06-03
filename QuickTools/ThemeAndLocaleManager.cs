@@ -13,14 +13,60 @@ public static class ThemeAndLocaleManager
 {
     private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
 
+    private static readonly string SettingsFolder = System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "QuickTools"
+    );
+    private static readonly string SettingsFile = System.IO.Path.Combine(SettingsFolder, "settings.json");
+
     public static string Theme { get; set; } = "System"; // "System", "Dark", "Light"
     public static string Language { get; set; } = "System"; // "System", "pl", "en"
 
     public static event Action? ResourceChanged;
 
+    public class AppSettingsModel
+    {
+        public string Theme { get; set; } = "System";
+        public string Language { get; set; } = "System";
+    }
+
     public static void Initialize()
     {
+        LoadSettings();
         ApplyThemeAndLanguage();
+    }
+
+    public static void LoadSettings()
+    {
+        try
+        {
+            if (System.IO.File.Exists(SettingsFile))
+            {
+                string json = System.IO.File.ReadAllText(SettingsFile);
+                var model = System.Text.Json.JsonSerializer.Deserialize<AppSettingsModel>(json);
+                if (model != null)
+                {
+                    Theme = model.Theme ?? "System";
+                    Language = model.Language ?? "System";
+                }
+            }
+        }
+        catch { }
+    }
+
+    public static void SaveSettings()
+    {
+        try
+        {
+            if (!System.IO.Directory.Exists(SettingsFolder))
+            {
+                System.IO.Directory.CreateDirectory(SettingsFolder);
+            }
+            var model = new AppSettingsModel { Theme = Theme, Language = Language };
+            string json = System.Text.Json.JsonSerializer.Serialize(model, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            System.IO.File.WriteAllText(SettingsFile, json);
+        }
+        catch { }
     }
 
     public static void ApplyThemeAndLanguage()
@@ -224,6 +270,20 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgEncryptSuccess"] = "Plik PDF został pomyślnie zaszyfrowany!";
             dict["PdfMsgEncryptFailed"] = "Błąd szykowania pliku PDF: {0}";
             dict["PdfMsgInvalidPageNum"] = "Proszę podać poprawny numer strony (0 lub większy).";
+
+            // Settings View
+            dict["SettingsTitle"] = "USTAWIENIA";
+            dict["SettingsSubtitle"] = "Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.";
+            dict["SettingsThemeLabel"] = "MOTYW KOLORYSTYCZNY";
+            dict["SettingsLanguageLabel"] = "JĘZYK INTERFEJSU";
+            dict["SettingsSaveBtn"] = "ZAPISZ USTAWIENIA";
+            dict["SettingsSavedMsg"] = "Ustawienia zostały zapisane!";
+            dict["ThemeSystem"] = "Systemowy";
+            dict["ThemeDark"] = "Ciemny";
+            dict["ThemeLight"] = "Jasny";
+            dict["LangSystem"] = "Systemowy";
+            dict["LangPolish"] = "Polski";
+            dict["LangEnglish"] = "Angielski";
         }
         else
         {
@@ -307,6 +367,20 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgEncryptSuccess"] = "PDF file encrypted successfully!";
             dict["PdfMsgEncryptFailed"] = "Failed to encrypt PDF file: {0}";
             dict["PdfMsgInvalidPageNum"] = "Please enter a valid page number (0 or greater).";
+
+            // Settings View
+            dict["SettingsTitle"] = "SETTINGS";
+            dict["SettingsSubtitle"] = "Configure application theme color scheme and user interface language.";
+            dict["SettingsThemeLabel"] = "COLOR SCHEME THEME";
+            dict["SettingsLanguageLabel"] = "INTERFACE LANGUAGE";
+            dict["SettingsSaveBtn"] = "SAVE SETTINGS";
+            dict["SettingsSavedMsg"] = "Settings saved successfully!";
+            dict["ThemeSystem"] = "System";
+            dict["ThemeDark"] = "Dark";
+            dict["ThemeLight"] = "Light";
+            dict["LangSystem"] = "System";
+            dict["LangPolish"] = "Polish";
+            dict["LangEnglish"] = "English";
         }
     }
 }

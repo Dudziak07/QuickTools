@@ -14,9 +14,11 @@ public class MainWindow : Window
     private readonly ContentControl _contentArea;
     private readonly ImageConverterView _imageConverterView;
     private readonly PdfToolsView _pdfToolsView;
+    private readonly SettingsView _settingsView;
 
     private Button _btnImages = null!;
     private Button _btnPdf = null!;
+    private Button _btnSettings = null!;
 
     private string _currentView = "Images";
 
@@ -27,6 +29,7 @@ public class MainWindow : Window
         // Instantiate views
         _imageConverterView = new ImageConverterView();
         _pdfToolsView = new PdfToolsView();
+        _settingsView = new SettingsView();
 
         // Content area
         _contentArea = new ContentControl();
@@ -116,8 +119,16 @@ public class MainWindow : Window
         _btnPdf.SetResourceReference(ContentControl.ContentProperty, "NavPdf");
         _btnPdf.Click += (s, e) => SwitchToView("PDF");
 
+        _btnSettings = new Button
+        {
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        _btnSettings.SetResourceReference(ContentControl.ContentProperty, "NavSettings");
+        _btnSettings.Click += (s, e) => SwitchToView("Settings");
+
         navPanel.Children.Add(_btnImages);
         navPanel.Children.Add(_btnPdf);
+        navPanel.Children.Add(_btnSettings);
         Grid.SetRow(navPanel, 1);
         sidebarGrid.Children.Add(navPanel);
 
@@ -160,12 +171,21 @@ public class MainWindow : Window
             _contentArea.Content = _imageConverterView;
             StyleSidebarButton(_btnImages, true);
             StyleSidebarButton(_btnPdf, false);
+            StyleSidebarButton(_btnSettings, false);
         }
         else if (viewName == "PDF")
         {
             _contentArea.Content = _pdfToolsView;
             StyleSidebarButton(_btnImages, false);
             StyleSidebarButton(_btnPdf, true);
+            StyleSidebarButton(_btnSettings, false);
+        }
+        else if (viewName == "Settings")
+        {
+            _contentArea.Content = _settingsView;
+            StyleSidebarButton(_btnImages, false);
+            StyleSidebarButton(_btnPdf, false);
+            StyleSidebarButton(_btnSettings, true);
         }
     }
 
