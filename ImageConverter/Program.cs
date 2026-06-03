@@ -57,7 +57,7 @@ public class MainWindow : Window
 
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif"
+        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga"
     };
 
     private readonly List<string> _files = new();
@@ -322,6 +322,10 @@ public class MainWindow : Window
         _formatComboBox.Items.Add("WebP");
         _formatComboBox.Items.Add("HEIC");
         _formatComboBox.Items.Add("BMP");
+        _formatComboBox.Items.Add("GIF");
+        _formatComboBox.Items.Add("TIFF");
+        _formatComboBox.Items.Add("ICO");
+        _formatComboBox.Items.Add("PDF");
         _formatComboBox.SelectedIndex = 0;
         formatCard.Children.Add(_formatComboBox);
         rightPanel.Children.Add(CreateBorderContainer(formatCard));
@@ -691,6 +695,10 @@ public class MainWindow : Window
             "WebP" => MagickFormat.WebP,
             "HEIC" => MagickFormat.Heic,
             "BMP" => MagickFormat.Bmp,
+            "GIF" => MagickFormat.Gif,
+            "TIFF" => MagickFormat.Tiff,
+            "ICO" => MagickFormat.Ico,
+            "PDF" => MagickFormat.Pdf,
             _ => MagickFormat.Jpg
         };
 
@@ -945,6 +953,9 @@ internal class ConversionEngine(int maxDegreeOfParallelism)
             MagickFormat.WebP => "webp",
             MagickFormat.Heic => "heic",
             MagickFormat.Bmp => "bmp",
+            MagickFormat.Gif => "gif",
+            MagickFormat.Ico => "ico",
+            MagickFormat.Pdf => "pdf",
             MagickFormat.Tiff or MagickFormat.Tif => "tiff",
             _ => format.ToString().ToLowerInvariant()
         };
