@@ -208,6 +208,21 @@ public class MainWindow : Window
             Padding = new Thickness(6, 4, 6, 4),
             FontWeight = FontWeights.Bold
         };
+
+        // Add implicit style for ComboBoxItem inside the ComboBox's resources
+        var itemStyle = new Style(typeof(ComboBoxItem));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(CardBg)));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.PaddingProperty, new Thickness(8, 5, 8, 5)));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.BorderThicknessProperty, new Thickness(0)));
+        
+        var highlightTrigger = new Trigger { Property = ComboBoxItem.IsHighlightedProperty, Value = true };
+        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(AccentColor)));
+        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        itemStyle.Triggers.Add(highlightTrigger);
+
+        _formatComboBox.Resources.Add(typeof(ComboBoxItem), itemStyle);
+
         _formatComboBox.Items.Add("JPG");
         _formatComboBox.Items.Add("PNG");
         _formatComboBox.Items.Add("WebP");
