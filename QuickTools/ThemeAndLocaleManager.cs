@@ -292,6 +292,19 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgImagesSuccess"] = "Konwersja na PDF zakończona pomyślnie!";
             dict["PdfMsgImagesFailed"] = "Błąd konwersji obrazów na PDF: {0}";
 
+            // Rotate PDF View
+            dict["TabRotatePdf"] = "Obróć PDF";
+            dict["PdfRotateSource"] = "ŹRÓDŁOWY DOKUMENT PDF";
+            dict["PdfRotateAngle"] = "KĄT OBROTU";
+            dict["PdfRotateRange"] = "STRONY DO OBRÓCENIA (np. 1-4, 'wszystkie' dla wszystkich)";
+            dict["PdfRotateDest"] = "ZAPISZ OBRÓCONY PDF DO";
+            dict["PdfRotateBtn"] = "OBRÓĆ STRONY PDF";
+            dict["PdfAngle90"] = "90° W prawo";
+            dict["PdfAngle180"] = "180°";
+            dict["PdfAngle270"] = "270° W prawo (90° W lewo)";
+            dict["PdfMsgRotateSuccess"] = "Strony PDF zostały pomyślnie obrócone!";
+            dict["PdfMsgRotateFailed"] = "Błąd obracania stron PDF: {0}";
+
             // Settings View
             dict["SettingsTitle"] = "USTAWIENIA";
             dict["SettingsSubtitle"] = "Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.";
@@ -402,6 +415,19 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgAddImages"] = "Please add at least 1 image to convert.";
             dict["PdfMsgImagesSuccess"] = "Converted to PDF successfully!";
             dict["PdfMsgImagesFailed"] = "Failed to convert images to PDF: {0}";
+
+            // Rotate PDF View
+            dict["TabRotatePdf"] = "Rotate PDF";
+            dict["PdfRotateSource"] = "SOURCE PDF DOCUMENT";
+            dict["PdfRotateAngle"] = "ROTATION ANGLE";
+            dict["PdfRotateRange"] = "PAGES TO ROTATE (e.g. 1-4, 'all' for all)";
+            dict["PdfRotateDest"] = "SAVE ROTATED PDF TO";
+            dict["PdfRotateBtn"] = "ROTATE PDF PAGES";
+            dict["PdfAngle90"] = "90° Clockwise";
+            dict["PdfAngle180"] = "180°";
+            dict["PdfAngle270"] = "270° Clockwise (90° Counter-Clockwise)";
+            dict["PdfMsgRotateSuccess"] = "PDF pages rotated successfully!";
+            dict["PdfMsgRotateFailed"] = "Failed to rotate PDF pages: {0}";
 
             // Settings View
             dict["SettingsTitle"] = "SETTINGS";

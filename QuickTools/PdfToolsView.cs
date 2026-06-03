@@ -119,6 +119,7 @@ public class PdfToolsView : UserControl
         tabControl.Items.Add(CreateTabItem("TabInsert", CreateInsertTabContent()));
         tabControl.Items.Add(CreateTabItem("TabEncrypt", CreateEncryptTabContent()));
         tabControl.Items.Add(CreateTabItem("TabImagesToPdf", CreateImagesToPdfTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabRotatePdf", CreateRotatePdfTabContent()));
 
         Grid.SetRow(tabControl, 1);
         rootGrid.Children.Add(tabControl);
@@ -1011,6 +1012,141 @@ public class PdfToolsView : UserControl
         catch (Exception ex)
         {
             string failMsg = TryFindResource("PdfMsgImagesFailed") as string ?? "Failed to convert images to PDF: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
+    #region Tab 6: Rotate PDF Pages
+
+    private TextBox _rotateSourceTxt = null!;
+    private ComboBox _rotateAngleCombo = null!;
+    private TextBox _rotateRangeTxt = null!;
+    private TextBox _rotateDestTxt = null!;
+
+    private UIElement CreateRotatePdfTabContent()
+    {
+        var mainPanel = new StackPanel { Margin = new Thickness(10) };
+
+        // Source PDF
+        _rotateSourceTxt = new TextBox();
+        var srcBrowseBtn = new Button();
+        srcBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
+        srcBrowseBtn.Click += (s, e) =>
+        {
+            var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
+            if (dlg.ShowDialog() == true)
+            {
+                _rotateSourceTxt.Text = dlg.FileName;
+                _rotateDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_rotated.pdf");
+            }
+        };
+        mainPanel.Children.Add(CreateFileRow("PdfRotateSource", _rotateSourceTxt, srcBrowseBtn));
+
+        // Angle Selector & Page Range Row
+        var optionsGrid = new Grid();
+        optionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        optionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) }); // Spacing
+        optionsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        _rotateAngleCombo = new ComboBox { Margin = new Thickness(0, 2, 0, 2) };
+        var item90 = new ComboBoxItem { Tag = 90 };
+        item90.SetResourceReference(ContentProperty, "PdfAngle90");
+        var item180 = new ComboBoxItem { Tag = 180 };
+        item180.SetResourceReference(ContentProperty, "PdfAngle180");
+        var item270 = new ComboBoxItem { Tag = 270 };
+        item270.SetResourceReference(ContentProperty, "PdfAngle270");
+        _rotateAngleCombo.Items.Add(item90);
+        _rotateAngleCombo.Items.Add(item180);
+        _rotateAngleCombo.Items.Add(item270);
+        _rotateAngleCombo.SelectedIndex = 0;
+
+        var angleRow = CreateInputRow("PdfRotateAngle", _rotateAngleCombo);
+        Grid.SetColumn(angleRow, 0);
+        optionsGrid.Children.Add(angleRow);
+
+        _rotateRangeTxt = new TextBox { Margin = new Thickness(0, 2, 0, 2) };
+        var rangeRow = CreateInputRow("PdfRotateRange", _rotateRangeTxt);
+        Grid.SetColumn(rangeRow, 2);
+        optionsGrid.Children.Add(rangeRow);
+
+        mainPanel.Children.Add(optionsGrid);
+
+        // Destination PDF
+        _rotateDestTxt = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "rotated.pdf") };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
+        destBrowseBtn.Click += (s, e) =>
+        {
+            var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
+            if (dlg.ShowDialog() == true)
+            {
+                _rotateDestTxt.Text = dlg.FileName;
+            }
+        };
+        mainPanel.Children.Add(CreateFileRow("PdfRotateDest", _rotateDestTxt, destBrowseBtn));
+
+        // Action Button
+        var actionBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
+        StyleButton(actionBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        actionBtn.SetResourceReference(Button.ContentProperty, "PdfRotateBtn");
+        actionBtn.Click += OnRotateExecuteClicked;
+        mainPanel.Children.Add(actionBtn);
+
+        var container = CreateControlContainer(mainPanel);
+        container.AllowDrop = true;
+        container.DragOver += OnPdfDragOver;
+        container.Drop += OnRotateDrop;
+        return container;
+    }
+
+    private void OnRotateDrop(object sender, DragEventArgs e)
+    {
+        var pdf = GetFirstPdfFromDrop(e);
+        if (pdf != null)
+        {
+            _rotateSourceTxt.Text = pdf;
+            _rotateDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_rotated.pdf");
+            e.Handled = true;
+        }
+    }
+
+    private void OnRotateExecuteClicked(object sender, RoutedEventArgs e)
+    {
+        string src = _rotateSourceTxt.Text;
+        string dest = _rotateDestTxt.Text;
+        string range = _rotateRangeTxt.Text;
+
+        if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
+        {
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(dest))
+        {
+            string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
+            MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        int angle = 90;
+        if (_rotateAngleCombo.SelectedItem is ComboBoxItem selectedItem && selectedItem.Tag is int tagVal)
+        {
+            angle = tagVal;
+        }
+
+        try
+        {
+            PdfEngine.RotatePages(src, dest, angle, range);
+            string okMsg = TryFindResource("PdfMsgRotateSuccess") as string ?? "PDF pages rotated successfully!";
+            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            string failMsg = TryFindResource("PdfMsgRotateFailed") as string ?? "Failed to rotate PDF pages: {0}";
             MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

@@ -163,6 +163,39 @@ internal static class PdfEngine
     }
 
     /// <summary>
+    /// Rotates specific or all pages of a PDF document by a given angle (90, 180, or 270 degrees).
+    /// </summary>
+    public static void RotatePages(string sourceFile, string destinationPath, int rotationAngle, string pageRange)
+    {
+        if (rotationAngle != 90 && rotationAngle != 180 && rotationAngle != 270 && rotationAngle != 0)
+        {
+            throw new ArgumentException("Rotation angle must be a multiple of 90 (0, 90, 180, 270).");
+        }
+
+        using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
+        using (var outputDocument = new PdfDocument())
+        {
+            int totalPages = inputDocument.PageCount;
+            HashSet<int>? pagesToRotate = null;
+            if (!string.IsNullOrWhiteSpace(pageRange) && !pageRange.Equals("all", StringComparison.OrdinalIgnoreCase) && !pageRange.Equals("wszystkie", StringComparison.OrdinalIgnoreCase))
+            {
+                pagesToRotate = new HashSet<int>(ParsePageRange(pageRange));
+            }
+
+            for (int idx = 0; idx < totalPages; idx++)
+            {
+                var page = outputDocument.AddPage(inputDocument.Pages[idx]);
+                int pageNum = idx + 1;
+                if (pagesToRotate == null || pagesToRotate.Contains(pageNum))
+                {
+                    page.Rotate = (page.Rotate + rotationAngle) % 360;
+                }
+            }
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
     /// Parses a string expression of page ranges like "1-3, 5, 7-10" into a list of page integers.
     /// </summary>
     private static List<int> ParsePageRange(string pageRange)
