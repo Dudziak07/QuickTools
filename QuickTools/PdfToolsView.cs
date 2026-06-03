@@ -72,10 +72,52 @@ public class PdfToolsView : UserControl
 
         // Style the TabControl items
         var tabItemStyle = new Style(typeof(TabItem));
-        tabItemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(DarkBg)));
-        tabItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(TextWhite)));
-        tabItemStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(12, 6, 12, 6)));
-        tabItemStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
+        
+        var template = new ControlTemplate(typeof(TabItem));
+        
+        var borderFactory = new FrameworkElementFactory(typeof(Border));
+        borderFactory.Name = "TabBorder";
+        borderFactory.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(24, 24, 24)));
+        borderFactory.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        borderFactory.SetValue(Border.BorderThicknessProperty, new Thickness(1, 1, 1, 0)); // top and sides border
+        borderFactory.SetValue(Border.PaddingProperty, new Thickness(16, 8, 16, 8));
+        borderFactory.SetValue(Border.MarginProperty, new Thickness(0, 0, 2, -1)); // overlap the content border slightly
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3, 3, 0, 0));
+
+        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenterFactory.Name = "TabContent";
+        presenterFactory.SetValue(ContentPresenter.ContentSourceProperty, "Header");
+        presenterFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        presenterFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        
+        borderFactory.AppendChild(presenterFactory);
+        template.VisualTree = borderFactory;
+
+        // Triggers for Selection, Hover
+        
+        // 1. Hover Trigger (when not selected)
+        var hoverTrigger = new MultiTrigger();
+        hoverTrigger.Conditions.Add(new Condition { Property = UIElement.IsMouseOverProperty, Value = true });
+        hoverTrigger.Conditions.Add(new Condition { Property = TabItem.IsSelectedProperty, Value = false });
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(36, 36, 38)), "TabBorder"));
+        hoverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(BorderColor), "TabBorder"));
+        hoverTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        template.Triggers.Add(hoverTrigger);
+
+        // 2. Selected Trigger
+        var selectedTrigger = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
+        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(CardBg), "TabBorder"));
+        selectedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(AccentColor), "TabBorder"));
+        selectedTrigger.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(1, 3, 1, 0), "TabBorder"));
+        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(AccentColor)));
+        selectedTrigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
+        template.Triggers.Add(selectedTrigger);
+
+        // Default inactive setters
+        tabItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(TextGrey)));
+        tabItemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(24, 24, 24))));
+        tabItemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
+
         tabControl.Resources.Add(typeof(TabItem), tabItemStyle);
 
         // Tab Items
