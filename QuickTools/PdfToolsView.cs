@@ -177,6 +177,41 @@ public class PdfToolsView : UserControl
         return border;
     }
 
+    private static void StyleListBox(ListBox listBox)
+    {
+        listBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
+        listBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
+        listBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+
+        var itemStyle = new Style(typeof(ListBoxItem));
+        
+        var template = new ControlTemplate(typeof(ListBoxItem));
+        var borderFactory = new FrameworkElementFactory(typeof(Border)) { Name = "ItemBorder" };
+        borderFactory.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        borderFactory.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
+        borderFactory.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"));
+        borderFactory.SetValue(Border.PaddingProperty, new Thickness(8, 6, 8, 6));
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+
+        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+        borderFactory.AppendChild(presenterFactory);
+        template.VisualTree = borderFactory;
+
+        // Hover Trigger
+        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush"), "ItemBorder"));
+        template.Triggers.Add(hoverTrigger);
+
+        // Selected Trigger
+        var selectedTrigger = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
+        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentBrush"), "ItemBorder"));
+        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
+        template.Triggers.Add(selectedTrigger);
+
+        itemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
+        listBox.ItemContainerStyle = itemStyle;
+    }
+
     private static Grid CreateFileRow(string labelKey, TextBox textBox, Button browseBtn)
     {
         var grid = new Grid { Margin = new Thickness(0, 5, 0, 15) };
@@ -268,9 +303,7 @@ public class PdfToolsView : UserControl
             Margin = new Thickness(0, 0, 10, 10),
             AllowDrop = true
         };
-        _mergeListBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
-        _mergeListBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
-        _mergeListBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+        StyleListBox(_mergeListBox);
         _mergeListBox.DragOver += OnPdfDragOver;
         _mergeListBox.Drop += OnMergeListDrop;
         Grid.SetColumn(_mergeListBox, 0);
@@ -398,7 +431,42 @@ public class PdfToolsView : UserControl
         _mergeListBox.Items.Clear();
         foreach (var file in _mergeFiles)
         {
-            _mergeListBox.Items.Add(Path.GetFileName(file));
+            var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Filename
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100, GridUnitType.Pixel) }); // Size
+
+            var nameText = new TextBlock
+            {
+                Text = Path.GetFileName(file),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = file,
+                Margin = new Thickness(2)
+            };
+            Grid.SetColumn(nameText, 0);
+            rowGrid.Children.Add(nameText);
+
+            string sizeStr = "Unknown";
+            try
+            {
+                var fi = new FileInfo(file);
+                double len = fi.Length;
+                sizeStr = len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
+            }
+            catch { }
+
+            var sizeText = new TextBlock
+            {
+                Text = sizeStr,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = System.Windows.TextAlignment.Right,
+                Margin = new Thickness(5, 0, 10, 0),
+                Opacity = 0.6
+            };
+            Grid.SetColumn(sizeText, 1);
+            rowGrid.Children.Add(sizeText);
+
+            _mergeListBox.Items.Add(rowGrid);
         }
     }
 
@@ -785,9 +853,7 @@ public class PdfToolsView : UserControl
             Margin = new Thickness(0, 0, 10, 10),
             AllowDrop = true
         };
-        _imagesListBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
-        _imagesListBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
-        _imagesListBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+        StyleListBox(_imagesListBox);
         _imagesListBox.DragOver += OnImagesDragOver;
         _imagesListBox.Drop += OnImagesDrop;
         Grid.SetColumn(_imagesListBox, 0);
@@ -969,7 +1035,42 @@ public class PdfToolsView : UserControl
         _imagesListBox.Items.Clear();
         foreach (var file in _imagesToPdfFiles)
         {
-            _imagesListBox.Items.Add(Path.GetFileName(file));
+            var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Filename
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100, GridUnitType.Pixel) }); // Size
+
+            var nameText = new TextBlock
+            {
+                Text = Path.GetFileName(file),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = file,
+                Margin = new Thickness(2)
+            };
+            Grid.SetColumn(nameText, 0);
+            rowGrid.Children.Add(nameText);
+
+            string sizeStr = "Unknown";
+            try
+            {
+                var fi = new FileInfo(file);
+                double len = fi.Length;
+                sizeStr = len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
+            }
+            catch { }
+
+            var sizeText = new TextBlock
+            {
+                Text = sizeStr,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = System.Windows.TextAlignment.Right,
+                Margin = new Thickness(5, 0, 10, 0),
+                Opacity = 0.6
+            };
+            Grid.SetColumn(sizeText, 1);
+            rowGrid.Children.Add(sizeText);
+
+            _imagesListBox.Items.Add(rowGrid);
         }
     }
 
