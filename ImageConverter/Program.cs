@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using ImageMagick;
@@ -12,10 +13,11 @@ namespace ImageConverter;
 
 internal class Program
 {
-    public static async Task Main(string[] args)
+    [STAThread]
+    public static void Main(string[] args)
     {
         var ui = new UiConsoleHandler();
-        await ui.RunAsync();
+        ui.RunAsync().GetAwaiter().GetResult();
     }
 }
 
@@ -59,47 +61,92 @@ internal class UiConsoleHandler
 
             if (choice == "Convert individual files")
             {
-                var input = AnsiConsole.Prompt(
-                    new TextPrompt<string>("Enter image file paths (comma-separated):")
-                        .Validate(input =>
-                        {
-                            if (string.IsNullOrWhiteSpace(input))
-                                return ValidationResult.Error("[red]Paths cannot be empty.[/]");
-
-                            var paths = input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-                            if (paths.Length == 0)
-                                return ValidationResult.Error("[red]Please enter at least one valid path.[/]");
-
-                            foreach (var path in paths)
-                            {
-                                if (!File.Exists(path))
-                                    return ValidationResult.Error($"[red]File not found: {path}[/]");
-
-                                var ext = Path.GetExtension(path);
-                                if (!SupportedExtensions.Contains(ext))
-                                    return ValidationResult.Error($"[red]Unsupported file format: {ext} for file '{path}'. Supported formats: JPG, PNG, WebP, HEIC, BMP, TIFF[/]");
-                            }
-                            return ValidationResult.Success();
-                        }));
-
-                filesToProcess = input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
-                if (filesToProcess.Count > 0)
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
                 {
-                    sourceDir = Path.GetDirectoryName(filesToProcess[0]);
+                    AnsiConsole.MarkupLine("[blue]Opening native file dialog...[/]");
+                    var selected = Win32Dialogs.SelectFilesDialog(
+                        "Select Image Files to Convert",
+                        "Image Files\0*.jpg;*.jpeg;*.png;*.webp;*.heic;*.bmp;*.tiff;*.tif\0All Files\0*.*\0"
+                    );
+
+                    if (selected != null && selected.Count > 0)
+                    {
+                        filesToProcess = selected;
+                        sourceDir = Path.GetDirectoryName(filesToProcess[0]);
+                        AnsiConsole.MarkupLine($"[green]Selected {filesToProcess.Count} file(s) via native dialog.[/]");
+                    }
+                    else
+                    {
+                        AnsiConsole.MarkupLine("[yellow]No files selected. Returning to main menu.[/]");
+                        AnsiConsole.WriteLine("Press Enter to continue...");
+                        Console.ReadLine();
+                        continue;
+                    }
+                }
+                else
+                {
+                    var input = AnsiConsole.Prompt(
+                        new TextPrompt<string>("Enter image file paths (comma-separated):")
+                            .Validate(input =>
+                            {
+                                if (string.IsNullOrWhiteSpace(input))
+                                    return ValidationResult.Error("[red]Paths cannot be empty.[/]");
+
+                                var paths = input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                                if (paths.Length == 0)
+                                    return ValidationResult.Error("[red]Please enter at least one valid path.[/]");
+
+                                foreach (var path in paths)
+                                {
+                                    if (!File.Exists(path))
+                                        return ValidationResult.Error($"[red]File not found: {path}[/]");
+
+                                    var ext = Path.GetExtension(path);
+                                    if (!SupportedExtensions.Contains(ext))
+                                        return ValidationResult.Error($"[red]Unsupported file format: {ext} for file '{path}'. Supported formats: JPG, PNG, WebP, HEIC, BMP, TIFF[/]");
+                                }
+                                return ValidationResult.Success();
+                            }));
+
+                    filesToProcess = input.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+                    if (filesToProcess.Count > 0)
+                    {
+                        sourceDir = Path.GetDirectoryName(filesToProcess[0]);
+                    }
                 }
             }
             else if (choice == "Convert entire directory")
             {
-                sourceDir = AnsiConsole.Prompt(
-                    new TextPrompt<string>("Enter the source directory path:")
-                        .Validate(path =>
-                        {
-                            if (string.IsNullOrWhiteSpace(path))
-                                return ValidationResult.Error("[red]Path cannot be empty.[/]");
-                            if (!Directory.Exists(path))
-                                return ValidationResult.Error("[red]Directory does not exist.[/]");
-                            return ValidationResult.Success();
-                        }));
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                {
+                    AnsiConsole.MarkupLine("[blue]Opening native folder dialog...[/]");
+                    var selectedDir = Win32Dialogs.SelectFolderDialog("Select Source Directory");
+                    if (!string.IsNullOrWhiteSpace(selectedDir))
+                    {
+                        sourceDir = selectedDir;
+                        AnsiConsole.MarkupLine($"[green]Selected directory: {sourceDir}[/]");
+                    }
+                    else
+                    {
+                        AnsiConsole.MarkupLine("[yellow]No directory selected. Returning to main menu.[/]");
+                        AnsiConsole.WriteLine("Press Enter to continue...");
+                        Console.ReadLine();
+                        continue;
+                    }
+                }
+                else
+                {
+                    sourceDir = AnsiConsole.Prompt(
+                        new TextPrompt<string>("Enter the source directory path:")
+                            .Validate(path =>
+                            {
+                                if (string.IsNullOrWhiteSpace(path))
+                                    return ValidationResult.Error("[red]Path cannot be empty.[/]");
+                                if (!Directory.Exists(path))
+                                    return ValidationResult.Error("[red]Directory does not exist.[/]");
+                                return ValidationResult.Success();
+                            }));
+                }
 
                 filesToProcess = Directory.EnumerateFiles(sourceDir)
                     .Where(f => SupportedExtensions.Contains(Path.GetExtension(f)))
@@ -141,14 +188,32 @@ internal class UiConsoleHandler
             }
             else
             {
-                destinationDir = AnsiConsole.Prompt(
-                    new TextPrompt<string>("Enter the destination directory path:")
-                        .Validate(path =>
-                        {
-                            if (string.IsNullOrWhiteSpace(path))
-                                return ValidationResult.Error("[red]Path cannot be empty.[/]");
-                            return ValidationResult.Success();
-                        }));
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                {
+                    AnsiConsole.MarkupLine("[blue]Opening native folder dialog...[/]");
+                    var selectedDir = Win32Dialogs.SelectFolderDialog("Select Destination Directory");
+                    if (!string.IsNullOrWhiteSpace(selectedDir))
+                    {
+                        destinationDir = selectedDir;
+                        AnsiConsole.MarkupLine($"[green]Selected destination: {destinationDir}[/]");
+                    }
+                    else
+                    {
+                        AnsiConsole.MarkupLine("[yellow]No directory selected. Defaulting to source directory.[/]");
+                        destinationDir = sourceDir ?? Directory.GetCurrentDirectory();
+                    }
+                }
+                else
+                {
+                    destinationDir = AnsiConsole.Prompt(
+                        new TextPrompt<string>("Enter the destination directory path:")
+                            .Validate(path =>
+                            {
+                                if (string.IsNullOrWhiteSpace(path))
+                                    return ValidationResult.Error("[red]Path cannot be empty.[/]");
+                                return ValidationResult.Success();
+                            }));
+                }
             }
 
             // Run conversion
@@ -410,3 +475,156 @@ internal class ConversionEngine(int maxDegreeOfParallelism)
         };
     }
 }
+
+#region Native Win32 File/Folder Dialogs
+
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal class OpenFileName
+{
+    public int structSize = 0;
+    public IntPtr dlgOwner = IntPtr.Zero;
+    public IntPtr instance = IntPtr.Zero;
+    public string? filter = null;
+    public string? customFilter = null;
+    public int maxCustFilter = 0;
+    public int filterIndex = 0;
+    public IntPtr file = IntPtr.Zero;
+    public int maxFile = 0;
+    public string? fileTitle = null;
+    public int maxFileTitle = 0;
+    public string? initialDir = null;
+    public string? title = null;
+    public int flags = 0;
+    public short fileOffset = 0;
+    public short fileExtension = 0;
+    public string? defExt = null;
+    public IntPtr custData = IntPtr.Zero;
+    public IntPtr hook = IntPtr.Zero;
+    public string? templateName = null;
+    public IntPtr reservedPtr = IntPtr.Zero;
+    public int reservedInt = 0;
+    public int flagsEx = 0;
+}
+
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal struct BROWSEINFO
+{
+    public IntPtr hwndOwner;
+    public IntPtr pidlRoot;
+    public IntPtr pszDisplayName;
+    public string lpszTitle;
+    public uint ulFlags;
+    public IntPtr lpfn;
+    public IntPtr lParam;
+    public int iImage;
+}
+
+internal static class Win32Dialogs
+{
+    [DllImport("comdlg32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    private static extern bool GetOpenFileName([In, Out] OpenFileName ofn);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern IntPtr SHBrowseForFolder(ref BROWSEINFO lpbi);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool SHGetPathFromIDList(IntPtr pidl, IntPtr pszPath);
+
+    [DllImport("ole32.dll")]
+    private static extern void CoTaskMemFree(IntPtr pv);
+
+    public static List<string>? SelectFilesDialog(string title, string filter)
+    {
+        var ofn = new OpenFileName();
+        ofn.structSize = Marshal.SizeOf(ofn);
+        ofn.filter = filter;
+        ofn.title = title;
+        // OFN_EXPLORER | OFN_ALLOWMULTISELECT | OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST
+        ofn.flags = 0x00080000 | 0x00000200 | 0x00001000 | 0x00000800;
+
+        int bufferSize = 2048 * 256; // 512KB buffer, holds thousands of file selections
+        IntPtr buffer = Marshal.AllocHGlobal(bufferSize);
+        
+        // Zero out the native buffer
+        byte[] zero = new byte[bufferSize];
+        Marshal.Copy(zero, 0, buffer, bufferSize);
+
+        ofn.file = buffer;
+        ofn.maxFile = bufferSize / 2; // Unicode (UTF-16) is 2 bytes per char
+
+        try
+        {
+            if (GetOpenFileName(ofn))
+            {
+                var result = new List<string>();
+                IntPtr currentPtr = buffer;
+                while (true)
+                {
+                    string? s = Marshal.PtrToStringUni(currentPtr);
+                    if (string.IsNullOrEmpty(s))
+                        break;
+                    result.Add(s);
+                    // Move pointer by (length + 1 null char) * 2 bytes
+                    currentPtr += (s.Length + 1) * 2;
+                }
+
+                if (result.Count == 1)
+                {
+                    return result;
+                }
+                else if (result.Count > 1)
+                {
+                    string dir = result[0];
+                    var files = new List<string>();
+                    for (int i = 1; i < result.Count; i++)
+                    {
+                        files.Add(Path.Combine(dir, result[i]));
+                    }
+                    return files;
+                }
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+        return null;
+    }
+
+    public static string? SelectFolderDialog(string title)
+    {
+        var bi = new BROWSEINFO();
+        bi.lpszTitle = title;
+        // BIF_NEWDIALOGSTYLE | BIF_USENEWUI
+        bi.ulFlags = 0x00000040 | 0x00000010;
+        bi.pszDisplayName = Marshal.AllocHGlobal(260 * 2);
+
+        try
+        {
+            IntPtr pidl = SHBrowseForFolder(ref bi);
+            if (pidl != IntPtr.Zero)
+            {
+                IntPtr pathBuffer = Marshal.AllocHGlobal(32768 * 2);
+                try
+                {
+                    if (SHGetPathFromIDList(pidl, pathBuffer))
+                    {
+                        return Marshal.PtrToStringUni(pathBuffer);
+                    }
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(pathBuffer);
+                    CoTaskMemFree(pidl);
+                }
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(bi.pszDisplayName);
+        }
+        return null;
+    }
+}
+
+#endregion
