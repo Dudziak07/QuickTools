@@ -258,8 +258,7 @@ public static class ThemeAndLocaleManager
             dict["PdfInsertDest"] = "ZAPISZ WYJŚCIOWY PDF DO";
             dict["PdfInsertBtn"] = "WSTAW PUSTĄ STRONĘ";
             dict["PdfEncryptSource"] = "ŹRÓDŁOWY DOKUMENT PDF";
-            dict["PdfEncryptUser"] = "HASŁO UŻYTKOWNIKA (wymagane do OTWARCIA)";
-            dict["PdfEncryptOwner"] = "HASŁO WŁAŚCICIELA (wymagane do EDYCJI/DRUKU/KOPIOWANIA)";
+            dict["PdfEncryptUser"] = "HASŁO ZABEZPIECZAJĄCE (wymagane do otwarcia PDF)";
             dict["PdfEncryptDest"] = "ZAPISZ ZASZYFROWANY PDF DO";
             dict["PdfEncryptBtn"] = "SZYFRUJ PDF";
 
@@ -274,7 +273,7 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgExtractFailed"] = "Błąd wyodrębniania stron: {0}";
             dict["PdfMsgInsertSuccess"] = "Pusta strona została pomyślnie wstawiona!";
             dict["PdfMsgInsertFailed"] = "Błąd wstawiania strony: {0}";
-            dict["PdfMsgSelectPassword"] = "Proszę podać przynajmniej jedno hasło (Użytkownika lub Właściciela).";
+            dict["PdfMsgSelectPassword"] = "Proszę podać hasło zabezpieczające.";
             dict["PdfMsgEncryptSuccess"] = "Plik PDF został pomyślnie zaszyfrowany!";
             dict["PdfMsgEncryptFailed"] = "Błąd szykowania pliku PDF: {0}";
             dict["PdfMsgInvalidPageNum"] = "Proszę podać poprawny numer strony (0 lub większy).";
@@ -317,8 +316,7 @@ public static class ThemeAndLocaleManager
             dict["PdfGenSymbols"] = "Znaki specjalne (!@#...)";
             dict["PdfGenBtn"] = "Generuj";
             dict["PdfGenCopy"] = "Kopiuj";
-            dict["PdfGenApplyUser"] = "Użyj jako Hasło Użytkownika";
-            dict["PdfGenApplyOwner"] = "Użyj jako Hasło Właściciela";
+            dict["PdfGenApplyUser"] = "Użyj jako Hasło";
             dict["PdfMsgEncryptSuccessMulti"] = "Pomyślnie zaszyfrowano {0} plików PDF!";
             dict["PdfMsgNoFilesEncrypt"] = "Proszę dodać pliki PDF do zaszyfrowania.";
             dict["PdfMsgCopied"] = "Hasło zostało skopiowane do schowka!";
@@ -400,8 +398,7 @@ public static class ThemeAndLocaleManager
             dict["PdfInsertDest"] = "SAVE OUTPUT PDF TO";
             dict["PdfInsertBtn"] = "INSERT BLANK PAGE";
             dict["PdfEncryptSource"] = "SOURCE PDF DOCUMENT";
-            dict["PdfEncryptUser"] = "USER PASSWORD (Required to OPEN PDF)";
-            dict["PdfEncryptOwner"] = "OWNER PASSWORD (Required to EDIT/PRINT/COPY)";
+            dict["PdfEncryptUser"] = "SECURITY PASSWORD (required to open PDF)";
             dict["PdfEncryptDest"] = "SAVE ENCRYPTED PDF TO";
             dict["PdfEncryptBtn"] = "ENCRYPT PDF";
 
@@ -416,7 +413,7 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgExtractFailed"] = "Failed to extract pages: {0}";
             dict["PdfMsgInsertSuccess"] = "Blank page inserted successfully!";
             dict["PdfMsgInsertFailed"] = "Failed to insert page: {0}";
-            dict["PdfMsgSelectPassword"] = "Please enter at least one password (User Password or Owner Password) to encrypt.";
+            dict["PdfMsgSelectPassword"] = "Please enter a security password.";
             dict["PdfMsgEncryptSuccess"] = "PDF file encrypted successfully!";
             dict["PdfMsgEncryptFailed"] = "Failed to encrypt PDF file: {0}";
             dict["PdfMsgInvalidPageNum"] = "Please enter a valid page number (0 or greater).";
@@ -459,8 +456,7 @@ public static class ThemeAndLocaleManager
             dict["PdfGenSymbols"] = "Special chars (!@#...)";
             dict["PdfGenBtn"] = "Generate";
             dict["PdfGenCopy"] = "Copy";
-            dict["PdfGenApplyUser"] = "Use as User Password";
-            dict["PdfGenApplyOwner"] = "Use as Owner Password";
+            dict["PdfGenApplyUser"] = "Use as Password";
             dict["PdfMsgEncryptSuccessMulti"] = "Successfully encrypted {0} PDF files!";
             dict["PdfMsgNoFilesEncrypt"] = "Please add PDF files to encrypt.";
             dict["PdfMsgCopied"] = "Password copied to clipboard!";

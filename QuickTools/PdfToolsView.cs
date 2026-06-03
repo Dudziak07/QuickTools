@@ -738,7 +738,6 @@ public class PdfToolsView : UserControl
     private readonly List<string> _encryptFiles = new();
     private TextBox _encryptDestDirTxt = null!;
     private PasswordBox _userPasswordBox = null!;
-    private PasswordBox _ownerPasswordBox = null!;
     private TextBlock _encryptDragDropWatermark = null!;
 
     // Password Generator fields
@@ -841,21 +840,9 @@ public class PdfToolsView : UserControl
 
         // 1. Passwords Card
         var pwPanel = new StackPanel();
-        var pwGrid = new Grid();
-        pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) });
-        pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-
         _userPasswordBox = new PasswordBox();
         var userRow = CreateInputRow("PdfEncryptUser", _userPasswordBox);
-        Grid.SetColumn(userRow, 0);
-        pwGrid.Children.Add(userRow);
-
-        _ownerPasswordBox = new PasswordBox();
-        var ownerRow = CreateInputRow("PdfEncryptOwner", _ownerPasswordBox);
-        Grid.SetColumn(ownerRow, 2);
-        pwGrid.Children.Add(ownerRow);
-        pwPanel.Children.Add(pwGrid);
+        pwPanel.Children.Add(userRow);
         
         var passwordsCard = CreateControlContainer(pwPanel);
         passwordsCard.Margin = new Thickness(0, 0, 0, 10);
@@ -983,15 +970,8 @@ public class PdfToolsView : UserControl
         useAsUserBtn.Click += (s, e) => { _userPasswordBox.Password = _generatedPasswordTxt.Text; };
         Grid.SetRow(useAsUserBtn, 1);
         Grid.SetColumn(useAsUserBtn, 0);
+        Grid.SetColumnSpan(useAsUserBtn, 3);
         genButtonsGrid.Children.Add(useAsUserBtn);
-
-        var useAsOwnerBtn = new Button();
-        StyleButton(useAsOwnerBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
-        useAsOwnerBtn.SetResourceReference(Button.ContentProperty, "PdfGenApplyOwner");
-        useAsOwnerBtn.Click += (s, e) => { _ownerPasswordBox.Password = _generatedPasswordTxt.Text; };
-        Grid.SetRow(useAsOwnerBtn, 1);
-        Grid.SetColumn(useAsOwnerBtn, 2);
-        genButtonsGrid.Children.Add(useAsOwnerBtn);
 
         genPanel.Children.Add(genButtonsGrid);
 
@@ -1205,11 +1185,10 @@ public class PdfToolsView : UserControl
         }
 
         string userPw = _userPasswordBox.Password;
-        string ownerPw = _ownerPasswordBox.Password;
 
-        if (string.IsNullOrEmpty(userPw) && string.IsNullOrEmpty(ownerPw))
+        if (string.IsNullOrEmpty(userPw))
         {
-            string failPw = TryFindResource("PdfMsgSelectPassword") as string ?? "Please enter at least one password (User Password or Owner Password) to encrypt.";
+            string failPw = TryFindResource("PdfMsgSelectPassword") as string ?? "Please enter a security password to encrypt.";
             MessageBox.Show(failPw, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -1228,7 +1207,7 @@ public class PdfToolsView : UserControl
             {
                 string filename = Path.GetFileNameWithoutExtension(file);
                 string destFile = Path.Combine(destDir, $"{filename}_encrypted.pdf");
-                PdfEngine.EncryptFile(file, destFile, userPw, ownerPw);
+                PdfEngine.EncryptFile(file, destFile, userPw);
             }
 
             string successMsg = string.Format(

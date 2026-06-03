@@ -98,9 +98,9 @@ internal static class PdfEngine
     }
 
     /// <summary>
-    /// Encrypts a PDF file with a user password and/or an owner password and sets permission restrictions.
+    /// Encrypts a PDF file with a password required to open the document.
     /// </summary>
-    public static void EncryptFile(string sourceFile, string destinationPath, string userPassword, string ownerPassword)
+    public static void EncryptFile(string sourceFile, string destinationPath, string password)
     {
         using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
         using (var outputDocument = new PdfDocument())
@@ -113,14 +113,9 @@ internal static class PdfEngine
 
             PdfSecuritySettings securitySettings = outputDocument.SecuritySettings;
             
-            if (!string.IsNullOrEmpty(userPassword))
+            if (!string.IsNullOrEmpty(password))
             {
-                securitySettings.UserPassword = userPassword;
-            }
-            
-            if (!string.IsNullOrEmpty(ownerPassword))
-            {
-                securitySettings.OwnerPassword = ownerPassword;
+                securitySettings.UserPassword = password;
             }
 
             // Standard secure restrictions
