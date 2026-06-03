@@ -1,0 +1,312 @@
+using System;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Media;
+using Microsoft.Win32;
+
+namespace ImageConverter;
+
+/// <summary>
+/// Manages application-wide theme (Dark/Light) and language localization (English/Polish) dynamically using WPF DynamicResources.
+/// </summary>
+public static class ThemeAndLocaleManager
+{
+    private const string PersonalizeKey = @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize";
+
+    public static string Theme { get; set; } = "System"; // "System", "Dark", "Light"
+    public static string Language { get; set; } = "System"; // "System", "pl", "en"
+
+    public static event Action? ResourceChanged;
+
+    public static void Initialize()
+    {
+        ApplyThemeAndLanguage();
+    }
+
+    public static void ApplyThemeAndLanguage()
+    {
+        // 1. Determine active theme (Dark vs Light)
+        bool isLight = false;
+        if (Theme.Equals("System", StringComparison.OrdinalIgnoreCase))
+        {
+            isLight = IsSystemLightTheme();
+        }
+        else if (Theme.Equals("Light", StringComparison.OrdinalIgnoreCase))
+        {
+            isLight = true;
+        }
+
+        // 2. Determine active language
+        string activeLang = "en";
+        if (Language.Equals("System", StringComparison.OrdinalIgnoreCase))
+        {
+            var localeName = CultureInfo.CurrentUICulture.Name;
+            if (localeName.StartsWith("pl", StringComparison.OrdinalIgnoreCase))
+            {
+                activeLang = "pl";
+            }
+        }
+        else
+        {
+            activeLang = Language.ToLowerInvariant();
+        }
+
+        var resources = Application.Current.Resources;
+        resources.Clear();
+
+        ApplyThemeResources(resources, isLight);
+        ApplyLanguageResources(resources, activeLang);
+
+        ResourceChanged?.Invoke();
+    }
+
+    private static bool IsSystemLightTheme()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(PersonalizeKey);
+            if (key != null)
+            {
+                var value = key.GetValue("AppsUseLightTheme");
+                if (value is int i)
+                {
+                    return i != 0;
+                }
+            }
+        }
+        catch { }
+        return false;
+    }
+
+    private static void ApplyThemeResources(ResourceDictionary dict, bool isLight)
+    {
+        if (isLight)
+        {
+            // Light Theme colors
+            dict["WindowBgBrush"] = new SolidColorBrush(Color.FromRgb(240, 242, 245));
+            dict["SidebarBgBrush"] = new SolidColorBrush(Color.FromRgb(228, 230, 235));
+            dict["CardBgBrush"] = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+            dict["InputBgBrush"] = new SolidColorBrush(Color.FromRgb(240, 242, 245));
+            dict["TextWhiteBrush"] = new SolidColorBrush(Color.FromRgb(28, 30, 33)); // dark grey/black
+            dict["TextGreyBrush"] = new SolidColorBrush(Color.FromRgb(96, 103, 112));
+            dict["BorderBrush"] = new SolidColorBrush(Color.FromRgb(204, 208, 213));
+            dict["AccentBrush"] = new SolidColorBrush(Color.FromRgb(0, 126, 133)); // slightly darker teal for contrast on light background
+            dict["AccentHoverBrush"] = new SolidColorBrush(Color.FromRgb(0, 162, 172));
+            
+            dict["ButtonBgBrush"] = new SolidColorBrush(Color.FromRgb(228, 230, 235));
+            dict["ButtonHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(216, 218, 223));
+            dict["ButtonTextBrush"] = new SolidColorBrush(Color.FromRgb(28, 30, 33));
+
+            dict["ButtonRedBgBrush"] = new SolidColorBrush(Color.FromRgb(254, 226, 226));
+            dict["ButtonRedHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(252, 165, 165));
+            dict["ButtonRedTextBrush"] = new SolidColorBrush(Color.FromRgb(153, 27, 27));
+
+            dict["ButtonGreyBgBrush"] = new SolidColorBrush(Color.FromRgb(209, 213, 219));
+            dict["ButtonGreyHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(156, 163, 175));
+            dict["ButtonGreyTextBrush"] = new SolidColorBrush(Color.FromRgb(55, 65, 81));
+
+            dict["SuccessTextBrush"] = new SolidColorBrush(Color.FromRgb(21, 128, 61));
+            dict["WarningTextBrush"] = new SolidColorBrush(Color.FromRgb(180, 110, 0));
+            dict["FailedTextBrush"] = new SolidColorBrush(Color.FromRgb(185, 28, 28));
+        }
+        else
+        {
+            // Dark Theme colors
+            dict["WindowBgBrush"] = new SolidColorBrush(Color.FromRgb(18, 18, 18));
+            dict["SidebarBgBrush"] = new SolidColorBrush(Color.FromRgb(25, 25, 25));
+            dict["CardBgBrush"] = new SolidColorBrush(Color.FromRgb(29, 29, 29));
+            dict["InputBgBrush"] = new SolidColorBrush(Color.FromRgb(18, 18, 18));
+            dict["TextWhiteBrush"] = new SolidColorBrush(Color.FromRgb(245, 245, 245));
+            dict["TextGreyBrush"] = new SolidColorBrush(Color.FromRgb(150, 150, 150));
+            dict["BorderBrush"] = new SolidColorBrush(Color.FromRgb(45, 45, 48));
+            dict["AccentBrush"] = new SolidColorBrush(Color.FromRgb(0, 173, 181));
+            dict["AccentHoverBrush"] = new SolidColorBrush(Color.FromRgb(0, 210, 220));
+
+            dict["ButtonBgBrush"] = new SolidColorBrush(Color.FromRgb(50, 50, 50));
+            dict["ButtonHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(70, 70, 70));
+            dict["ButtonTextBrush"] = new SolidColorBrush(Color.FromRgb(245, 245, 245));
+
+            dict["ButtonRedBgBrush"] = new SolidColorBrush(Color.FromRgb(80, 40, 40));
+            dict["ButtonRedHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(100, 50, 50));
+            dict["ButtonRedTextBrush"] = new SolidColorBrush(Color.FromRgb(245, 245, 245));
+
+            dict["ButtonGreyBgBrush"] = new SolidColorBrush(Color.FromRgb(80, 80, 80));
+            dict["ButtonGreyHoverBgBrush"] = new SolidColorBrush(Color.FromRgb(100, 100, 100));
+            dict["ButtonGreyTextBrush"] = new SolidColorBrush(Color.FromRgb(245, 245, 245));
+
+            dict["SuccessTextBrush"] = new SolidColorBrush(Color.FromRgb(0, 200, 80));
+            dict["WarningTextBrush"] = new SolidColorBrush(Color.FromRgb(255, 180, 0));
+            dict["FailedTextBrush"] = new SolidColorBrush(Color.FromRgb(220, 50, 50));
+        }
+    }
+
+    private static void ApplyLanguageResources(ResourceDictionary dict, string lang)
+    {
+        if (lang.Equals("pl", StringComparison.OrdinalIgnoreCase))
+        {
+            // Polish translations
+            dict["SidebarTitle"] = "QUICKTOOLS";
+            dict["SidebarSubtitle"] = "Przybornik Narzędzi";
+            dict["NavImages"] = "Konwerter Obrazów";
+            dict["NavPdf"] = "Narzędzia PDF";
+            dict["NavSettings"] = "Ustawienia";
+
+            // Image Converter View
+            dict["ImgTitle"] = "KONWERTER OBRAZÓW";
+            dict["ImgSubtitle"] = "Wielowątkowy silnik masowej konwersji formatów - .NET 10.0 WPF";
+            dict["AddFiles"] = "Dodaj pliki...";
+            dict["AddFolder"] = "Dodaj folder...";
+            dict["ClearList"] = "Wyczyść listę";
+            dict["SelectedCount"] = "Wybrane pliki: {0}";
+            dict["FormatHeader"] = "FORMAT DOCELOWY";
+            dict["DestHeader"] = "KATALOG DOCELOWY";
+            dict["SaveSource"] = "Zapisz w katalogu źródłowym";
+            dict["SaveCustom"] = "Zapisz w wybranym katalogu...";
+            dict["BrowseFolder"] = "...";
+            dict["ConvertBtn"] = "KONWERTUJ OBRAZY";
+            dict["OpenLog"] = "Otwórz dziennik błędów";
+            dict["ProgressIdle"] = "Postęp całkowity: Oczekiwanie";
+            dict["ProgressOverall"] = "Postęp całkowity: {0}% ({1}/{2})";
+            dict["StatusPending"] = "Oczekuje";
+            dict["StatusProcessing"] = "Konwersja";
+            dict["StatusCompleted"] = "Ukończono";
+            dict["StatusFailed"] = "Błąd";
+            dict["MsgSuccess"] = "Konwersja ukończona pomyślnie!";
+            dict["MsgFailed"] = "Wystąpiły błędy podczas konwersji.";
+            dict["MsgWarning"] = "Ostrzeżenie";
+            dict["MsgSelectDest"] = "Proszę wybrać folder docelowy.";
+            dict["MsgReadFolderError"] = "Nie udało się odczytać plików z folderu: {0}";
+            dict["MsgWriteLogError"] = "Nie udało się zapisać do pliku dziennika błędów: {0}";
+            dict["MsgOpenLogError"] = "Nie udało się otworzyć pliku dziennika błędów: {0}";
+            dict["MsgBatchComplete"] = "Masowa konwersja zakończona!\n\nSukces: {0}\nBłędy: {1}\nŁącznie: {2}";
+
+            // PDF Tools View
+            dict["PdfTitle"] = "NARZĘDZIA PDF";
+            dict["PdfSubtitle"] = "Łączenie dokumentów, wycinanie stron, wstawianie pustych stron oraz zabezpieczanie hasłem.";
+            dict["TabMerge"] = "Połącz PDF";
+            dict["TabExtract"] = "Wyodrębnij Strony";
+            dict["TabInsert"] = "Wstaw Stronę";
+            dict["TabEncrypt"] = "Szyfruj PDF";
+            dict["PdfMergeDest"] = "ZAPISZ POŁĄCZONY PDF DO";
+            dict["PdfMergeBtn"] = "POŁĄCZ DOKUMENTY PDF";
+            dict["PdfMergeAdd"] = "Dodaj PDF...";
+            dict["PdfMergeRemove"] = "Usuń";
+            dict["PdfMergeUp"] = "W górę";
+            dict["PdfMergeDown"] = "W dół";
+            dict["PdfMergeClear"] = "Wyczyść wszystko";
+            dict["PdfMergeSaveAs"] = "Zapisz jako...";
+            dict["PdfExtractSource"] = "ŹRÓDŁOWY DOKUMENT PDF";
+            dict["PdfExtractRange"] = "STRONY DO ZOSTAWIENIA (np. 1-4, 6, 8-10)";
+            dict["PdfExtractDest"] = "ZAPISZ WYODRĘBNIONY PDF DO";
+            dict["PdfExtractBtn"] = "WYODRĘBNIJ STRONY";
+            dict["PdfInsertSource"] = "ŹRÓDŁOWY DOKUMENT PDF";
+            dict["PdfInsertAfter"] = "WSTAW PUSTĄ STRONĘ PO STRONIE (0 dla początku)";
+            dict["PdfInsertDest"] = "ZAPISZ WYJŚCIOWY PDF DO";
+            dict["PdfInsertBtn"] = "WSTAW PUSTĄ STRONĘ";
+            dict["PdfEncryptSource"] = "ŹRÓDŁOWY DOKUMENT PDF";
+            dict["PdfEncryptUser"] = "HASŁO UŻYTKOWNIKA (wymagane do OTWARCIA)";
+            dict["PdfEncryptOwner"] = "HASŁO WŁAŚCICIELA (wymagane do EDYCJI/DRUKU/KOPIOWANIA)";
+            dict["PdfEncryptDest"] = "ZAPISZ ZASZYFROWANY PDF DO";
+            dict["PdfEncryptBtn"] = "SZYFRUJ PDF";
+
+            dict["PdfMsgAddMerge"] = "Proszę dodać co najmniej 2 pliki PDF do połączenia.";
+            dict["PdfMsgSelectSave"] = "Proszę wybrać miejsce zapisu wyjściowego pliku PDF.";
+            dict["PdfMsgMergeSuccess"] = "Pliki PDF zostały pomyślnie połączone!";
+            dict["PdfMsgMergeFailed"] = "Błąd łączenia plików PDF: {0}";
+            dict["PdfMsgSelectSource"] = "Proszę wybrać poprawny źródłowy plik PDF.";
+            dict["PdfMsgSelectRange"] = "Proszę podać zakres stron do wyodrębnienia (np. 1-3, 5).";
+            dict["PdfMsgSelectDest"] = "Proszę wybrać ścieżkę zapisu.";
+            dict["PdfMsgExtractSuccess"] = "Strony zostały pomyślnie wyodrębnione!";
+            dict["PdfMsgExtractFailed"] = "Błąd wyodrębniania stron: {0}";
+            dict["PdfMsgInsertSuccess"] = "Pusta strona została pomyślnie wstawiona!";
+            dict["PdfMsgInsertFailed"] = "Błąd wstawiania strony: {0}";
+            dict["PdfMsgSelectPassword"] = "Proszę podać przynajmniej jedno hasło (Użytkownika lub Właściciela).";
+            dict["PdfMsgEncryptSuccess"] = "Plik PDF został pomyślnie zaszyfrowany!";
+            dict["PdfMsgEncryptFailed"] = "Błąd szykowania pliku PDF: {0}";
+            dict["PdfMsgInvalidPageNum"] = "Proszę podać poprawny numer strony (0 lub większy).";
+        }
+        else
+        {
+            // English translations (default)
+            dict["SidebarTitle"] = "QUICKTOOLS";
+            dict["SidebarSubtitle"] = "Desktop Utility Toolbox";
+            dict["NavImages"] = "Image Converter";
+            dict["NavPdf"] = "PDF Utilities";
+            dict["NavSettings"] = "Settings";
+
+            // Image Converter View
+            dict["ImgTitle"] = "IMAGE CONVERTER";
+            dict["ImgSubtitle"] = "High-Performance Parallel Bulk Processing Engine - .NET 10.0 WPF";
+            dict["AddFiles"] = "Add Files...";
+            dict["AddFolder"] = "Add Folder...";
+            dict["ClearList"] = "Clear List";
+            dict["SelectedCount"] = "Files selected: {0}";
+            dict["FormatHeader"] = "TARGET FORMAT";
+            dict["DestHeader"] = "DESTINATION DIRECTORY";
+            dict["SaveSource"] = "Save in source directory";
+            dict["SaveCustom"] = "Save in custom directory...";
+            dict["BrowseFolder"] = "...";
+            dict["ConvertBtn"] = "CONVERT IMAGES";
+            dict["OpenLog"] = "Open Error Log";
+            dict["ProgressIdle"] = "Overall Progress: Idle";
+            dict["ProgressOverall"] = "Overall Progress: {0}% ({1}/{2})";
+            dict["StatusPending"] = "Pending";
+            dict["StatusProcessing"] = "Processing";
+            dict["StatusCompleted"] = "Completed";
+            dict["StatusFailed"] = "Failed";
+            dict["MsgSuccess"] = "Conversion batch completed successfully!";
+            dict["MsgFailed"] = "Conversion batch completed with errors.";
+            dict["MsgWarning"] = "Warning";
+            dict["MsgSelectDest"] = "Please select a custom destination directory.";
+            dict["MsgReadFolderError"] = "Failed to read files from folder: {0}";
+            dict["MsgWriteLogError"] = "Failed to write to converter_errors.log: {0}";
+            dict["MsgOpenLogError"] = "Failed to open converter_errors.log: {0}";
+            dict["MsgBatchComplete"] = "Conversion batch completed!\n\nSuccessful: {0}\nFailed: {1}\nTotal: {2}";
+
+            // PDF Tools View
+            dict["PdfTitle"] = "PDF UTILITIES";
+            dict["PdfSubtitle"] = "Merge documents, extract specific page ranges, insert blank pages, or secure PDFs with password encryption.";
+            dict["TabMerge"] = "Merge PDFs";
+            dict["TabExtract"] = "Extract Pages";
+            dict["TabInsert"] = "Insert Page";
+            dict["TabEncrypt"] = "Encrypt PDF";
+            dict["PdfMergeDest"] = "SAVE MERGED PDF TO";
+            dict["PdfMergeBtn"] = "MERGE PDF DOCUMENTS";
+            dict["PdfMergeAdd"] = "Add PDFs...";
+            dict["PdfMergeRemove"] = "Remove";
+            dict["PdfMergeUp"] = "Move Up";
+            dict["PdfMergeDown"] = "Move Down";
+            dict["PdfMergeClear"] = "Clear All";
+            dict["PdfMergeSaveAs"] = "Save As...";
+            dict["PdfExtractSource"] = "SOURCE PDF DOCUMENT";
+            dict["PdfExtractRange"] = "PAGES TO KEEP (e.g., 1-4, 6, 8-10)";
+            dict["PdfExtractDest"] = "SAVE EXTRACTED PDF TO";
+            dict["PdfExtractBtn"] = "EXTRACT PAGES";
+            dict["PdfInsertSource"] = "SOURCE PDF DOCUMENT";
+            dict["PdfInsertAfter"] = "INSERT BLANK PAGE AFTER PAGE NUMBER (Enter 0 for very beginning)";
+            dict["PdfInsertDest"] = "SAVE OUTPUT PDF TO";
+            dict["PdfInsertBtn"] = "INSERT BLANK PAGE";
+            dict["PdfEncryptSource"] = "SOURCE PDF DOCUMENT";
+            dict["PdfEncryptUser"] = "USER PASSWORD (Required to OPEN PDF)";
+            dict["PdfEncryptOwner"] = "OWNER PASSWORD (Required to EDIT/PRINT/COPY)";
+            dict["PdfEncryptDest"] = "SAVE ENCRYPTED PDF TO";
+            dict["PdfEncryptBtn"] = "ENCRYPT PDF";
+
+            dict["PdfMsgAddMerge"] = "Please add at least 2 PDF files to merge.";
+            dict["PdfMsgSelectSave"] = "Please select where to save the merged PDF document.";
+            dict["PdfMsgMergeSuccess"] = "PDF files merged successfully!";
+            dict["PdfMsgMergeFailed"] = "Failed to merge PDF files: {0}";
+            dict["PdfMsgSelectSource"] = "Please select a valid source PDF file.";
+            dict["PdfMsgSelectRange"] = "Please specify the page range to extract (e.g. 1-3, 5).";
+            dict["PdfMsgSelectDest"] = "Please select a destination path.";
+            dict["PdfMsgExtractSuccess"] = "Pages extracted successfully!";
+            dict["PdfMsgExtractFailed"] = "Failed to extract pages: {0}";
+            dict["PdfMsgInsertSuccess"] = "Blank page inserted successfully!";
+            dict["PdfMsgInsertFailed"] = "Failed to insert page: {0}";
+            dict["PdfMsgSelectPassword"] = "Please enter at least one password (User Password or Owner Password) to encrypt.";
+            dict["PdfMsgEncryptSuccess"] = "PDF file encrypted successfully!";
+            dict["PdfMsgEncryptFailed"] = "Failed to encrypt PDF file: {0}";
+            dict["PdfMsgInvalidPageNum"] = "Please enter a valid page number (0 or greater).";
+        }
+    }
+}

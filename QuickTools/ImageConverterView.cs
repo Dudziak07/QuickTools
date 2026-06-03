@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -20,15 +21,6 @@ namespace ImageConverter;
 /// </summary>
 public class ImageConverterView : UserControl
 {
-    // Color Palette
-    private static readonly Color DarkBg = Color.FromRgb(18, 18, 18);
-    private static readonly Color CardBg = Color.FromRgb(29, 29, 29);
-    private static readonly Color AccentColor = Color.FromRgb(0, 173, 181); // Teal
-    private static readonly Color AccentHover = Color.FromRgb(0, 210, 220);
-    private static readonly Color TextWhite = Color.FromRgb(245, 245, 245);
-    private static readonly Color TextGrey = Color.FromRgb(150, 150, 150);
-    private static readonly Color BorderColor = Color.FromRgb(45, 45, 48);
-
     private static readonly HashSet<string> SupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga"
@@ -60,9 +52,16 @@ public class ImageConverterView : UserControl
 
     public ImageConverterView()
     {
-        Background = new SolidColorBrush(DarkBg);
-        Foreground = new SolidColorBrush(TextWhite);
+        SetResourceReference(BackgroundProperty, "WindowBgBrush");
+        SetResourceReference(ForegroundProperty, "TextWhiteBrush");
+        
         CreateMainLayout();
+
+        // Subscribe to resource changed event
+        ThemeAndLocaleManager.ResourceChanged += RefreshLocalizedTexts;
+
+        // Perform initial translation load
+        RefreshLocalizedTexts();
     }
 
     private void CreateMainLayout()
@@ -76,18 +75,20 @@ public class ImageConverterView : UserControl
         var headerPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 15) };
         var titleText = new TextBlock
         {
-            Text = "IMAGE CONVERTER",
             FontSize = 24,
-            FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(AccentColor)
+            FontWeight = FontWeights.Bold
         };
+        titleText.SetResourceReference(TextBlock.TextProperty, "ImgTitle");
+        titleText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+
         var subtitleText = new TextBlock
         {
-            Text = "High-Performance Parallel Bulk Processing Engine - .NET 10.0 WPF",
             FontSize = 11,
-            Foreground = new SolidColorBrush(TextGrey),
             Margin = new Thickness(2, 2, 0, 0)
         };
+        subtitleText.SetResourceReference(TextBlock.TextProperty, "ImgSubtitle");
+        subtitleText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+
         headerPanel.Children.Add(titleText);
         headerPanel.Children.Add(subtitleText);
         Grid.SetRow(headerPanel, 0);
@@ -108,16 +109,16 @@ public class ImageConverterView : UserControl
 
         // File Toolbar
         var fileToolbar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 5) };
-        _addFilesBtn = new Button { Content = "Add Files...", Margin = new Thickness(0, 0, 5, 0) };
-        StyleButton(_addFilesBtn, AccentColor, TextWhite, AccentHover);
+        _addFilesBtn = new Button { Margin = new Thickness(0, 0, 5, 0) };
+        StyleButton(_addFilesBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
         _addFilesBtn.Click += OnAddFilesClicked;
 
-        _addFolderBtn = new Button { Content = "Add Folder...", Margin = new Thickness(0, 0, 5, 0) };
-        StyleButton(_addFolderBtn, Color.FromRgb(50, 50, 50), TextWhite, Color.FromRgb(70, 70, 70));
+        _addFolderBtn = new Button { Margin = new Thickness(0, 0, 5, 0) };
+        StyleButton(_addFolderBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
         _addFolderBtn.Click += OnAddFolderClicked;
 
-        _clearBtn = new Button { Content = "Clear List" };
-        StyleButton(_clearBtn, Color.FromRgb(80, 40, 40), TextWhite, Color.FromRgb(100, 50, 50));
+        _clearBtn = new Button();
+        StyleButton(_clearBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
         _clearBtn.Click += OnClearClicked;
 
         fileToolbar.Children.Add(_addFilesBtn);
@@ -129,12 +130,13 @@ public class ImageConverterView : UserControl
         // File Scroll Container
         var fileScrollBorder = new Border
         {
-            Background = new SolidColorBrush(CardBg),
-            BorderBrush = new SolidColorBrush(BorderColor),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Margin = new Thickness(0, 5, 0, 5)
         };
+        fileScrollBorder.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+        fileScrollBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+
         var fileScrollView = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -149,11 +151,10 @@ public class ImageConverterView : UserControl
         // File Stats Count
         _filesCountText = new TextBlock
         {
-            Text = "Files selected: 0",
             FontSize = 12,
-            Foreground = new SolidColorBrush(TextGrey),
             Margin = new Thickness(2, 2, 0, 0)
         };
+        _filesCountText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
         Grid.SetRow(_filesCountText, 2);
         leftPanel.Children.Add(_filesCountText);
 
@@ -164,15 +165,15 @@ public class ImageConverterView : UserControl
         var rightPanel = new StackPanel { Margin = new Thickness(10, 0, 0, 0) };
 
         // Card 1: Format Selector
-        var formatCard = CreateSettingsCard("TARGET FORMAT");
+        var formatCard = CreateSettingsCard("FormatHeader");
         _formatComboBox = new ComboBox
         {
-            Background = new SolidColorBrush(CardBg),
-            Foreground = new SolidColorBrush(TextWhite),
-            BorderBrush = new SolidColorBrush(BorderColor),
             Padding = new Thickness(6, 4, 6, 4),
             FontWeight = FontWeights.Bold
         };
+        _formatComboBox.SetResourceReference(ComboBox.BackgroundProperty, "CardBgBrush");
+        _formatComboBox.SetResourceReference(ComboBox.ForegroundProperty, "TextWhiteBrush");
+        _formatComboBox.SetResourceReference(ComboBox.BorderBrushProperty, "BorderBrush");
 
         // Create custom ControlTemplate for ComboBox to fully override Windows OS Aero2 style
         var comboBoxTemplate = new ControlTemplate(typeof(ComboBox));
@@ -181,14 +182,14 @@ public class ImageConverterView : UserControl
         // ToggleButton inside ComboBox Template
         var toggleButtonTemplate = new ControlTemplate(typeof(ToggleButton));
         var tbBorder = new FrameworkElementFactory(typeof(Border));
-        tbBorder.SetValue(Border.BackgroundProperty, new SolidColorBrush(CardBg));
-        tbBorder.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        tbBorder.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("CardBgBrush"));
+        tbBorder.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"));
         tbBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
         tbBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
 
         var arrowPath = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
         arrowPath.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse("M 0 0 L 4 4 L 8 0 Z"));
-        arrowPath.SetValue(System.Windows.Shapes.Path.FillProperty, new SolidColorBrush(TextWhite));
+        arrowPath.SetValue(System.Windows.Shapes.Path.FillProperty, new DynamicResourceExtension("TextWhiteBrush"));
         arrowPath.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
         arrowPath.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
         arrowPath.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 12, 0));
@@ -198,11 +199,11 @@ public class ImageConverterView : UserControl
 
         // ToggleButton triggers (for hover and checked states)
         var tbHoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        tbHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(45, 45, 48))));
+        tbHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush")));
         toggleButtonTemplate.Triggers.Add(tbHoverTrigger);
 
         var tbCheckedTrigger = new Trigger { Property = ToggleButton.IsCheckedProperty, Value = true };
-        tbCheckedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(45, 45, 48))));
+        tbCheckedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush")));
         toggleButtonTemplate.Triggers.Add(tbCheckedTrigger);
 
         var toggleButtonFactory = new FrameworkElementFactory(typeof(ToggleButton));
@@ -214,7 +215,6 @@ public class ImageConverterView : UserControl
             Mode = BindingMode.TwoWay
         };
         toggleButtonFactory.SetBinding(ToggleButton.IsCheckedProperty, isCheckedBinding);
-
         toggleButtonFactory.SetValue(ToggleButton.FocusableProperty, false);
         gridFactory.AppendChild(toggleButtonFactory);
 
@@ -238,8 +238,8 @@ public class ImageConverterView : UserControl
         popupFactory.SetValue(Popup.PopupAnimationProperty, PopupAnimation.Slide);
 
         var popBorder = new FrameworkElementFactory(typeof(Border));
-        popBorder.SetValue(Border.BackgroundProperty, new SolidColorBrush(CardBg));
-        popBorder.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        popBorder.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("CardBgBrush"));
+        popBorder.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"));
         popBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
         popBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
         popBorder.SetValue(Border.MaxHeightProperty, new TemplateBindingExtension(ComboBox.MaxDropDownHeightProperty));
@@ -259,26 +259,24 @@ public class ImageConverterView : UserControl
 
         // Add implicit style for ComboBoxItem inside the ComboBox's resources
         var itemStyle = new Style(typeof(ComboBoxItem));
-        itemStyle.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(CardBg)));
-        itemStyle.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new DynamicResourceExtension("CardBgBrush")));
+        itemStyle.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new DynamicResourceExtension("TextWhiteBrush")));
         itemStyle.Setters.Add(new Setter(ComboBoxItem.PaddingProperty, new Thickness(8, 5, 8, 5)));
         itemStyle.Setters.Add(new Setter(ComboBoxItem.BorderThicknessProperty, new Thickness(0)));
         
         var highlightTrigger = new Trigger { Property = ComboBoxItem.IsHighlightedProperty, Value = true };
-        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(AccentColor)));
-        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new DynamicResourceExtension("AccentBrush")));
+        highlightTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(Colors.White)));
         itemStyle.Triggers.Add(highlightTrigger);
 
         var selectedTrigger = new Trigger { Property = ComboBoxItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(AccentColor)));
-        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new DynamicResourceExtension("AccentBrush")));
+        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(Colors.White)));
         itemStyle.Triggers.Add(selectedTrigger);
 
         _formatComboBox.Resources.Add(typeof(ComboBoxItem), itemStyle);
-        _formatComboBox.Resources.Add(SystemColors.HighlightBrushKey, new SolidColorBrush(AccentColor));
-        _formatComboBox.Resources.Add(SystemColors.HighlightTextBrushKey, new SolidColorBrush(TextWhite));
-        _formatComboBox.Resources.Add(SystemColors.WindowBrushKey, new SolidColorBrush(CardBg));
-        _formatComboBox.Resources.Add(SystemColors.WindowTextBrushKey, new SolidColorBrush(TextWhite));
+        _formatComboBox.Resources.Add(SystemColors.HighlightBrushKey, new DynamicResourceExtension("AccentBrush"));
+        _formatComboBox.Resources.Add(SystemColors.HighlightTextBrushKey, new SolidColorBrush(Colors.White));
 
         _formatComboBox.Items.Add("JPG");
         _formatComboBox.Items.Add("PNG");
@@ -294,22 +292,20 @@ public class ImageConverterView : UserControl
         rightPanel.Children.Add(CreateBorderContainer(formatCard));
 
         // Card 2: Destination Selection
-        var destCard = CreateSettingsCard("DESTINATION DIRECTORY");
+        var destCard = CreateSettingsCard("DestHeader");
         _sameDirRadio = new RadioButton
         {
-            Content = "Save in source directory",
-            Foreground = new SolidColorBrush(TextWhite),
             IsChecked = true,
             Margin = new Thickness(0, 5, 0, 5)
         };
+        _sameDirRadio.SetResourceReference(RadioButton.ForegroundProperty, "TextWhiteBrush");
         _sameDirRadio.Checked += (s, e) => OnDestinationRadioChanged();
 
         _customDirRadio = new RadioButton
         {
-            Content = "Save in custom directory...",
-            Foreground = new SolidColorBrush(TextWhite),
             Margin = new Thickness(0, 5, 0, 5)
         };
+        _customDirRadio.SetResourceReference(RadioButton.ForegroundProperty, "TextWhiteBrush");
         _customDirRadio.Checked += (s, e) => OnDestinationRadioChanged();
 
         var destPickerPanel = new Grid { Margin = new Thickness(0, 5, 0, 5) };
@@ -318,19 +314,18 @@ public class ImageConverterView : UserControl
 
         _destTextBox = new TextBox
         {
-            Background = new SolidColorBrush(DarkBg),
-            Foreground = new SolidColorBrush(TextWhite),
-            BorderBrush = new SolidColorBrush(BorderColor),
             Padding = new Thickness(5),
             IsReadOnly = true,
-            Text = "Same as source directory",
             VerticalAlignment = VerticalAlignment.Center
         };
+        _destTextBox.SetResourceReference(TextBox.BackgroundProperty, "InputBgBrush");
+        _destTextBox.SetResourceReference(TextBox.ForegroundProperty, "TextWhiteBrush");
+        _destTextBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
         Grid.SetColumn(_destTextBox, 0);
         destPickerPanel.Children.Add(_destTextBox);
 
-        _browseBtn = new Button { Content = "...", Width = 30, Margin = new Thickness(5, 0, 0, 0) };
-        StyleButton(_browseBtn, Color.FromRgb(50, 50, 50), TextWhite, Color.FromRgb(70, 70, 70));
+        _browseBtn = new Button { Width = 30, Margin = new Thickness(5, 0, 0, 0) };
+        StyleButton(_browseBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
         _browseBtn.IsEnabled = false;
         _browseBtn.Click += OnBrowseFolderClicked;
         Grid.SetColumn(_browseBtn, 1);
@@ -342,33 +337,33 @@ public class ImageConverterView : UserControl
         rightPanel.Children.Add(CreateBorderContainer(destCard));
 
         // Card 3: Convert Action & Overall Progress
-        var convertCard = CreateSettingsCard("CONVERSIONS");
-        _convertBtn = new Button { Content = "CONVERT IMAGES", Height = 42, Margin = new Thickness(0, 5, 0, 5) };
-        StyleButton(_convertBtn, AccentColor, TextWhite, AccentHover);
+        var convertCard = CreateSettingsCard("ConvertBtn");
+        _convertBtn = new Button { Height = 42, Margin = new Thickness(0, 5, 0, 5) };
+        StyleButton(_convertBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
         _convertBtn.IsEnabled = false;
         _convertBtn.Click += OnConvertClicked;
 
-        _openLogBtn = new Button { Content = "Open Error Log", Height = 28, Margin = new Thickness(0, 5, 0, 5) };
-        StyleButton(_openLogBtn, Color.FromRgb(80, 80, 80), TextWhite, Color.FromRgb(100, 100, 100));
+        _openLogBtn = new Button { Height = 28, Margin = new Thickness(0, 5, 0, 5) };
+        StyleButton(_openLogBtn, "ButtonGreyBgBrush", "ButtonGreyTextBrush", "ButtonGreyHoverBgBrush");
         _openLogBtn.Visibility = Visibility.Collapsed;
         _openLogBtn.Click += OnOpenLogClicked;
 
         _overallProgressText = new TextBlock
         {
-            Text = "Overall Progress: Idle",
             FontSize = 11,
-            Foreground = new SolidColorBrush(TextGrey),
             Margin = new Thickness(0, 10, 0, 2)
         };
+        _overallProgressText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+        
         _overallProgressBar = new ProgressBar
         {
             Minimum = 0,
             Maximum = 100,
             Value = 0,
-            Height = 14,
-            Background = new SolidColorBrush(DarkBg),
-            Foreground = new SolidColorBrush(AccentColor)
+            Height = 14
         };
+        _overallProgressBar.SetResourceReference(ProgressBar.BackgroundProperty, "InputBgBrush");
+        _overallProgressBar.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
 
         convertCard.Children.Add(_convertBtn);
         convertCard.Children.Add(_openLogBtn);
@@ -382,39 +377,97 @@ public class ImageConverterView : UserControl
         Content = rootGrid;
     }
 
-    private static StackPanel CreateSettingsCard(string header)
+    private void RefreshLocalizedTexts()
+    {
+        _addFilesBtn.Content = TryFindResource("AddFiles") as string ?? "Add Files...";
+        _addFolderBtn.Content = TryFindResource("AddFolder") as string ?? "Add Folder...";
+        _clearBtn.Content = TryFindResource("ClearList") as string ?? "Clear List";
+        _sameDirRadio.Content = TryFindResource("SaveSource") as string ?? "Save in source directory";
+        _customDirRadio.Content = TryFindResource("SaveCustom") as string ?? "Save in custom directory...";
+        _convertBtn.Content = TryFindResource("ConvertBtn") as string ?? "CONVERT IMAGES";
+        _openLogBtn.Content = TryFindResource("OpenLog") as string ?? "Open Error Log";
+        _browseBtn.Content = TryFindResource("BrowseFolder") as string ?? "...";
+
+        OnDestinationRadioChanged();
+        UpdateFilesCountText();
+        UpdateOverallProgressText();
+
+        foreach (var kvp in _fileRows)
+        {
+            var controls = kvp.Value;
+            if (controls.StatusLabel.Text == "Pending" || controls.StatusLabel.Text == "Oczekuje")
+            {
+                controls.StatusLabel.Text = TryFindResource("StatusPending") as string ?? "Pending";
+            }
+            else if (controls.StatusLabel.Text == "Processing" || controls.StatusLabel.Text == "Konwersja")
+            {
+                controls.StatusLabel.Text = TryFindResource("StatusProcessing") as string ?? "Processing";
+            }
+            else if (controls.StatusLabel.Text == "Completed" || controls.StatusLabel.Text == "Ukończono")
+            {
+                controls.StatusLabel.Text = TryFindResource("StatusCompleted") as string ?? "Completed";
+            }
+            else if (controls.StatusLabel.Text == "Failed" || controls.StatusLabel.Text == "Błąd")
+            {
+                controls.StatusLabel.Text = TryFindResource("StatusFailed") as string ?? "Failed";
+            }
+        }
+    }
+
+    private void UpdateFilesCountText()
+    {
+        string template = TryFindResource("SelectedCount") as string ?? "Files selected: {0}";
+        _filesCountText.Text = string.Format(template, _files.Count);
+    }
+
+    private void UpdateOverallProgressText()
+    {
+        if (_completedCount == 0 && _totalCount == 0)
+        {
+            _overallProgressText.Text = TryFindResource("ProgressIdle") as string ?? "Overall Progress: Idle";
+        }
+        else
+        {
+            string template = TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})";
+            double percent = _totalCount > 0 ? (double)_completedCount / _totalCount * 100 : 0;
+            _overallProgressText.Text = string.Format(template, (int)percent, _completedCount, _totalCount);
+        }
+    }
+
+    private static StackPanel CreateSettingsCard(string headerKey)
     {
         var panel = new StackPanel();
         var headerLabel = new TextBlock
         {
-            Text = header,
             FontSize = 10,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(AccentColor),
             Margin = new Thickness(0, 0, 0, 8)
         };
+        headerLabel.SetResourceReference(TextBlock.TextProperty, headerKey);
+        headerLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         panel.Children.Add(headerLabel);
         return panel;
     }
 
     private static Border CreateBorderContainer(UIElement content)
     {
-        return new Border
+        var border = new Border
         {
-            Background = new SolidColorBrush(CardBg),
-            BorderBrush = new SolidColorBrush(BorderColor),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
             Padding = new Thickness(12),
             Margin = new Thickness(0, 0, 0, 10),
             Child = content
         };
+        border.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+        border.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        return border;
     }
 
-    private static void StyleButton(Button btn, Color bg, Color fg, Color hoverBg)
+    private static void StyleButton(Button btn, string bgKey, string fgKey, string hoverBgKey)
     {
-        btn.Background = new SolidColorBrush(bg);
-        btn.Foreground = new SolidColorBrush(fg);
+        btn.SetResourceReference(Button.BackgroundProperty, bgKey);
+        btn.SetResourceReference(Button.ForegroundProperty, fgKey);
         btn.BorderThickness = new Thickness(0);
         btn.Padding = new Thickness(15, 6, 15, 6);
         btn.FontWeight = FontWeights.Bold;
@@ -434,7 +487,7 @@ public class ImageConverterView : UserControl
         template.VisualTree = borderFactory;
 
         var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(hoverBg), "ButtonBorder"));
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hoverBgKey), "ButtonBorder"));
         template.Triggers.Add(hoverTrigger);
 
         btn.Template = template;
@@ -445,12 +498,12 @@ public class ImageConverterView : UserControl
         if (_sameDirRadio.IsChecked == true)
         {
             _browseBtn.IsEnabled = false;
-            _destTextBox.Text = "Same as source directory";
+            _destTextBox.Text = TryFindResource("SaveSource") as string ?? "Save in source directory";
         }
         else
         {
             _browseBtn.IsEnabled = true;
-            _destTextBox.Text = _customDestDir ?? "Select destination folder...";
+            _destTextBox.Text = _customDestDir ?? (TryFindResource("SaveCustom") as string ?? "Save in custom directory...");
         }
     }
 
@@ -485,7 +538,8 @@ public class ImageConverterView : UserControl
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to read files from folder: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                string msgTemplate = TryFindResource("MsgReadFolderError") as string ?? "Failed to read files from folder: {0}";
+                MessageBox.Show(string.Format(msgTemplate, ex.Message), TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }
@@ -507,12 +561,12 @@ public class ImageConverterView : UserControl
             var nameText = new TextBlock
             {
                 Text = System.IO.Path.GetFileName(path),
-                Foreground = new SolidColorBrush(TextWhite),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 ToolTip = path,
                 Margin = new Thickness(2)
             };
+            nameText.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
             Grid.SetColumn(nameText, 0);
             rowGrid.Children.Add(nameText);
 
@@ -528,23 +582,23 @@ public class ImageConverterView : UserControl
             var sizeText = new TextBlock
             {
                 Text = sizeStr,
-                Foreground = new SolidColorBrush(TextGrey),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = System.Windows.TextAlignment.Right,
                 Margin = new Thickness(5, 0, 5, 0)
             };
+            sizeText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
             Grid.SetColumn(sizeText, 1);
             rowGrid.Children.Add(sizeText);
 
             var statusText = new TextBlock
             {
-                Text = "Pending",
-                Foreground = new SolidColorBrush(TextGrey),
+                Text = TryFindResource("StatusPending") as string ?? "Pending",
                 VerticalAlignment = VerticalAlignment.Center,
                 TextAlignment = System.Windows.TextAlignment.Center,
                 FontWeight = FontWeights.SemiBold,
                 Margin = new Thickness(2)
             };
+            statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
             Grid.SetColumn(statusText, 2);
             rowGrid.Children.Add(statusText);
 
@@ -556,20 +610,20 @@ public class ImageConverterView : UserControl
                 Height = 8,
                 VerticalAlignment = VerticalAlignment.Center,
                 Visibility = Visibility.Collapsed,
-                Background = new SolidColorBrush(DarkBg),
-                Foreground = new SolidColorBrush(AccentColor),
                 Margin = new Thickness(5, 0, 5, 0)
             };
+            rowProgress.SetResourceReference(ProgressBar.BackgroundProperty, "InputBgBrush");
+            rowProgress.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
             Grid.SetColumn(rowProgress, 3);
             rowGrid.Children.Add(rowProgress);
 
             var rowBorder = new Border
             {
-                BorderBrush = new SolidColorBrush(BorderColor),
                 BorderThickness = new Thickness(0, 0, 0, 1),
                 Padding = new Thickness(4),
                 Child = rowGrid
             };
+            rowBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
 
             _fileListPanel.Children.Add(rowBorder);
             _fileRows[path] = new FileRowControls
@@ -579,7 +633,7 @@ public class ImageConverterView : UserControl
             };
         }
 
-        _filesCountText.Text = $"Files selected: {_files.Count}";
+        UpdateFilesCountText();
         _convertBtn.IsEnabled = _files.Count > 0;
     }
 
@@ -588,10 +642,10 @@ public class ImageConverterView : UserControl
         _files.Clear();
         _fileRows.Clear();
         _fileListPanel.Children.Clear();
-        _filesCountText.Text = "Files selected: 0";
+        UpdateFilesCountText();
         _convertBtn.IsEnabled = false;
         _overallProgressBar.Value = 0;
-        _overallProgressText.Text = "Overall Progress: Idle";
+        UpdateOverallProgressText();
         _openLogBtn.Visibility = Visibility.Collapsed;
     }
 
@@ -621,7 +675,7 @@ public class ImageConverterView : UserControl
         {
             if (string.IsNullOrWhiteSpace(_customDestDir))
             {
-                MessageBox.Show("Please select a custom destination directory.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                MessageBox.Show(TryFindResource("MsgSelectDest") as string ?? "Please select a custom destination directory.", TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
             destinationDir = _customDestDir;
@@ -637,8 +691,8 @@ public class ImageConverterView : UserControl
         {
             if (_fileRows.TryGetValue(file, out var controls))
             {
-                controls.StatusLabel.Text = "Pending";
-                controls.StatusLabel.Foreground = new SolidColorBrush(TextGrey);
+                controls.StatusLabel.Text = TryFindResource("StatusPending") as string ?? "Pending";
+                controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
                 controls.ProgressBar.Visibility = Visibility.Visible;
                 controls.ProgressBar.Value = 0;
             }
@@ -647,7 +701,7 @@ public class ImageConverterView : UserControl
         _completedCount = 0;
         _totalCount = _files.Count;
         _overallProgressBar.Value = 0;
-        _overallProgressText.Text = $"Overall Progress: 0% (0/{_totalCount})";
+        UpdateOverallProgressText();
 
         // Get format
         var formatChoice = _formatComboBox.SelectedItem.ToString();
@@ -677,8 +731,8 @@ public class ImageConverterView : UserControl
                 {
                     if (_fileRows.TryGetValue(filePath, out var controls))
                     {
-                        controls.StatusLabel.Text = "Processing";
-                        controls.StatusLabel.Foreground = new SolidColorBrush(Color.FromRgb(255, 180, 0)); // Orange/Yellow
+                        controls.StatusLabel.Text = TryFindResource("StatusProcessing") as string ?? "Processing";
+                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
                     }
                 });
                 return Task.CompletedTask;
@@ -701,8 +755,8 @@ public class ImageConverterView : UserControl
                 {
                     if (_fileRows.TryGetValue(filePath, out var controls))
                     {
-                        controls.StatusLabel.Text = "Completed";
-                        controls.StatusLabel.Foreground = new SolidColorBrush(Color.FromRgb(0, 200, 80)); // Green
+                        controls.StatusLabel.Text = TryFindResource("StatusCompleted") as string ?? "Completed";
+                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
                         controls.ProgressBar.Value = 100;
                     }
                     _completedCount++;
@@ -717,8 +771,8 @@ public class ImageConverterView : UserControl
                 {
                     if (_fileRows.TryGetValue(filePath, out var controls))
                     {
-                        controls.StatusLabel.Text = "Failed";
-                        controls.StatusLabel.Foreground = new SolidColorBrush(Color.FromRgb(220, 50, 50)); // Red
+                        controls.StatusLabel.Text = TryFindResource("StatusFailed") as string ?? "Failed";
+                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
                         controls.ProgressBar.Value = 100;
                     }
                     _errors.Add((filePath, ex.Message));
@@ -740,9 +794,9 @@ public class ImageConverterView : UserControl
 
     private void UpdateOverallProgress()
     {
-        double percent = (double)_completedCount / _totalCount * 100;
+        double percent = _totalCount > 0 ? (double)_completedCount / _totalCount * 100 : 0;
         _overallProgressBar.Value = percent;
-        _overallProgressText.Text = $"Overall Progress: {percent:F0}% ({_completedCount}/{_totalCount})";
+        UpdateOverallProgressText();
 
         if (_completedCount == _totalCount)
         {
@@ -757,9 +811,10 @@ public class ImageConverterView : UserControl
         int failed = _errors.Count;
         int succeeded = _totalCount - failed;
 
+        string completeMsg = TryFindResource("MsgBatchComplete") as string ?? "Conversion batch completed!\n\nSuccessful: {0}\nFailed: {1}\nTotal: {2}";
         MessageBox.Show(
-            $"Conversion batch completed!\n\nSuccessful: {succeeded}\nFailed: {failed}\nTotal: {_totalCount}",
-            "Batch Complete",
+            string.Format(completeMsg, succeeded, failed, _totalCount),
+            TryFindResource("MsgSuccess") as string ?? "Batch Complete",
             MessageBoxButton.OK,
             failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information
         );
@@ -786,7 +841,8 @@ public class ImageConverterView : UserControl
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to write to converter_errors.log: {ex.Message}", "Log Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            string logErr = TryFindResource("MsgWriteLogError") as string ?? "Failed to write to converter_errors.log: {0}";
+            MessageBox.Show(string.Format(logErr, ex.Message), TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -804,7 +860,8 @@ public class ImageConverterView : UserControl
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to open converter_errors.log: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                string openErr = TryFindResource("MsgOpenLogError") as string ?? "Failed to open converter_errors.log: {0}";
+                MessageBox.Show(string.Format(openErr, ex.Message), TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

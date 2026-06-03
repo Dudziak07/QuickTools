@@ -12,6 +12,7 @@ public class App : Application
     public static void Main()
     {
         var app = new App();
+        ThemeAndLocaleManager.Initialize();
         app.Run(new MainWindow());
     }
 }

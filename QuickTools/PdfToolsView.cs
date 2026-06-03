@@ -16,15 +16,6 @@ namespace ImageConverter;
 /// </summary>
 public class PdfToolsView : UserControl
 {
-    // Color Palette matching the main app
-    private static readonly Color DarkBg = Color.FromRgb(18, 18, 18);
-    private static readonly Color CardBg = Color.FromRgb(29, 29, 29);
-    private static readonly Color AccentColor = Color.FromRgb(0, 173, 181); // Teal
-    private static readonly Color AccentHover = Color.FromRgb(0, 210, 220);
-    private static readonly Color TextWhite = Color.FromRgb(245, 245, 245);
-    private static readonly Color TextGrey = Color.FromRgb(150, 150, 150);
-    private static readonly Color BorderColor = Color.FromRgb(45, 45, 48);
-
     public PdfToolsView()
     {
         InitializeView();
@@ -32,8 +23,8 @@ public class PdfToolsView : UserControl
 
     private void InitializeView()
     {
-        Background = new SolidColorBrush(DarkBg);
-        Foreground = new SolidColorBrush(TextWhite);
+        SetResourceReference(BackgroundProperty, "WindowBgBrush");
+        SetResourceReference(ForegroundProperty, "TextWhiteBrush");
 
         // Root layout
         var rootGrid = new Grid { Margin = new Thickness(10) };
@@ -44,18 +35,20 @@ public class PdfToolsView : UserControl
         var headerPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 15) };
         var titleText = new TextBlock
         {
-            Text = "PDF UTILITIES",
             FontSize = 24,
-            FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(AccentColor)
+            FontWeight = FontWeights.Bold
         };
+        titleText.SetResourceReference(TextBlock.TextProperty, "PdfTitle");
+        titleText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+
         var subtitleText = new TextBlock
         {
-            Text = "Merge documents, extract specific page ranges, insert blank pages, or secure PDFs with password encryption.",
             FontSize = 11,
-            Foreground = new SolidColorBrush(TextGrey),
             Margin = new Thickness(2, 2, 0, 0)
         };
+        subtitleText.SetResourceReference(TextBlock.TextProperty, "PdfSubtitle");
+        subtitleText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+
         headerPanel.Children.Add(titleText);
         headerPanel.Children.Add(subtitleText);
         Grid.SetRow(headerPanel, 0);
@@ -64,11 +57,11 @@ public class PdfToolsView : UserControl
         // TabControl Workspace
         var tabControl = new TabControl
         {
-            Background = new SolidColorBrush(CardBg),
-            BorderBrush = new SolidColorBrush(BorderColor),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 5, 0, 0)
         };
+        tabControl.SetResourceReference(TabControl.BackgroundProperty, "CardBgBrush");
+        tabControl.SetResourceReference(TabControl.BorderBrushProperty, "BorderBrush");
 
         // Style the TabControl items
         var tabItemStyle = new Style(typeof(TabItem));
@@ -77,8 +70,8 @@ public class PdfToolsView : UserControl
         
         var borderFactory = new FrameworkElementFactory(typeof(Border));
         borderFactory.Name = "TabBorder";
-        borderFactory.SetValue(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(24, 24, 24)));
-        borderFactory.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        borderFactory.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("SidebarBgBrush"));
+        borderFactory.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"));
         borderFactory.SetValue(Border.BorderThicknessProperty, new Thickness(1, 1, 1, 0)); // top and sides border
         borderFactory.SetValue(Border.PaddingProperty, new Thickness(16, 8, 16, 8));
         borderFactory.SetValue(Border.MarginProperty, new Thickness(0, 0, 2, -1)); // overlap the content border slightly
@@ -99,32 +92,32 @@ public class PdfToolsView : UserControl
         var hoverTrigger = new MultiTrigger();
         hoverTrigger.Conditions.Add(new Condition { Property = UIElement.IsMouseOverProperty, Value = true });
         hoverTrigger.Conditions.Add(new Condition { Property = TabItem.IsSelectedProperty, Value = false });
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(36, 36, 38)), "TabBorder"));
-        hoverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(BorderColor), "TabBorder"));
-        hoverTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush"), "TabBorder"));
+        hoverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"), "TabBorder"));
+        hoverTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextWhiteBrush")));
         template.Triggers.Add(hoverTrigger);
 
         // 2. Selected Trigger
         var selectedTrigger = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(CardBg), "TabBorder"));
-        selectedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new SolidColorBrush(AccentColor), "TabBorder"));
+        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("CardBgBrush"), "TabBorder"));
+        selectedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "TabBorder"));
         selectedTrigger.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(1, 3, 1, 0), "TabBorder"));
-        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(AccentColor)));
+        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("AccentBrush")));
         selectedTrigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
         template.Triggers.Add(selectedTrigger);
 
         // Default inactive setters
-        tabItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new SolidColorBrush(TextGrey)));
-        tabItemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new SolidColorBrush(Color.FromRgb(24, 24, 24))));
+        tabItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextGreyBrush")));
+        tabItemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("SidebarBgBrush")));
         tabItemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
 
         tabControl.Resources.Add(typeof(TabItem), tabItemStyle);
 
         // Tab Items
-        tabControl.Items.Add(CreateTabItem("Merge PDFs", CreateMergeTabContent()));
-        tabControl.Items.Add(CreateTabItem("Extract Pages", CreateExtractTabContent()));
-        tabControl.Items.Add(CreateTabItem("Insert Page", CreateInsertTabContent()));
-        tabControl.Items.Add(CreateTabItem("Encrypt PDF", CreateEncryptTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabMerge", CreateMergeTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabExtract", CreateExtractTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabInsert", CreateInsertTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabEncrypt", CreateEncryptTabContent()));
 
         Grid.SetRow(tabControl, 1);
         rootGrid.Children.Add(tabControl);
@@ -132,19 +125,20 @@ public class PdfToolsView : UserControl
         Content = rootGrid;
     }
 
-    private static TabItem CreateTabItem(string header, UIElement content)
+    private static TabItem CreateTabItem(string headerKey, UIElement content)
     {
-        return new TabItem
+        var item = new TabItem
         {
-            Header = header,
             Content = content
         };
+        item.SetResourceReference(HeaderedContentControl.HeaderProperty, headerKey);
+        return item;
     }
 
-    private static void StyleButton(Button btn, Color bg, Color fg, Color hoverBg)
+    private static void StyleButton(Button btn, string bgKey, string fgKey, string hoverBgKey)
     {
-        btn.Background = new SolidColorBrush(bg);
-        btn.Foreground = new SolidColorBrush(fg);
+        btn.SetResourceReference(Button.BackgroundProperty, bgKey);
+        btn.SetResourceReference(Button.ForegroundProperty, fgKey);
         btn.BorderThickness = new Thickness(0);
         btn.Padding = new Thickness(15, 6, 15, 6);
         btn.FontWeight = FontWeights.Bold;
@@ -164,7 +158,7 @@ public class PdfToolsView : UserControl
         template.VisualTree = borderFactory;
 
         var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(hoverBg), "ButtonBorder"));
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hoverBgKey), "ButtonBorder"));
         template.Triggers.Add(hoverTrigger);
 
         btn.Template = template;
@@ -172,15 +166,16 @@ public class PdfToolsView : UserControl
 
     private static Border CreateControlContainer(UIElement content)
     {
-        return new Border
+        var border = new Border
         {
-            Background = new SolidColorBrush(CardBg),
             Padding = new Thickness(15),
             Child = content
         };
+        border.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
+        return border;
     }
 
-    private static Grid CreateFileRow(string label, TextBox textBox, Button browseBtn)
+    private static Grid CreateFileRow(string labelKey, TextBox textBox, Button browseBtn)
     {
         var grid = new Grid { Margin = new Thickness(0, 5, 0, 15) };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -188,12 +183,12 @@ public class PdfToolsView : UserControl
 
         var textLabel = new TextBlock
         {
-            Text = label,
             FontSize = 10,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(AccentColor),
             Margin = new Thickness(0, 0, 0, 4)
         };
+        textLabel.SetResourceReference(TextBlock.TextProperty, labelKey);
+        textLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         Grid.SetRow(textLabel, 0);
         grid.Children.Add(textLabel);
 
@@ -201,15 +196,15 @@ public class PdfToolsView : UserControl
         innerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         innerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        textBox.Background = new SolidColorBrush(DarkBg);
-        textBox.Foreground = new SolidColorBrush(TextWhite);
-        textBox.BorderBrush = new SolidColorBrush(BorderColor);
+        textBox.SetResourceReference(TextBox.BackgroundProperty, "InputBgBrush");
+        textBox.SetResourceReference(TextBox.ForegroundProperty, "TextWhiteBrush");
+        textBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
         textBox.Padding = new Thickness(5);
         textBox.IsReadOnly = true;
         Grid.SetColumn(textBox, 0);
         innerGrid.Children.Add(textBox);
 
-        StyleButton(browseBtn, Color.FromRgb(50, 50, 50), TextWhite, Color.FromRgb(70, 70, 70));
+        StyleButton(browseBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
         browseBtn.Width = 80;
         browseBtn.Margin = new Thickness(5, 0, 0, 0);
         Grid.SetColumn(browseBtn, 1);
@@ -221,7 +216,7 @@ public class PdfToolsView : UserControl
         return grid;
     }
 
-    private static Grid CreateInputRow(string label, Control inputElement)
+    private static Grid CreateInputRow(string labelKey, Control inputElement)
     {
         var grid = new Grid { Margin = new Thickness(0, 5, 0, 15) };
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -229,18 +224,18 @@ public class PdfToolsView : UserControl
 
         var textLabel = new TextBlock
         {
-            Text = label,
             FontSize = 10,
             FontWeight = FontWeights.Bold,
-            Foreground = new SolidColorBrush(AccentColor),
             Margin = new Thickness(0, 0, 0, 4)
         };
+        textLabel.SetResourceReference(TextBlock.TextProperty, labelKey);
+        textLabel.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
         Grid.SetRow(textLabel, 0);
         grid.Children.Add(textLabel);
 
-        inputElement.Background = new SolidColorBrush(DarkBg);
-        inputElement.Foreground = new SolidColorBrush(TextWhite);
-        inputElement.BorderBrush = new SolidColorBrush(BorderColor);
+        inputElement.SetResourceReference(Control.BackgroundProperty, "InputBgBrush");
+        inputElement.SetResourceReference(Control.ForegroundProperty, "TextWhiteBrush");
+        inputElement.SetResourceReference(Control.BorderBrushProperty, "BorderBrush");
         inputElement.Padding = new Thickness(5);
         Grid.SetRow(inputElement, 1);
         grid.Children.Add(inputElement);
@@ -268,34 +263,38 @@ public class PdfToolsView : UserControl
 
         _mergeListBox = new ListBox
         {
-            Background = new SolidColorBrush(DarkBg),
-            Foreground = new SolidColorBrush(TextWhite),
-            BorderBrush = new SolidColorBrush(BorderColor),
-            BorderThickness = new Thickness(1),
             Margin = new Thickness(0, 0, 10, 10)
         };
+        _mergeListBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
+        _mergeListBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
+        _mergeListBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
         Grid.SetColumn(_mergeListBox, 0);
         workspaceGrid.Children.Add(_mergeListBox);
 
         var buttonsPanel = new StackPanel();
-        var addBtn = new Button { Content = "Add PDFs...", Margin = new Thickness(0, 0, 0, 5) };
-        StyleButton(addBtn, AccentColor, TextWhite, AccentHover);
+        var addBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(addBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        addBtn.SetResourceReference(Button.ContentProperty, "PdfMergeAdd");
         addBtn.Click += OnMergeAddClicked;
 
-        var removeBtn = new Button { Content = "Remove", Margin = new Thickness(0, 0, 0, 5) };
-        StyleButton(removeBtn, Color.FromRgb(80, 40, 40), TextWhite, Color.FromRgb(100, 50, 50));
+        var removeBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(removeBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
+        removeBtn.SetResourceReference(Button.ContentProperty, "PdfMergeRemove");
         removeBtn.Click += OnMergeRemoveClicked;
 
-        var moveUpBtn = new Button { Content = "Move Up", Margin = new Thickness(0, 0, 0, 5) };
-        StyleButton(moveUpBtn, Color.FromRgb(50, 50, 50), TextWhite, Color.FromRgb(70, 70, 70));
+        var moveUpBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveUpBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveUpBtn.SetResourceReference(Button.ContentProperty, "PdfMergeUp");
         moveUpBtn.Click += OnMergeMoveUpClicked;
 
-        var moveDownBtn = new Button { Content = "Move Down", Margin = new Thickness(0, 0, 0, 5) };
-        StyleButton(moveDownBtn, Color.FromRgb(50, 50, 50), TextWhite, Color.FromRgb(70, 70, 70));
+        var moveDownBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveDownBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveDownBtn.SetResourceReference(Button.ContentProperty, "PdfMergeDown");
         moveDownBtn.Click += OnMergeMoveDownClicked;
 
-        var clearBtn = new Button { Content = "Clear All" };
-        StyleButton(clearBtn, Color.FromRgb(80, 80, 80), TextWhite, Color.FromRgb(100, 100, 100));
+        var clearBtn = new Button();
+        StyleButton(clearBtn, "ButtonGreyBgBrush", "ButtonGreyTextBrush", "ButtonGreyHoverBgBrush");
+        clearBtn.SetResourceReference(Button.ContentProperty, "PdfMergeClear");
         clearBtn.Click += (s, e) => { _mergeFiles.Clear(); UpdateMergeList(); };
 
         buttonsPanel.Children.Add(addBtn);
@@ -311,15 +310,17 @@ public class PdfToolsView : UserControl
 
         // Destination Path Selection
         _mergeDestTextBox = new TextBox();
-        var destBrowseBtn = new Button { Content = "Save As..." };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += OnMergeSaveAsClicked;
-        var destRow = CreateFileRow("SAVE MERGED PDF TO", _mergeDestTextBox, destBrowseBtn);
+        var destRow = CreateFileRow("PdfMergeDest", _mergeDestTextBox, destBrowseBtn);
         Grid.SetRow(destRow, 1);
         mainGrid.Children.Add(destRow);
 
         // Large Action Button
-        var mergeBtn = new Button { Content = "MERGE PDF DOCUMENTS", Height = 40, Margin = new Thickness(0, 5, 0, 0) };
-        StyleButton(mergeBtn, AccentColor, TextWhite, AccentHover);
+        var mergeBtn = new Button { Height = 40, Margin = new Thickness(0, 5, 0, 0) };
+        StyleButton(mergeBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        mergeBtn.SetResourceReference(Button.ContentProperty, "PdfMergeBtn");
         mergeBtn.Click += OnMergeExecuteClicked;
         Grid.SetRow(mergeBtn, 2);
         mainGrid.Children.Add(mergeBtn);
@@ -413,25 +414,29 @@ public class PdfToolsView : UserControl
     {
         if (_mergeFiles.Count < 2)
         {
-            MessageBox.Show("Please add at least 2 PDF files to merge.", "Merged PDFs", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string warnMsg = TryFindResource("PdfMsgAddMerge") as string ?? "Please add at least 2 PDF files to merge.";
+            MessageBox.Show(warnMsg, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         string dest = _mergeDestTextBox.Text;
         if (string.IsNullOrWhiteSpace(dest))
         {
-            MessageBox.Show("Please select where to save the merged PDF document.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string saveMsg = TryFindResource("PdfMsgSelectSave") as string ?? "Please select where to save the merged PDF document.";
+            MessageBox.Show(saveMsg, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             PdfEngine.MergeFiles(_mergeFiles, dest);
-            MessageBox.Show("PDF files merged successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            string successMsg = TryFindResource("PdfMsgMergeSuccess") as string ?? "PDF files merged successfully!";
+            MessageBox.Show(successMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to merge PDF files: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            string failMsg = TryFindResource("PdfMsgMergeFailed") as string ?? "Failed to merge PDF files: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -449,27 +454,28 @@ public class PdfToolsView : UserControl
 
         // Source PDF
         _extractSourceTxt = new TextBox();
-        var srcBrowseBtn = new Button { Content = "Browse..." };
+        var srcBrowseBtn = new Button();
+        srcBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
         srcBrowseBtn.Click += (s, e) =>
         {
             var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
             if (dlg.ShowDialog() == true)
             {
                 _extractSourceTxt.Text = dlg.FileName;
-                // Auto-suggest destination path
                 _extractDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_extracted.pdf");
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SOURCE PDF DOCUMENT", _extractSourceTxt, srcBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfExtractSource", _extractSourceTxt, srcBrowseBtn));
 
         // Page Range Input
         _extractRangeTxt = new TextBox { Margin = new Thickness(0, 2, 0, 2) };
-        var rangeRow = CreateInputRow("PAGES TO KEEP (e.g., 1-4, 6, 8-10)", _extractRangeTxt);
+        var rangeRow = CreateInputRow("PdfExtractRange", _extractRangeTxt);
         mainPanel.Children.Add(rangeRow);
 
         // Destination PDF
         _extractDestTxt = new TextBox();
-        var destBrowseBtn = new Button { Content = "Save As..." };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>
         {
             var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
@@ -478,11 +484,12 @@ public class PdfToolsView : UserControl
                 _extractDestTxt.Text = dlg.FileName;
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SAVE EXTRACTED PDF TO", _extractDestTxt, destBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfExtractDest", _extractDestTxt, destBrowseBtn));
 
         // Action Button
-        var actionBtn = new Button { Content = "EXTRACT PAGES", Height = 40, Margin = new Thickness(0, 10, 0, 0) };
-        StyleButton(actionBtn, AccentColor, TextWhite, AccentHover);
+        var actionBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
+        StyleButton(actionBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        actionBtn.SetResourceReference(Button.ContentProperty, "PdfExtractBtn");
         actionBtn.Click += OnExtractExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
@@ -497,30 +504,35 @@ public class PdfToolsView : UserControl
 
         if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(range))
         {
-            MessageBox.Show("Please specify the page range to extract (e.g. 1-3, 5).", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failRange = TryFindResource("PdfMsgSelectRange") as string ?? "Please specify the page range to extract (e.g. 1-3, 5).";
+            MessageBox.Show(failRange, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(dest))
         {
-            MessageBox.Show("Please select a destination path.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
+            MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             PdfEngine.ExtractPages(src, dest, range);
-            MessageBox.Show("Pages extracted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            string okMsg = TryFindResource("PdfMsgExtractSuccess") as string ?? "Pages extracted successfully!";
+            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to extract pages: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            string failMsg = TryFindResource("PdfMsgExtractFailed") as string ?? "Failed to extract pages: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -538,7 +550,8 @@ public class PdfToolsView : UserControl
 
         // Source PDF
         _insertSourceTxt = new TextBox();
-        var srcBrowseBtn = new Button { Content = "Browse..." };
+        var srcBrowseBtn = new Button();
+        srcBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
         srcBrowseBtn.Click += (s, e) =>
         {
             var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
@@ -548,16 +561,17 @@ public class PdfToolsView : UserControl
                 _insertDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_modified.pdf");
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SOURCE PDF DOCUMENT", _insertSourceTxt, srcBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfInsertSource", _insertSourceTxt, srcBrowseBtn));
 
         // After Page Number Input
         _insertAfterTxt = new TextBox { Margin = new Thickness(0, 2, 0, 2) };
-        var afterRow = CreateInputRow("INSERT BLANK PAGE AFTER PAGE NUMBER (Enter 0 for very beginning)", _insertAfterTxt);
+        var afterRow = CreateInputRow("PdfInsertAfter", _insertAfterTxt);
         mainPanel.Children.Add(afterRow);
 
         // Destination PDF
         _insertDestTxt = new TextBox();
-        var destBrowseBtn = new Button { Content = "Save As..." };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>
         {
             var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
@@ -566,11 +580,12 @@ public class PdfToolsView : UserControl
                 _insertDestTxt.Text = dlg.FileName;
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SAVE OUTPUT PDF TO", _insertDestTxt, destBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfInsertDest", _insertDestTxt, destBrowseBtn));
 
         // Action Button
-        var actionBtn = new Button { Content = "INSERT BLANK PAGE", Height = 40, Margin = new Thickness(0, 10, 0, 0) };
-        StyleButton(actionBtn, AccentColor, TextWhite, AccentHover);
+        var actionBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
+        StyleButton(actionBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        actionBtn.SetResourceReference(Button.ContentProperty, "PdfInsertBtn");
         actionBtn.Click += OnInsertExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
@@ -585,30 +600,35 @@ public class PdfToolsView : UserControl
 
         if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (!int.TryParse(afterStr, out int afterPage) || afterPage < 0)
         {
-            MessageBox.Show("Please enter a valid page number (0 or greater).", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string invalidPage = TryFindResource("PdfMsgInvalidPageNum") as string ?? "Please enter a valid page number (0 or greater).";
+            MessageBox.Show(invalidPage, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(dest))
         {
-            MessageBox.Show("Please select a destination path.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
+            MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             PdfEngine.InsertBlankPage(src, dest, afterPage);
-            MessageBox.Show("Blank page inserted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            string okMsg = TryFindResource("PdfMsgInsertSuccess") as string ?? "Blank page inserted successfully!";
+            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to insert page: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            string failMsg = TryFindResource("PdfMsgInsertFailed") as string ?? "Failed to insert page: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -627,7 +647,8 @@ public class PdfToolsView : UserControl
 
         // Source PDF
         _encryptSourceTxt = new TextBox();
-        var srcBrowseBtn = new Button { Content = "Browse..." };
+        var srcBrowseBtn = new Button();
+        srcBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
         srcBrowseBtn.Click += (s, e) =>
         {
             var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
@@ -637,7 +658,7 @@ public class PdfToolsView : UserControl
                 _encryptDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_encrypted.pdf");
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SOURCE PDF DOCUMENT", _encryptSourceTxt, srcBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfEncryptSource", _encryptSourceTxt, srcBrowseBtn));
 
         // Passwords Row (Grid with 2 columns)
         var pwGrid = new Grid();
@@ -646,12 +667,12 @@ public class PdfToolsView : UserControl
         pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         _userPasswordBox = new PasswordBox();
-        var userRow = CreateInputRow("USER PASSWORD (Required to OPEN PDF)", _userPasswordBox);
+        var userRow = CreateInputRow("PdfEncryptUser", _userPasswordBox);
         Grid.SetColumn(userRow, 0);
         pwGrid.Children.Add(userRow);
 
         _ownerPasswordBox = new PasswordBox();
-        var ownerRow = CreateInputRow("OWNER PASSWORD (Required to EDIT/PRINT/COPY)", _ownerPasswordBox);
+        var ownerRow = CreateInputRow("PdfEncryptOwner", _ownerPasswordBox);
         Grid.SetColumn(ownerRow, 2);
         pwGrid.Children.Add(ownerRow);
 
@@ -659,7 +680,8 @@ public class PdfToolsView : UserControl
 
         // Destination PDF
         _encryptDestTxt = new TextBox();
-        var destBrowseBtn = new Button { Content = "Save As..." };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>
         {
             var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
@@ -668,11 +690,12 @@ public class PdfToolsView : UserControl
                 _encryptDestTxt.Text = dlg.FileName;
             }
         };
-        mainPanel.Children.Add(CreateFileRow("SAVE ENCRYPTED PDF TO", _encryptDestTxt, destBrowseBtn));
+        mainPanel.Children.Add(CreateFileRow("PdfEncryptDest", _encryptDestTxt, destBrowseBtn));
 
         // Action Button
-        var actionBtn = new Button { Content = "ENCRYPT PDF", Height = 40, Margin = new Thickness(0, 10, 0, 0) };
-        StyleButton(actionBtn, AccentColor, TextWhite, AccentHover);
+        var actionBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
+        StyleButton(actionBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        actionBtn.SetResourceReference(Button.ContentProperty, "PdfEncryptBtn");
         actionBtn.Click += OnEncryptExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
@@ -688,30 +711,35 @@ public class PdfToolsView : UserControl
 
         if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrEmpty(userPw) && string.IsNullOrEmpty(ownerPw))
         {
-            MessageBox.Show("Please enter at least one password (User Password or Owner Password) to encrypt.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failPw = TryFindResource("PdfMsgSelectPassword") as string ?? "Please enter at least one password (User Password or Owner Password) to encrypt.";
+            MessageBox.Show(failPw, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         if (string.IsNullOrWhiteSpace(dest))
         {
-            MessageBox.Show("Please select a destination path.", "Error", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
+            MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         try
         {
             PdfEngine.EncryptFile(src, dest, userPw, ownerPw);
-            MessageBox.Show("PDF file encrypted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            string okMsg = TryFindResource("PdfMsgEncryptSuccess") as string ?? "PDF file encrypted successfully!";
+            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to encrypt PDF file: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            string failMsg = TryFindResource("PdfMsgEncryptFailed") as string ?? "Failed to encrypt PDF file: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
