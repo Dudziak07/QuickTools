@@ -132,10 +132,13 @@ public class ImageConverterView : UserControl
         {
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(4),
-            Margin = new Thickness(0, 5, 0, 5)
+            Margin = new Thickness(0, 5, 0, 5),
+            AllowDrop = true
         };
         fileScrollBorder.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
         fileScrollBorder.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
+        fileScrollBorder.DragOver += OnFileListDragOver;
+        fileScrollBorder.Drop += OnFileListDrop;
 
         var fileScrollView = new ScrollViewer
         {
@@ -878,5 +881,45 @@ public class ImageConverterView : UserControl
             _browseBtn.IsEnabled = false;
         }
         _convertBtn.IsEnabled = isEnabled && _files.Count > 0;
+    }
+
+    private void OnFileListDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnFileListDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            var pathsToAdd = new List<string>();
+            foreach (var path in files)
+            {
+                if (Directory.Exists(path))
+                {
+                    try
+                    {
+                        var folderFiles = Directory.EnumerateFiles(path)
+                            .Where(f => SupportedExtensions.Contains(System.IO.Path.GetExtension(f)));
+                        pathsToAdd.AddRange(folderFiles);
+                    }
+                    catch { }
+                }
+                else if (File.Exists(path) && SupportedExtensions.Contains(System.IO.Path.GetExtension(path)))
+                {
+                    pathsToAdd.Add(path);
+                }
+            }
+            if (pathsToAdd.Count > 0)
+            {
+                AddFilesToList(pathsToAdd);
+            }
+            e.Handled = true;
+        }
     }
 }

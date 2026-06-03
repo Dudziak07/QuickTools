@@ -263,11 +263,14 @@ public class PdfToolsView : UserControl
 
         _mergeListBox = new ListBox
         {
-            Margin = new Thickness(0, 0, 10, 10)
+            Margin = new Thickness(0, 0, 10, 10),
+            AllowDrop = true
         };
         _mergeListBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
         _mergeListBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
         _mergeListBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+        _mergeListBox.DragOver += OnPdfDragOver;
+        _mergeListBox.Drop += OnMergeListDrop;
         Grid.SetColumn(_mergeListBox, 0);
         workspaceGrid.Children.Add(_mergeListBox);
 
@@ -493,7 +496,11 @@ public class PdfToolsView : UserControl
         actionBtn.Click += OnExtractExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
-        return CreateControlContainer(mainPanel);
+        var container = CreateControlContainer(mainPanel);
+        container.AllowDrop = true;
+        container.DragOver += OnPdfDragOver;
+        container.Drop += OnExtractDrop;
+        return container;
     }
 
     private void OnExtractExecuteClicked(object sender, RoutedEventArgs e)
@@ -589,7 +596,11 @@ public class PdfToolsView : UserControl
         actionBtn.Click += OnInsertExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
-        return CreateControlContainer(mainPanel);
+        var container = CreateControlContainer(mainPanel);
+        container.AllowDrop = true;
+        container.DragOver += OnPdfDragOver;
+        container.Drop += OnInsertDrop;
+        return container;
     }
 
     private void OnInsertExecuteClicked(object sender, RoutedEventArgs e)
@@ -699,7 +710,11 @@ public class PdfToolsView : UserControl
         actionBtn.Click += OnEncryptExecuteClicked;
         mainPanel.Children.Add(actionBtn);
 
-        return CreateControlContainer(mainPanel);
+        var container = CreateControlContainer(mainPanel);
+        container.AllowDrop = true;
+        container.DragOver += OnPdfDragOver;
+        container.Drop += OnEncryptDrop;
+        return container;
     }
 
     private void OnEncryptExecuteClicked(object sender, RoutedEventArgs e)
@@ -740,6 +755,123 @@ public class PdfToolsView : UserControl
         {
             string failMsg = TryFindResource("PdfMsgEncryptFailed") as string ?? "Failed to encrypt PDF file: {0}";
             MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
+    #region Drag & Drop Support
+
+    private void OnPdfDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnMergeListDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null)
+            {
+                foreach (var path in files)
+                {
+                    if (Directory.Exists(path))
+                    {
+                        try
+                        {
+                            var pdfFiles = Directory.EnumerateFiles(path)
+                                .Where(f => System.IO.Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+                            foreach (var file in pdfFiles)
+                            {
+                                if (!_mergeFiles.Contains(file))
+                                {
+                                    _mergeFiles.Add(file);
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                    else if (File.Exists(path) && System.IO.Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!_mergeFiles.Contains(path))
+                        {
+                            _mergeFiles.Add(path);
+                        }
+                    }
+                }
+                UpdateMergeList();
+            }
+            e.Handled = true;
+        }
+    }
+
+    private string? GetFirstPdfFromDrop(DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null)
+            {
+                foreach (var path in files)
+                {
+                    if (Directory.Exists(path))
+                    {
+                        try
+                        {
+                            var firstPdf = Directory.EnumerateFiles(path)
+                                .FirstOrDefault(f => System.IO.Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+                            if (firstPdf != null)
+                            {
+                                return firstPdf;
+                            }
+                        }
+                        catch { }
+                    }
+                    else if (File.Exists(path) && System.IO.Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return path;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private void OnExtractDrop(object sender, DragEventArgs e)
+    {
+        var pdf = GetFirstPdfFromDrop(e);
+        if (pdf != null)
+        {
+            _extractSourceTxt.Text = pdf;
+            _extractDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_extracted.pdf");
+            e.Handled = true;
+        }
+    }
+
+    private void OnInsertDrop(object sender, DragEventArgs e)
+    {
+        var pdf = GetFirstPdfFromDrop(e);
+        if (pdf != null)
+        {
+            _insertSourceTxt.Text = pdf;
+            _insertDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_modified.pdf");
+            e.Handled = true;
+        }
+    }
+
+    private void OnEncryptDrop(object sender, DragEventArgs e)
+    {
+        var pdf = GetFirstPdfFromDrop(e);
+        if (pdf != null)
+        {
+            _encryptSourceTxt.Text = pdf;
+            _encryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_encrypted.pdf");
+            e.Handled = true;
         }
     }
 
