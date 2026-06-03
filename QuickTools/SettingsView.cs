@@ -1,13 +1,15 @@
 using System;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace ImageConverter;
 
 /// <summary>
-/// A graphical WPF user control providing the settings interface to change theme and language.
+/// A graphical WPF user control providing the settings interface to change theme, language, and default output directory.
 /// </summary>
 public class SettingsView : UserControl
 {
@@ -18,6 +20,8 @@ public class SettingsView : UserControl
     private RadioButton _langSystem = null!;
     private RadioButton _langPolish = null!;
     private RadioButton _langEnglish = null!;
+
+    private TextBox _dirTextBox = null!;
 
     private Button _saveBtn = null!;
 
@@ -108,6 +112,35 @@ public class SettingsView : UserControl
         langCard.Children.Add(_langEnglish);
         contentPanel.Children.Add(CreateBorderContainer(langCard));
 
+        // Default Output Directory Selection Card
+        var dirCard = CreateSettingsCard("SettingsDefaultDirLabel");
+        
+        var dirGrid = new Grid { Margin = new Thickness(0, 5, 0, 5) };
+        dirGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        dirGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        _dirTextBox = new TextBox
+        {
+            Padding = new Thickness(5),
+            IsReadOnly = true,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _dirTextBox.SetResourceReference(TextBox.BackgroundProperty, "InputBgBrush");
+        _dirTextBox.SetResourceReference(TextBox.ForegroundProperty, "TextWhiteBrush");
+        _dirTextBox.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
+        Grid.SetColumn(_dirTextBox, 0);
+        dirGrid.Children.Add(_dirTextBox);
+
+        var dirBrowseBtn = new Button { Width = 30, Margin = new Thickness(5, 0, 0, 0) };
+        StyleButton(dirBrowseBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        dirBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
+        dirBrowseBtn.Click += OnBrowseDirClicked;
+        Grid.SetColumn(dirBrowseBtn, 1);
+        dirGrid.Children.Add(dirBrowseBtn);
+
+        dirCard.Children.Add(dirGrid);
+        contentPanel.Children.Add(CreateBorderContainer(dirCard));
+
         // --- SAVE BUTTON ---
         _saveBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
         StyleButton(_saveBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
@@ -135,6 +168,22 @@ public class SettingsView : UserControl
             _langPolish.IsChecked = true;
         else if (ThemeAndLocaleManager.Language.Equals("en", StringComparison.OrdinalIgnoreCase))
             _langEnglish.IsChecked = true;
+
+        // Default Output Directory
+        _dirTextBox.Text = ThemeAndLocaleManager.DefaultOutputDir;
+    }
+
+    private void OnBrowseDirClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog
+        {
+            Title = "Select Default Output Folder",
+            InitialDirectory = Directory.Exists(_dirTextBox.Text) ? _dirTextBox.Text : Environment.GetFolderPath(Environment.SpecialFolder.Desktop)
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            _dirTextBox.Text = dlg.FolderName;
+        }
     }
 
     private void OnSaveClicked(object sender, RoutedEventArgs e)
@@ -154,6 +203,9 @@ public class SettingsView : UserControl
             ThemeAndLocaleManager.Language = "pl";
         else if (_langEnglish.IsChecked == true)
             ThemeAndLocaleManager.Language = "en";
+
+        // Apply default folder path
+        ThemeAndLocaleManager.DefaultOutputDir = _dirTextBox.Text;
 
         ThemeAndLocaleManager.SaveSettings();
         ThemeAndLocaleManager.ApplyThemeAndLanguage();

@@ -503,7 +503,7 @@ public class ImageConverterView : UserControl
         else
         {
             _browseBtn.IsEnabled = true;
-            _destTextBox.Text = _customDestDir ?? (TryFindResource("SaveCustom") as string ?? "Save in custom directory...");
+            _destTextBox.Text = _customDestDir ?? ThemeAndLocaleManager.DefaultOutputDir;
         }
     }
 
@@ -669,16 +669,11 @@ public class ImageConverterView : UserControl
         string destinationDir;
         if (_sameDirRadio.IsChecked == true)
         {
-            destinationDir = System.IO.Path.GetDirectoryName(_files[0]) ?? Directory.GetCurrentDirectory();
+            destinationDir = System.IO.Path.GetDirectoryName(_files[0]) ?? ThemeAndLocaleManager.DefaultOutputDir;
         }
         else
         {
-            if (string.IsNullOrWhiteSpace(_customDestDir))
-            {
-                MessageBox.Show(TryFindResource("MsgSelectDest") as string ?? "Please select a custom destination directory.", TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-                return;
-            }
-            destinationDir = _customDestDir;
+            destinationDir = _customDestDir ?? ThemeAndLocaleManager.DefaultOutputDir;
         }
 
         // 2. Disable Controls

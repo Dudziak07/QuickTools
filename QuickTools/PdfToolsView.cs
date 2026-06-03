@@ -309,7 +309,7 @@ public class PdfToolsView : UserControl
         mainGrid.Children.Add(workspaceGrid);
 
         // Destination Path Selection
-        _mergeDestTextBox = new TextBox();
+        _mergeDestTextBox = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "merged.pdf") };
         var destBrowseBtn = new Button();
         destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += OnMergeSaveAsClicked;
@@ -462,7 +462,7 @@ public class PdfToolsView : UserControl
             if (dlg.ShowDialog() == true)
             {
                 _extractSourceTxt.Text = dlg.FileName;
-                _extractDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_extracted.pdf");
+                _extractDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_extracted.pdf");
             }
         };
         mainPanel.Children.Add(CreateFileRow("PdfExtractSource", _extractSourceTxt, srcBrowseBtn));
@@ -473,7 +473,7 @@ public class PdfToolsView : UserControl
         mainPanel.Children.Add(rangeRow);
 
         // Destination PDF
-        _extractDestTxt = new TextBox();
+        _extractDestTxt = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "extracted.pdf") };
         var destBrowseBtn = new Button();
         destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>
@@ -558,7 +558,7 @@ public class PdfToolsView : UserControl
             if (dlg.ShowDialog() == true)
             {
                 _insertSourceTxt.Text = dlg.FileName;
-                _insertDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_modified.pdf");
+                _insertDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_modified.pdf");
             }
         };
         mainPanel.Children.Add(CreateFileRow("PdfInsertSource", _insertSourceTxt, srcBrowseBtn));
@@ -569,7 +569,7 @@ public class PdfToolsView : UserControl
         mainPanel.Children.Add(afterRow);
 
         // Destination PDF
-        _insertDestTxt = new TextBox();
+        _insertDestTxt = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "modified.pdf") };
         var destBrowseBtn = new Button();
         destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>
@@ -655,7 +655,7 @@ public class PdfToolsView : UserControl
             if (dlg.ShowDialog() == true)
             {
                 _encryptSourceTxt.Text = dlg.FileName;
-                _encryptDestTxt.Text = Path.Combine(Path.GetDirectoryName(dlg.FileName)!, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_encrypted.pdf");
+                _encryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_encrypted.pdf");
             }
         };
         mainPanel.Children.Add(CreateFileRow("PdfEncryptSource", _encryptSourceTxt, srcBrowseBtn));
@@ -679,7 +679,7 @@ public class PdfToolsView : UserControl
         mainPanel.Children.Add(pwGrid);
 
         // Destination PDF
-        _encryptDestTxt = new TextBox();
+        _encryptDestTxt = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "encrypted.pdf") };
         var destBrowseBtn = new Button();
         destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
         destBrowseBtn.Click += (s, e) =>

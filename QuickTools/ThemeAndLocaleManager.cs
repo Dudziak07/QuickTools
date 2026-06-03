@@ -21,6 +21,7 @@ public static class ThemeAndLocaleManager
 
     public static string Theme { get; set; } = "System"; // "System", "Dark", "Light"
     public static string Language { get; set; } = "System"; // "System", "pl", "en"
+    public static string DefaultOutputDir { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
 
     public static event Action? ResourceChanged;
 
@@ -28,6 +29,7 @@ public static class ThemeAndLocaleManager
     {
         public string Theme { get; set; } = "System";
         public string Language { get; set; } = "System";
+        public string? DefaultOutputDir { get; set; }
     }
 
     public static void Initialize()
@@ -48,6 +50,7 @@ public static class ThemeAndLocaleManager
                 {
                     Theme = model.Theme ?? "System";
                     Language = model.Language ?? "System";
+                    DefaultOutputDir = model.DefaultOutputDir ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
                 }
             }
         }
@@ -62,7 +65,12 @@ public static class ThemeAndLocaleManager
             {
                 System.IO.Directory.CreateDirectory(SettingsFolder);
             }
-            var model = new AppSettingsModel { Theme = Theme, Language = Language };
+            var model = new AppSettingsModel 
+            { 
+                Theme = Theme, 
+                Language = Language, 
+                DefaultOutputDir = DefaultOutputDir 
+            };
             string json = System.Text.Json.JsonSerializer.Serialize(model, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
             System.IO.File.WriteAllText(SettingsFile, json);
         }
@@ -284,6 +292,7 @@ public static class ThemeAndLocaleManager
             dict["LangSystem"] = "Systemowy";
             dict["LangPolish"] = "Polski";
             dict["LangEnglish"] = "Angielski";
+            dict["SettingsDefaultDirLabel"] = "DOMYŚLNY KATALOG ZAPISU";
         }
         else
         {
@@ -381,6 +390,7 @@ public static class ThemeAndLocaleManager
             dict["LangSystem"] = "System";
             dict["LangPolish"] = "Polish";
             dict["LangEnglish"] = "English";
+            dict["SettingsDefaultDirLabel"] = "DEFAULT OUTPUT DIRECTORY";
         }
     }
 }
