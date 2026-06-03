@@ -306,6 +306,23 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgRotateSuccess"] = "Strony PDF zostały pomyślnie obrócone!";
             dict["PdfMsgRotateFailed"] = "Błąd obracania stron PDF: {0}";
 
+            // Password Generator & Multi-encrypt
+            dict["PdfEncryptDestDir"] = "KATALOG DOCELOWY ZAPISU";
+            dict["PdfEncryptBtnMulti"] = "SZYFRUJ PLIKI PDF";
+            dict["PdfGeneratorTitle"] = "GENERATOR BEZPIECZNYCH HASEŁ";
+            dict["PdfGenLength"] = "Długość hasła: {0}";
+            dict["PdfGenUpper"] = "Wielkie litery (A-Z)";
+            dict["PdfGenLower"] = "Małe litery (a-z)";
+            dict["PdfGenNumbers"] = "Cyfry (0-9)";
+            dict["PdfGenSymbols"] = "Znaki specjalne (!@#...)";
+            dict["PdfGenBtn"] = "Generuj";
+            dict["PdfGenCopy"] = "Kopiuj";
+            dict["PdfGenApplyUser"] = "Użyj jako Hasło Użytkownika";
+            dict["PdfGenApplyOwner"] = "Użyj jako Hasło Właściciela";
+            dict["PdfMsgEncryptSuccessMulti"] = "Pomyślnie zaszyfrowano {0} plików PDF!";
+            dict["PdfMsgNoFilesEncrypt"] = "Proszę dodać pliki PDF do zaszyfrowania.";
+            dict["PdfMsgCopied"] = "Hasło zostało skopiowane do schowka!";
+
             // Settings View
             dict["SettingsTitle"] = "USTAWIENIA";
             dict["SettingsSubtitle"] = "Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.";
@@ -430,6 +447,23 @@ public static class ThemeAndLocaleManager
             dict["PdfAngle270"] = "270° Clockwise (90° Counter-Clockwise)";
             dict["PdfMsgRotateSuccess"] = "PDF pages rotated successfully!";
             dict["PdfMsgRotateFailed"] = "Failed to rotate PDF pages: {0}";
+
+            // Password Generator & Multi-encrypt
+            dict["PdfEncryptDestDir"] = "TARGET DESTINATION DIRECTORY";
+            dict["PdfEncryptBtnMulti"] = "ENCRYPT PDF DOCUMENTS";
+            dict["PdfGeneratorTitle"] = "SECURE PASSWORD GENERATOR";
+            dict["PdfGenLength"] = "Password length: {0}";
+            dict["PdfGenUpper"] = "Uppercase (A-Z)";
+            dict["PdfGenLower"] = "Lowercase (a-z)";
+            dict["PdfGenNumbers"] = "Numbers (0-9)";
+            dict["PdfGenSymbols"] = "Special chars (!@#...)";
+            dict["PdfGenBtn"] = "Generate";
+            dict["PdfGenCopy"] = "Copy";
+            dict["PdfGenApplyUser"] = "Use as User Password";
+            dict["PdfGenApplyOwner"] = "Use as Owner Password";
+            dict["PdfMsgEncryptSuccessMulti"] = "Successfully encrypted {0} PDF files!";
+            dict["PdfMsgNoFilesEncrypt"] = "Please add PDF files to encrypt.";
+            dict["PdfMsgCopied"] = "Password copied to clipboard!";
 
             // Settings View
             dict["SettingsTitle"] = "SETTINGS";

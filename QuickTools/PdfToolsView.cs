@@ -734,34 +734,116 @@ public class PdfToolsView : UserControl
 
     #region Tab 4: Password & Encryption
 
-    private TextBox _encryptSourceTxt = null!;
-    private TextBox _encryptDestTxt = null!;
+    private ListBox _encryptListBox = null!;
+    private readonly List<string> _encryptFiles = new();
+    private TextBox _encryptDestDirTxt = null!;
     private PasswordBox _userPasswordBox = null!;
     private PasswordBox _ownerPasswordBox = null!;
+    private TextBlock _encryptDragDropWatermark = null!;
+
+    // Password Generator fields
+    private Slider _genLengthSlider = null!;
+    private TextBlock _genLengthLabel = null!;
+    private CheckBox _genUpperCheck = null!;
+    private CheckBox _genLowerCheck = null!;
+    private CheckBox _genNumbersCheck = null!;
+    private CheckBox _genSymbolsCheck = null!;
+    private TextBox _generatedPasswordTxt = null!;
 
     private UIElement CreateEncryptTabContent()
     {
-        var mainPanel = new StackPanel { Margin = new Thickness(10) };
+        var mainGrid = new Grid { Margin = new Thickness(10) };
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Workspace
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Dest path
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Encrypt button
 
-        // Source PDF
-        _encryptSourceTxt = new TextBox();
-        var srcBrowseBtn = new Button();
-        srcBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
-        srcBrowseBtn.Click += (s, e) =>
+        // Row 0: Split workspace grid (Left / Right)
+        var workspaceGrid = new Grid();
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15, GridUnitType.Pixel) }); // Spacing
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
+
+        // --- LEFT COLUMN: File List Panel ---
+        var fileListGrid = new Grid();
+        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120, GridUnitType.Pixel) });
+
+        _encryptListBox = new ListBox
         {
-            var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-            if (dlg.ShowDialog() == true)
-            {
-                _encryptSourceTxt.Text = dlg.FileName;
-                _encryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_encrypted.pdf");
-            }
+            AllowDrop = true
         };
-        mainPanel.Children.Add(CreateFileRow("PdfEncryptSource", _encryptSourceTxt, srcBrowseBtn));
+        StyleListBox(_encryptListBox);
+        _encryptListBox.DragOver += OnPdfDragOver;
+        _encryptListBox.Drop += OnEncryptContainerDrop;
 
-        // Passwords Row (Grid with 2 columns)
+        var encryptListWrapper = new Grid { Margin = new Thickness(0, 0, 10, 0) };
+        encryptListWrapper.Children.Add(_encryptListBox);
+
+        _encryptDragDropWatermark = new TextBlock
+        {
+            FontSize = 14,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0.4,
+            IsHitTestVisible = false
+        };
+        _encryptDragDropWatermark.SetResourceReference(TextBlock.TextProperty, "DragDropPrompt");
+        _encryptDragDropWatermark.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+        encryptListWrapper.Children.Add(_encryptDragDropWatermark);
+        Grid.SetColumn(encryptListWrapper, 0);
+        fileListGrid.Children.Add(encryptListWrapper);
+
+        // Buttons StackPanel on the right of the list box
+        var buttonsPanel = new StackPanel();
+        
+        var addBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(addBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        addBtn.SetResourceReference(Button.ContentProperty, "PdfMergeAdd");
+        addBtn.Click += OnEncryptAddClicked;
+
+        var removeBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(removeBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
+        removeBtn.SetResourceReference(Button.ContentProperty, "PdfMergeRemove");
+        removeBtn.Click += OnEncryptRemoveClicked;
+
+        var moveUpBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveUpBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveUpBtn.SetResourceReference(Button.ContentProperty, "PdfMergeUp");
+        moveUpBtn.Click += OnEncryptMoveUpClicked;
+
+        var moveDownBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveDownBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveDownBtn.SetResourceReference(Button.ContentProperty, "PdfMergeDown");
+        moveDownBtn.Click += OnEncryptMoveDownClicked;
+
+        var clearBtn = new Button();
+        StyleButton(clearBtn, "ButtonGreyBgBrush", "ButtonGreyTextBrush", "ButtonGreyHoverBgBrush");
+        clearBtn.SetResourceReference(Button.ContentProperty, "PdfMergeClear");
+        clearBtn.Click += (s, e) => { _encryptFiles.Clear(); UpdateEncryptList(); };
+
+        buttonsPanel.Children.Add(addBtn);
+        buttonsPanel.Children.Add(removeBtn);
+        buttonsPanel.Children.Add(moveUpBtn);
+        buttonsPanel.Children.Add(moveDownBtn);
+        buttonsPanel.Children.Add(clearBtn);
+        Grid.SetColumn(buttonsPanel, 1);
+        fileListGrid.Children.Add(buttonsPanel);
+
+        Grid.SetColumn(fileListGrid, 0);
+        workspaceGrid.Children.Add(fileListGrid);
+
+        // --- RIGHT COLUMN: Passwords & Password Generator Panel (Scrollable) ---
+        var settingsScrollView = new ScrollViewer
+        {
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+        };
+        var settingsStackPanel = new StackPanel();
+
+        // 1. Passwords Card
+        var pwPanel = new StackPanel();
         var pwGrid = new Grid();
         pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) }); // Spacing
+        pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) });
         pwGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         _userPasswordBox = new PasswordBox();
@@ -773,50 +855,357 @@ public class PdfToolsView : UserControl
         var ownerRow = CreateInputRow("PdfEncryptOwner", _ownerPasswordBox);
         Grid.SetColumn(ownerRow, 2);
         pwGrid.Children.Add(ownerRow);
+        pwPanel.Children.Add(pwGrid);
+        
+        var passwordsCard = CreateControlContainer(pwPanel);
+        passwordsCard.Margin = new Thickness(0, 0, 0, 10);
+        settingsStackPanel.Children.Add(passwordsCard);
 
-        mainPanel.Children.Add(pwGrid);
+        // 2. Password Generator Card
+        var genPanel = new StackPanel();
 
-        // Destination PDF
-        _encryptDestTxt = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "encrypted.pdf") };
-        var destBrowseBtn = new Button();
-        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
-        destBrowseBtn.Click += (s, e) =>
+        var genHeader = new TextBlock
         {
-            var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
-            if (dlg.ShowDialog() == true)
-            {
-                _encryptDestTxt.Text = dlg.FileName;
-            }
+            FontSize = 10,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 0, 0, 10)
         };
-        mainPanel.Children.Add(CreateFileRow("PdfEncryptDest", _encryptDestTxt, destBrowseBtn));
+        genHeader.SetResourceReference(TextBlock.TextProperty, "PdfGeneratorTitle");
+        genHeader.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+        genPanel.Children.Add(genHeader);
 
-        // Action Button
+        // Length Slider Row
+        var lengthGrid = new Grid { Margin = new Thickness(0, 0, 0, 10) };
+        lengthGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        lengthGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        _genLengthLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
+        _genLengthLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
+        Grid.SetColumn(_genLengthLabel, 0);
+        lengthGrid.Children.Add(_genLengthLabel);
+
+        _genLengthSlider = new Slider
+        {
+            Minimum = 6,
+            Maximum = 32,
+            Value = 12,
+            IsSnapToTickEnabled = true,
+            TickFrequency = 1,
+            Width = 130,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        _genLengthSlider.ValueChanged += (s, e) =>
+        {
+            _genLengthLabel.Text = string.Format(TryFindResource("PdfGenLength") as string ?? "Password length: {0}", (int)_genLengthSlider.Value);
+        };
+        _genLengthLabel.Text = string.Format(TryFindResource("PdfGenLength") as string ?? "Password length: {0}", 12);
+        Grid.SetColumn(_genLengthSlider, 1);
+        lengthGrid.Children.Add(_genLengthSlider);
+
+        genPanel.Children.Add(lengthGrid);
+
+        // Checkboxes Grid (2x2)
+        var checksGrid = new Grid { Margin = new Thickness(0, 0, 0, 12) };
+        checksGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        checksGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        checksGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        checksGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        _genUpperCheck = new CheckBox { IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };
+        _genUpperCheck.SetResourceReference(CheckBox.ContentProperty, "PdfGenUpper");
+        _genUpperCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
+        Grid.SetRow(_genUpperCheck, 0);
+        Grid.SetColumn(_genUpperCheck, 0);
+        checksGrid.Children.Add(_genUpperCheck);
+
+        _genLowerCheck = new CheckBox { IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };
+        _genLowerCheck.SetResourceReference(CheckBox.ContentProperty, "PdfGenLower");
+        _genLowerCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
+        Grid.SetRow(_genLowerCheck, 0);
+        Grid.SetColumn(_genLowerCheck, 1);
+        checksGrid.Children.Add(_genLowerCheck);
+
+        _genNumbersCheck = new CheckBox { IsChecked = true, Margin = new Thickness(0, 2, 0, 2) };
+        _genNumbersCheck.SetResourceReference(CheckBox.ContentProperty, "PdfGenNumbers");
+        _genNumbersCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
+        Grid.SetRow(_genNumbersCheck, 1);
+        Grid.SetColumn(_genNumbersCheck, 0);
+        checksGrid.Children.Add(_genNumbersCheck);
+
+        _genSymbolsCheck = new CheckBox { IsChecked = false, Margin = new Thickness(0, 2, 0, 2) };
+        _genSymbolsCheck.SetResourceReference(CheckBox.ContentProperty, "PdfGenSymbols");
+        _genSymbolsCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
+        Grid.SetRow(_genSymbolsCheck, 1);
+        Grid.SetColumn(_genSymbolsCheck, 1);
+        checksGrid.Children.Add(_genSymbolsCheck);
+
+        genPanel.Children.Add(checksGrid);
+
+        // Generated Password Box
+        _generatedPasswordTxt = new TextBox
+        {
+            Padding = new Thickness(5),
+            IsReadOnly = true,
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        _generatedPasswordTxt.SetResourceReference(TextBox.BackgroundProperty, "InputBgBrush");
+        _generatedPasswordTxt.SetResourceReference(TextBox.ForegroundProperty, "TextWhiteBrush");
+        _generatedPasswordTxt.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
+        genPanel.Children.Add(_generatedPasswordTxt);
+
+        // Buttons Grid
+        var genButtonsGrid = new Grid();
+        genButtonsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        genButtonsGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        genButtonsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        genButtonsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10, GridUnitType.Pixel) });
+        genButtonsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        var genBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(genBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        genBtn.SetResourceReference(Button.ContentProperty, "PdfGenBtn");
+        genBtn.Click += OnGeneratePasswordClicked;
+        Grid.SetRow(genBtn, 0);
+        Grid.SetColumn(genBtn, 0);
+        genButtonsGrid.Children.Add(genBtn);
+
+        var copyBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(copyBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        copyBtn.SetResourceReference(Button.ContentProperty, "PdfGenCopy");
+        copyBtn.Click += OnCopyPasswordClicked;
+        Grid.SetRow(copyBtn, 0);
+        Grid.SetColumn(copyBtn, 2);
+        genButtonsGrid.Children.Add(copyBtn);
+
+        var useAsUserBtn = new Button();
+        StyleButton(useAsUserBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        useAsUserBtn.SetResourceReference(Button.ContentProperty, "PdfGenApplyUser");
+        useAsUserBtn.Click += (s, e) => { _userPasswordBox.Password = _generatedPasswordTxt.Text; };
+        Grid.SetRow(useAsUserBtn, 1);
+        Grid.SetColumn(useAsUserBtn, 0);
+        genButtonsGrid.Children.Add(useAsUserBtn);
+
+        var useAsOwnerBtn = new Button();
+        StyleButton(useAsOwnerBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        useAsOwnerBtn.SetResourceReference(Button.ContentProperty, "PdfGenApplyOwner");
+        useAsOwnerBtn.Click += (s, e) => { _ownerPasswordBox.Password = _generatedPasswordTxt.Text; };
+        Grid.SetRow(useAsOwnerBtn, 1);
+        Grid.SetColumn(useAsOwnerBtn, 2);
+        genButtonsGrid.Children.Add(useAsOwnerBtn);
+
+        genPanel.Children.Add(genButtonsGrid);
+
+        var generatorCard = CreateControlContainer(genPanel);
+        settingsStackPanel.Children.Add(generatorCard);
+
+        settingsScrollView.Content = settingsStackPanel;
+        Grid.SetColumn(settingsScrollView, 2);
+        workspaceGrid.Children.Add(settingsScrollView);
+
+        Grid.SetRow(workspaceGrid, 0);
+        mainGrid.Children.Add(workspaceGrid);
+
+        // --- ROW 1: Destination Folder Row ---
+        _encryptDestDirTxt = new TextBox { Text = ThemeAndLocaleManager.DefaultOutputDir };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "BrowseFolder");
+        destBrowseBtn.Click += OnEncryptBrowseDestClicked;
+        var destRow = CreateFileRow("PdfEncryptDestDir", _encryptDestDirTxt, destBrowseBtn);
+        Grid.SetRow(destRow, 1);
+        mainGrid.Children.Add(destRow);
+
+        // --- ROW 2: Large Action Button ---
         var actionBtn = new Button { Height = 40, Margin = new Thickness(0, 10, 0, 0) };
         StyleButton(actionBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
-        actionBtn.SetResourceReference(Button.ContentProperty, "PdfEncryptBtn");
+        actionBtn.SetResourceReference(Button.ContentProperty, "PdfEncryptBtnMulti");
         actionBtn.Click += OnEncryptExecuteClicked;
-        mainPanel.Children.Add(actionBtn);
+        Grid.SetRow(actionBtn, 2);
+        mainGrid.Children.Add(actionBtn);
 
-        var container = CreateControlContainer(mainPanel);
-        container.AllowDrop = true;
-        container.DragOver += OnPdfDragOver;
-        container.Drop += OnEncryptDrop;
-        return container;
+        var finalContainer = CreateControlContainer(mainGrid);
+        return finalContainer;
+    }
+
+    private void OnEncryptAddClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "PDF Documents|*.pdf"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            foreach (var file in dlg.FileNames)
+            {
+                if (!_encryptFiles.Contains(file))
+                {
+                    _encryptFiles.Add(file);
+                }
+            }
+            UpdateEncryptList();
+        }
+    }
+
+    private void OnEncryptRemoveClicked(object sender, RoutedEventArgs e)
+    {
+        var selectedIdx = _encryptListBox.SelectedIndex;
+        if (selectedIdx >= 0 && selectedIdx < _encryptFiles.Count)
+        {
+            _encryptFiles.RemoveAt(selectedIdx);
+            UpdateEncryptList();
+            if (_encryptFiles.Count > 0)
+            {
+                _encryptListBox.SelectedIndex = Math.Min(selectedIdx, _encryptFiles.Count - 1);
+            }
+        }
+    }
+
+    private void OnEncryptMoveUpClicked(object sender, RoutedEventArgs e)
+    {
+        var idx = _encryptListBox.SelectedIndex;
+        if (idx > 0 && idx < _encryptFiles.Count)
+        {
+            var temp = _encryptFiles[idx];
+            _encryptFiles[idx] = _encryptFiles[idx - 1];
+            _encryptFiles[idx - 1] = temp;
+            UpdateEncryptList();
+            _encryptListBox.SelectedIndex = idx - 1;
+        }
+    }
+
+    private void OnEncryptMoveDownClicked(object sender, RoutedEventArgs e)
+    {
+        var idx = _encryptListBox.SelectedIndex;
+        if (idx >= 0 && idx < _encryptFiles.Count - 1)
+        {
+            var temp = _encryptFiles[idx];
+            _encryptFiles[idx] = _encryptFiles[idx + 1];
+            _encryptFiles[idx + 1] = temp;
+            UpdateEncryptList();
+            _encryptListBox.SelectedIndex = idx + 1;
+        }
+    }
+
+    private void OnEncryptBrowseDestClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog
+        {
+            Title = "Select Destination Directory"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            _encryptDestDirTxt.Text = dlg.FolderName;
+        }
+    }
+
+    private void UpdateEncryptList()
+    {
+        _encryptListBox.Items.Clear();
+        foreach (var file in _encryptFiles)
+        {
+            var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Filename
+            rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100, GridUnitType.Pixel) }); // Size
+
+            var nameText = new TextBlock
+            {
+                Text = Path.GetFileName(file),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                ToolTip = file,
+                Margin = new Thickness(2)
+            };
+            Grid.SetColumn(nameText, 0);
+            rowGrid.Children.Add(nameText);
+
+            string sizeStr = "Unknown";
+            try
+            {
+                var fi = new FileInfo(file);
+                double len = fi.Length;
+                sizeStr = len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
+            }
+            catch { }
+
+            var sizeText = new TextBlock
+            {
+                Text = sizeStr,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = System.Windows.TextAlignment.Right,
+                Margin = new Thickness(5, 0, 10, 0),
+                Opacity = 0.6
+            };
+            Grid.SetColumn(sizeText, 1);
+            rowGrid.Children.Add(sizeText);
+
+            _encryptListBox.Items.Add(rowGrid);
+        }
+        _encryptDragDropWatermark.Visibility = _encryptFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnGeneratePasswordClicked(object sender, RoutedEventArgs e)
+    {
+        int len = (int)_genLengthSlider.Value;
+        bool upper = _genUpperCheck.IsChecked == true;
+        bool lower = _genLowerCheck.IsChecked == true;
+        bool numbers = _genNumbersCheck.IsChecked == true;
+        bool symbols = _genSymbolsCheck.IsChecked == true;
+
+        string pw = GeneratePassword(len, upper, lower, numbers, symbols);
+        _generatedPasswordTxt.Text = pw;
+    }
+
+    private string GeneratePassword(int length, bool useUpper, bool useLower, bool useNumbers, bool useSymbols)
+    {
+        var charSet = new System.Text.StringBuilder();
+        if (useLower) charSet.Append("abcdefghijklmnopqrstuvwxyz");
+        if (useUpper) charSet.Append("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+        if (useNumbers) charSet.Append("0123456789");
+        if (useSymbols) charSet.Append("!@#$%^&*()_+-=[]{}|;:,.<>?");
+
+        if (charSet.Length == 0)
+        {
+            return string.Empty;
+        }
+
+        var rand = new Random();
+        var password = new System.Text.StringBuilder();
+        for (int i = 0; i < length; i++)
+        {
+            int idx = rand.Next(charSet.Length);
+            password.Append(charSet[idx]);
+        }
+        return password.ToString();
+    }
+
+    private void OnCopyPasswordClicked(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrEmpty(_generatedPasswordTxt.Text))
+        {
+            try
+            {
+                Clipboard.SetText(_generatedPasswordTxt.Text);
+                string okMsg = TryFindResource("PdfMsgCopied") as string ?? "Password copied to clipboard!";
+                MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
     }
 
     private void OnEncryptExecuteClicked(object sender, RoutedEventArgs e)
     {
-        string src = _encryptSourceTxt.Text;
-        string dest = _encryptDestTxt.Text;
-        string userPw = _userPasswordBox.Password;
-        string ownerPw = _ownerPasswordBox.Password;
-
-        if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
+        if (_encryptFiles.Count == 0)
         {
-            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
-            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            string failFiles = TryFindResource("PdfMsgNoFilesEncrypt") as string ?? "Please add PDF files to encrypt.";
+            MessageBox.Show(failFiles, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+
+        string userPw = _userPasswordBox.Password;
+        string ownerPw = _ownerPasswordBox.Password;
 
         if (string.IsNullOrEmpty(userPw) && string.IsNullOrEmpty(ownerPw))
         {
@@ -825,7 +1214,8 @@ public class PdfToolsView : UserControl
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(dest))
+        string destDir = _encryptDestDirTxt.Text;
+        if (string.IsNullOrWhiteSpace(destDir) || !Directory.Exists(destDir))
         {
             string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
             MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
@@ -834,9 +1224,18 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.EncryptFile(src, dest, userPw, ownerPw);
-            string okMsg = TryFindResource("PdfMsgEncryptSuccess") as string ?? "PDF file encrypted successfully!";
-            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            foreach (var file in _encryptFiles)
+            {
+                string filename = Path.GetFileNameWithoutExtension(file);
+                string destFile = Path.Combine(destDir, $"{filename}_encrypted.pdf");
+                PdfEngine.EncryptFile(file, destFile, userPw, ownerPw);
+            }
+
+            string successMsg = string.Format(
+                TryFindResource("PdfMsgEncryptSuccessMulti") as string ?? "Successfully encrypted {0} PDF files!",
+                _encryptFiles.Count
+            );
+            MessageBox.Show(successMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
@@ -1392,13 +1791,41 @@ public class PdfToolsView : UserControl
         }
     }
 
-    private void OnEncryptDrop(object sender, DragEventArgs e)
+    private void OnEncryptContainerDrop(object sender, DragEventArgs e)
     {
-        var pdf = GetFirstPdfFromDrop(e);
-        if (pdf != null)
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
-            _encryptSourceTxt.Text = pdf;
-            _encryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_encrypted.pdf");
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null)
+            {
+                foreach (var path in files)
+                {
+                    if (Directory.Exists(path))
+                    {
+                        try
+                        {
+                            var pdfFiles = Directory.EnumerateFiles(path)
+                                .Where(f => System.IO.Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+                            foreach (var file in pdfFiles)
+                            {
+                                if (!_encryptFiles.Contains(file))
+                                {
+                                    _encryptFiles.Add(file);
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                    else if (File.Exists(path) && System.IO.Path.GetExtension(path).Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                    {
+                        if (!_encryptFiles.Contains(path))
+                        {
+                            _encryptFiles.Add(path);
+                        }
+                    }
+                }
+                UpdateEncryptList();
+            }
             e.Handled = true;
         }
     }
