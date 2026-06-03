@@ -758,9 +758,9 @@ public class PdfToolsView : UserControl
 
         // Row 0: Split workspace grid (Left / Right)
         var workspaceGrid = new Grid();
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15, GridUnitType.Pixel) }); // Spacing
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380, GridUnitType.Pixel) });
 
         // --- LEFT COLUMN: File List Panel ---
         var fileListGrid = new Grid();
