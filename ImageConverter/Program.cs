@@ -221,7 +221,16 @@ public class MainWindow : Window
         highlightTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
         itemStyle.Triggers.Add(highlightTrigger);
 
+        var selectedTrigger = new Trigger { Property = ComboBoxItem.IsSelectedProperty, Value = true };
+        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.BackgroundProperty, new SolidColorBrush(AccentColor)));
+        selectedTrigger.Setters.Add(new Setter(ComboBoxItem.ForegroundProperty, new SolidColorBrush(TextWhite)));
+        itemStyle.Triggers.Add(selectedTrigger);
+
         _formatComboBox.Resources.Add(typeof(ComboBoxItem), itemStyle);
+        _formatComboBox.Resources.Add(SystemColors.HighlightBrushKey, new SolidColorBrush(AccentColor));
+        _formatComboBox.Resources.Add(SystemColors.HighlightTextBrushKey, new SolidColorBrush(TextWhite));
+        _formatComboBox.Resources.Add(SystemColors.WindowBrushKey, new SolidColorBrush(CardBg));
+        _formatComboBox.Resources.Add(SystemColors.WindowTextBrushKey, new SolidColorBrush(TextWhite));
 
         _formatComboBox.Items.Add("JPG");
         _formatComboBox.Items.Add("PNG");
