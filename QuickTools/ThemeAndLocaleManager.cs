@@ -199,7 +199,7 @@ public static class ThemeAndLocaleManager
 
             // Image Converter View
             dict["ImgTitle"] = "KONWERTER OBRAZÓW";
-            dict["ImgSubtitle"] = "Wielowątkowy silnik masowej konwersji formatów - .NET 10.0 WPF";
+            dict["ImgSubtitle"] = "Wielowątkowy silnik masowej konwersji formatów.";
             dict["AddFiles"] = "Dodaj pliki...";
             dict["AddFolder"] = "Dodaj folder...";
             dict["ClearList"] = "Wyczyść listę";
