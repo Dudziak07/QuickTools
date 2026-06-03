@@ -16,9 +16,9 @@ using ImageMagick;
 namespace ImageConverter;
 
 /// <summary>
-/// The primary WPF window containing the modern dark-themed converter interface.
+/// A graphical WPF user control providing the interface for bulk image format conversions.
 /// </summary>
-public class MainWindow : Window
+public class ImageConverterView : UserControl
 {
     // Color Palette
     private static readonly Color DarkBg = Color.FromRgb(18, 18, 18);
@@ -58,28 +58,17 @@ public class MainWindow : Window
     private Button _addFolderBtn = null!;
     private Button _clearBtn = null!;
 
-    public MainWindow()
+    public ImageConverterView()
     {
-        InitializeWindowSettings();
-        CreateMainLayout();
-    }
-
-    private void InitializeWindowSettings()
-    {
-        Title = "High-Performance Image Converter (.NET 10.0)";
-        Width = 850;
-        Height = 650;
-        MinWidth = 800;
-        MinHeight = 550;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = new SolidColorBrush(DarkBg);
         Foreground = new SolidColorBrush(TextWhite);
+        CreateMainLayout();
     }
 
     private void CreateMainLayout()
     {
         // Root grid layout
-        var rootGrid = new Grid { Margin = new Thickness(15) };
+        var rootGrid = new Grid { Margin = new Thickness(10) };
         rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header
         rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Workspace
 
@@ -88,7 +77,7 @@ public class MainWindow : Window
         var titleText = new TextBlock
         {
             Text = "IMAGE CONVERTER",
-            FontSize = 26,
+            FontSize = 24,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(AccentColor)
         };

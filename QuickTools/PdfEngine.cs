@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using PdfSharp.Pdf.Security;
+
+namespace ImageConverter;
+
+/// <summary>
+/// A high-performance PDF manipulation utility engine using PDFsharp.
+/// </summary>
+internal static class PdfEngine
+{
+    /// <summary>
+    /// Merges multiple PDF files into a single output PDF document.
+    /// </summary>
+    public static void MergeFiles(IEnumerable<string> sourceFiles, string destinationPath)
+    {
+        using (var outputDocument = new PdfDocument())
+        {
+            foreach (var file in sourceFiles)
+            {
+                using (var inputDocument = PdfReader.Open(file, PdfDocumentOpenMode.Import))
+                {
+                    int count = inputDocument.PageCount;
+                    for (int idx = 0; idx < count; idx++)
+                    {
+                        var page = inputDocument.Pages[idx];
+                        outputDocument.AddPage(page);
+                    }
+                }
+            }
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
+    /// Extracts a specific range of pages from a PDF and saves them to a new document.
+    /// </summary>
+    public static void ExtractPages(string sourceFile, string destinationPath, string pageRange)
+    {
+        var pagesToKeep = ParsePageRange(pageRange);
+        if (pagesToKeep.Count == 0)
+        {
+            throw new ArgumentException("No valid pages specified in the page range input.");
+        }
+
+        using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
+        using (var outputDocument = new PdfDocument())
+        {
+            int totalPages = inputDocument.PageCount;
+            foreach (int pageNum in pagesToKeep)
+            {
+                if (pageNum >= 1 && pageNum <= totalPages)
+                {
+                    outputDocument.AddPage(inputDocument.Pages[pageNum - 1]);
+                }
+            }
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
+    /// Inserts a blank page into a PDF document after the specified page number.
+    /// </summary>
+    public static void InsertBlankPage(string sourceFile, string destinationPath, int afterPage)
+    {
+        using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
+        using (var outputDocument = new PdfDocument())
+        {
+            int totalPages = inputDocument.PageCount;
+            
+            // Handle edge case: inserting at the very beginning (page 0)
+            if (afterPage == 0)
+            {
+                outputDocument.AddPage();
+            }
+
+            for (int idx = 0; idx < totalPages; idx++)
+            {
+                outputDocument.AddPage(inputDocument.Pages[idx]);
+                if (idx + 1 == afterPage)
+                {
+                    outputDocument.AddPage();
+                }
+            }
+
+            // Handle edge case: inserting beyond the document length
+            if (afterPage > totalPages)
+            {
+                outputDocument.AddPage();
+            }
+
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
+    /// Encrypts a PDF file with a user password and/or an owner password and sets permission restrictions.
+    /// </summary>
+    public static void EncryptFile(string sourceFile, string destinationPath, string userPassword, string ownerPassword)
+    {
+        using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
+        using (var outputDocument = new PdfDocument())
+        {
+            int totalPages = inputDocument.PageCount;
+            for (int idx = 0; idx < totalPages; idx++)
+            {
+                outputDocument.AddPage(inputDocument.Pages[idx]);
+            }
+
+            PdfSecuritySettings securitySettings = outputDocument.SecuritySettings;
+            
+            if (!string.IsNullOrEmpty(userPassword))
+            {
+                securitySettings.UserPassword = userPassword;
+            }
+            
+            if (!string.IsNullOrEmpty(ownerPassword))
+            {
+                securitySettings.OwnerPassword = ownerPassword;
+            }
+
+            // Standard secure restrictions
+            securitySettings.PermitPrint = true;
+            securitySettings.PermitModifyDocument = false;
+            securitySettings.PermitExtractContent = false;
+
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
+    /// Parses a string expression of page ranges like "1-3, 5, 7-10" into a list of page integers.
+    /// </summary>
+    private static List<int> ParsePageRange(string pageRange)
+    {
+        var pages = new List<int>();
+        var parts = pageRange.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var part in parts)
+        {
+            if (part.Contains('-'))
+            {
+                var rangeParts = part.Split('-', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                if (rangeParts.Length == 2 && int.TryParse(rangeParts[0], out int start) && int.TryParse(rangeParts[1], out int end))
+                {
+                    for (int i = Math.Min(start, end); i <= Math.Max(start, end); i++)
+                    {
+                        pages.Add(i);
+                    }
+                }
+            }
+            else if (int.TryParse(part, out int val))
+            {
+                pages.Add(val);
+            }
+        }
+        return pages;
+    }
+}
