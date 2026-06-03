@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -208,6 +209,82 @@ public class MainWindow : Window
             Padding = new Thickness(6, 4, 6, 4),
             FontWeight = FontWeights.Bold
         };
+
+        // Create custom ControlTemplate for ComboBox to fully override Windows OS Aero2 style
+        var comboBoxTemplate = new ControlTemplate(typeof(ComboBox));
+        var gridFactory = new FrameworkElementFactory(typeof(Grid));
+
+        // ToggleButton inside ComboBox Template
+        var toggleButtonTemplate = new ControlTemplate(typeof(ToggleButton));
+        var tbBorder = new FrameworkElementFactory(typeof(Border));
+        tbBorder.SetValue(Border.BackgroundProperty, new SolidColorBrush(CardBg));
+        tbBorder.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        tbBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        tbBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+
+        var arrowPath = new FrameworkElementFactory(typeof(System.Windows.Shapes.Path));
+        arrowPath.SetValue(System.Windows.Shapes.Path.DataProperty, Geometry.Parse("M 0 0 L 4 4 L 8 0 Z"));
+        arrowPath.SetValue(System.Windows.Shapes.Path.FillProperty, new SolidColorBrush(TextWhite));
+        arrowPath.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Right);
+        arrowPath.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
+        arrowPath.SetValue(FrameworkElement.MarginProperty, new Thickness(0, 0, 12, 0));
+
+        tbBorder.AppendChild(arrowPath);
+        toggleButtonTemplate.VisualTree = tbBorder;
+
+        // ToggleButton triggers (for hover and checked states)
+        var tbHoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        tbHoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(45, 45, 48))));
+        toggleButtonTemplate.Triggers.Add(tbHoverTrigger);
+
+        var tbCheckedTrigger = new Trigger { Property = ToggleButton.IsCheckedProperty, Value = true };
+        tbCheckedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new SolidColorBrush(Color.FromRgb(45, 45, 48))));
+        toggleButtonTemplate.Triggers.Add(tbCheckedTrigger);
+
+        var toggleButtonFactory = new FrameworkElementFactory(typeof(ToggleButton));
+        toggleButtonFactory.SetValue(ToggleButton.TemplateProperty, toggleButtonTemplate);
+        toggleButtonFactory.SetValue(ToggleButton.IsCheckedProperty, new TemplateBindingExtension(ComboBox.IsDropDownOpenProperty));
+        toggleButtonFactory.SetValue(ToggleButton.FocusableProperty, false);
+        gridFactory.AppendChild(toggleButtonFactory);
+
+        // ContentPresenter (displays selected item text)
+        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenterFactory.SetValue(ContentPresenter.IsHitTestVisibleProperty, false);
+        presenterFactory.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(ComboBox.SelectionBoxItemProperty));
+        presenterFactory.SetValue(ContentPresenter.ContentTemplateProperty, new TemplateBindingExtension(ComboBox.SelectionBoxItemTemplateProperty));
+        presenterFactory.SetValue(ContentPresenter.ContentTemplateSelectorProperty, new TemplateBindingExtension(ComboBox.ItemTemplateSelectorProperty));
+        presenterFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        presenterFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Left);
+        presenterFactory.SetValue(ContentPresenter.MarginProperty, new Thickness(10, 3, 30, 3));
+        gridFactory.AppendChild(presenterFactory);
+
+        // Popup inside ComboBox Template
+        var popupFactory = new FrameworkElementFactory(typeof(Popup));
+        popupFactory.SetValue(Popup.PlacementProperty, PlacementMode.Bottom);
+        popupFactory.SetValue(Popup.IsOpenProperty, new TemplateBindingExtension(ComboBox.IsDropDownOpenProperty));
+        popupFactory.SetValue(Popup.AllowsTransparencyProperty, true);
+        popupFactory.SetValue(Popup.FocusableProperty, false);
+        popupFactory.SetValue(Popup.PopupAnimationProperty, PopupAnimation.Slide);
+
+        var popBorder = new FrameworkElementFactory(typeof(Border));
+        popBorder.SetValue(Border.BackgroundProperty, new SolidColorBrush(CardBg));
+        popBorder.SetValue(Border.BorderBrushProperty, new SolidColorBrush(BorderColor));
+        popBorder.SetValue(Border.BorderThicknessProperty, new Thickness(1));
+        popBorder.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
+        popBorder.SetValue(Border.MaxHeightProperty, new TemplateBindingExtension(ComboBox.MaxDropDownHeightProperty));
+        popBorder.SetValue(FrameworkElement.MinWidthProperty, new TemplateBindingExtension(ComboBox.ActualWidthProperty));
+
+        var popScroll = new FrameworkElementFactory(typeof(ScrollViewer));
+        popScroll.SetValue(ScrollViewer.CanContentScrollProperty, true);
+
+        var popItems = new FrameworkElementFactory(typeof(ItemsPresenter));
+        popScroll.AppendChild(popItems);
+        popBorder.AppendChild(popScroll);
+        popupFactory.AppendChild(popBorder);
+        gridFactory.AppendChild(popupFactory);
+
+        comboBoxTemplate.VisualTree = gridFactory;
+        _formatComboBox.Template = comboBoxTemplate;
 
         // Add implicit style for ComboBoxItem inside the ComboBox's resources
         var itemStyle = new Style(typeof(ComboBoxItem));
