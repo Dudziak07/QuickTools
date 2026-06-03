@@ -1,84 +1,61 @@
-# High-Performance CLI Image Converter (.NET 10.0 + Native AOT)
+# QuickTools - Multi-Tool Desktop Utility (.NET 10.0 WPF)
 
-A production-ready, cross-platform Command Line Interface (CLI) application for bulk image format conversions. It targets **.NET 10.0** and is fully optimized for **Native AOT (Ahead-Of-Time)** compilation, producing a self-contained, single-file executable with no external framework dependencies.
+Nowoczesna, wysokowydajna aplikacja okienkowa (WPF) napisana w języku C# na platformę **.NET 10.0**. Łączy w sobie szybki, wielowątkowy konwerter obrazów oraz zaawansowane narzędzia do manipulacji plikami PDF w jednym spójnym, estetycznym interfejsie.
 
-## Key Features
-
-1. **Interactive CLI UI (`Spectre.Console`)**:
-   - Modern menus, interactive selection prompts, and text-based path pickers.
-   - Built-in verification/validation for source paths and file formats.
-   - Beautiful ASCII-art header and clean success/failure summary tables.
-
-2. **High-Performance Concurrent Engine**:
-   - Built on `Parallel.ForEachAsync` to utilize all available CPU cores.
-   - Automatically sets `MaxDegreeOfParallelism` to `Environment.ProcessorCount`.
-   - Low-allocation design to minimize GC pressure during bulk image rendering.
-   - Thread-safe reusable slot-based progress tracking.
-
-3. **Dynamic Progress Tracking**:
-   - Master progress bar indicating the overall completion percentage of the batch.
-   - Concurrent worker progress bars dynamically displaying individual file percentages.
-
-4. **Robust Error Isolation**:
-   - Strict try-catch wrapper per file.
-   - Failures are caught immediately, isolated, and appended to `converter_errors.log`.
-   - The batch continues running without interruption, even if some files are corrupt.
-
-## Tech Stack
-
-- **Framework**: `.NET 10.0`
-- **Libraries**:
-  - `Spectre.Console` for CLI UI and progress displays.
-  - `Magick.NET-Q8-AnyCPU` (ImageMagick wrapper) ensuring support for HEIC, WebP, PNG, JPG, BMP, TIFF.
+Aplikacja jest w pełni przystosowana do dystrybucji jako pojedynczy, niezależny plik wykonywalny (`.exe`), który działa na dowolnym komputerze z systemem Windows (od Windows 10/11) bez konieczności instalowania bibliotek .NET czy środowisk programistycznych.
 
 ---
 
-## Getting Started
+## 🚀 Główne Funkcjonalności
 
-### Prerequisites
+### 1. Konwerter Obrazów (Image Converter)
+* **Obsługa Drag & Drop**: Przeciągaj całe foldery lub grupy obrazów bezpośrednio do okna aplikacji. Foldery są przeszukiwane rekurencyjnie.
+* **Szybki Silnik Wielowątkowy**: Konwersja oparta na `Parallel.ForEachAsync`, optymalnie wykorzystująca wszystkie rdzenie procesora.
+* **Szeroka Kompatybilność**: Wsparcie dla formatów takich jak HEIC, WebP, PNG, JPG, BMP i TIFF za pomocą biblioteki ImageMagick.
+* **Wizualny Postęp**: Podgląd rozmiarów plików, statusu konwersji oraz postępu każdego pliku w czasie rzeczywistym.
 
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
-- C++ build tools (required for compiling native binaries with Native AOT):
-  - **Windows**: Visual Studio 2022 with the "Desktop development with C++" workload.
-  - **Linux**: Build essentials (`clang`, `zlib1g-dev`, etc.).
-  - **macOS**: Xcode Command Line Tools.
+### 2. Narzędzia PDF (PDF Tools)
+* **Połącz PDF (Merge PDF)**: Łączenie wielu dokumentów PDF w jeden plik z możliwością zmiany kolejności stron za pomocą wygodnych przycisków w górę/dół oraz obsługą przeciągania plików (Drag & Drop).
+* **Wyodrębnij Strony (Extract Pages)**: Szybkie wycinanie określonych stron lub zakresów stron (np. `1-3, 5`) z pliku źródłowego.
+* **Wstaw Stronę (Insert Page)**: Wstawianie pustej strony po określonym numerze strony (lub na samym początku).
+* **Szyfruj PDF (Encrypt PDF)**: Zabezpieczanie wielu plików PDF hasłem przed nieautoryzowanym otwarciem. Zawiera wbudowany **generator bezpiecznych haseł** o zmiennej długości i konfiguracji znaków. Panel ustawień został zaprojektowany w ergonomicznym układzie (szerokość 380px), ułatwiającym obsługę.
+* **Obrazy na PDF (Images to PDF)**: Tworzenie jednego, wielostronicowego pliku PDF z wybranej sekwencji obrazów, z automatycznym dopasowaniem wymiarów stron.
+* **Obróć PDF (Rotate PDF)**: Obracanie stron dokumentu PDF o kąt 90°, 180° lub 270° (zgodnie z ruchem wskazówek zegara) dla wybranego zakresu lub całego dokumentu.
 
-### Restoring and Building
-
-To restore dependencies and build the debug binaries:
-
-```powershell
-dotnet restore
-dotnet build -c Release
-```
-
-### Compiling to Native AOT
-
-To package the application into a single-file, self-contained, native executable with Native AOT:
-
-```powershell
-# Windows (x64)
-dotnet publish ImageConverter/ImageConverter.csproj -c Release -r win-x64 --self-contained
-
-# Linux (x64)
-dotnet publish ImageConverter/ImageConverter.csproj -c Release -r linux-x64 --self-contained
-
-# macOS (ARM64)
-dotnet publish ImageConverter/ImageConverter.csproj -c Release -r osx-arm64 --self-contained
-```
-
-The resulting executable will be located under the `bin/Release/net10.0/[rid]/publish/` folder and is fully independent—no .NET runtime installation is required on the target machine.
+### 3. Ustawienia Aplikacji (Settings)
+* **Dynamiczne Motywy**: Przełączanie między motywem **Jasnym (Light)** a **Ciemnym (Dark)** w locie, bądź automatyczne dopasowywanie do motywu systemu Windows.
+* **Wielojęzyczność**: Pełne wsparcie dla języka **Polskiego** i **Angielskiego**, z możliwością automatycznego wykrywania języka systemowego.
+* **Domyślny Folder Zapisu**: Możliwość zdefiniowania stałej ścieżki zapisu (np. Pulpit), która automatycznie uzupełnia pola wyjściowe w narzędziach.
 
 ---
 
-## How to Use
+## 🛠️ Wymagania i Kompilacja (dla Programistów)
 
-1. Run the application from your terminal.
-2. Select your desired conversion mode:
-   - **Convert individual files**: Enter comma-separated file paths (e.g., `C:\Images\pic1.png, C:\Images\pic2.jpg`).
-   - **Convert entire directory**: Enter the absolute path to a folder containing images.
-3. Select the target output format (`JPG`, `PNG`, `WebP`, `HEIC`, `BMP`).
-4. Select the destination directory (option to save in the source folder or a custom path).
-5. Watch the concurrent workers process the images in real-time.
-6. Review the summary table showing the number of successful and failed files.
-7. Check `converter_errors.log` if any failures occurred.
+### Wymagania wstępne:
+* [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
+* System operacyjny Windows (wymagane przez WPF)
+
+### Uruchomienie w trybie developerskim:
+Aby szybko uruchomić aplikację z poziomu kodu źródłowego:
+```powershell
+dotnet run --project QuickTools\QuickTools.csproj
+```
+
+---
+
+## 📦 Publikacja i Dystrybucja (Deployment)
+
+Aby wygenerować aplikację jako pojedynczy plik `.exe`, który zawiera w sobie wszystko, co niezbędne do działania, i który można przenieść na dowolny inny komputer (np. za pomocą pendrive'a), wykonaj następujące polecenie w terminalu:
+
+```powershell
+dotnet publish QuickTools\QuickTools.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+
+### Gdzie szukać pliku?
+Po zakończeniu publikacji gotowy plik wykonywalny znajdziesz w folderze:
+`QuickTools\bin\Release\net10.0-windows\win-x64\publish\QuickTools.exe`
+
+### Jak przenieść na inny komputer?
+1. Skopiuj plik `QuickTools.exe` (ma około 167 MB, ponieważ ma wbudowane całe środowisko uruchomieniowe .NET 10 oraz biblioteki do obsługi PDF/obrazów) na **pendrive**.
+2. Wklej plik w dowolnym miejscu na drugim laptopie (np. na Pulpicie).
+3. Kliknij dwukrotnie plik `QuickTools.exe` – aplikacja uruchomi się natychmiast, bez pytań o instalowanie .NET Framework czy innych zależności!
