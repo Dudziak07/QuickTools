@@ -285,6 +285,7 @@ public class PdfToolsView : UserControl
     private ListBox _mergeListBox = null!;
     private readonly List<string> _mergeFiles = new();
     private TextBox _mergeDestTextBox = null!;
+    private TextBlock _mergeDragDropWatermark = null!;
 
     private UIElement CreateMergeTabContent()
     {
@@ -300,14 +301,29 @@ public class PdfToolsView : UserControl
 
         _mergeListBox = new ListBox
         {
-            Margin = new Thickness(0, 0, 10, 10),
             AllowDrop = true
         };
         StyleListBox(_mergeListBox);
         _mergeListBox.DragOver += OnPdfDragOver;
         _mergeListBox.Drop += OnMergeListDrop;
-        Grid.SetColumn(_mergeListBox, 0);
-        workspaceGrid.Children.Add(_mergeListBox);
+
+        var mergeListGrid = new Grid { Margin = new Thickness(0, 0, 10, 10) };
+        mergeListGrid.Children.Add(_mergeListBox);
+
+        _mergeDragDropWatermark = new TextBlock
+        {
+            FontSize = 14,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0.4,
+            IsHitTestVisible = false
+        };
+        _mergeDragDropWatermark.SetResourceReference(TextBlock.TextProperty, "DragDropPrompt");
+        _mergeDragDropWatermark.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+        mergeListGrid.Children.Add(_mergeDragDropWatermark);
+
+        Grid.SetColumn(mergeListGrid, 0);
+        workspaceGrid.Children.Add(mergeListGrid);
 
         var buttonsPanel = new StackPanel();
         var addBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
@@ -468,6 +484,7 @@ public class PdfToolsView : UserControl
 
             _mergeListBox.Items.Add(rowGrid);
         }
+        _mergeDragDropWatermark.Visibility = _mergeFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnMergeSaveAsClicked(object sender, RoutedEventArgs e)
@@ -835,6 +852,7 @@ public class PdfToolsView : UserControl
     private ListBox _imagesListBox = null!;
     private readonly List<string> _imagesToPdfFiles = new();
     private TextBox _imagesDestTextBox = null!;
+    private TextBlock _imagesDragDropWatermark = null!;
 
     private UIElement CreateImagesToPdfTabContent()
     {
@@ -850,14 +868,29 @@ public class PdfToolsView : UserControl
 
         _imagesListBox = new ListBox
         {
-            Margin = new Thickness(0, 0, 10, 10),
             AllowDrop = true
         };
         StyleListBox(_imagesListBox);
         _imagesListBox.DragOver += OnImagesDragOver;
         _imagesListBox.Drop += OnImagesDrop;
-        Grid.SetColumn(_imagesListBox, 0);
-        workspaceGrid.Children.Add(_imagesListBox);
+
+        var imagesListGrid = new Grid { Margin = new Thickness(0, 0, 10, 10) };
+        imagesListGrid.Children.Add(_imagesListBox);
+
+        _imagesDragDropWatermark = new TextBlock
+        {
+            FontSize = 14,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0.4,
+            IsHitTestVisible = false
+        };
+        _imagesDragDropWatermark.SetResourceReference(TextBlock.TextProperty, "DragDropPrompt");
+        _imagesDragDropWatermark.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+        imagesListGrid.Children.Add(_imagesDragDropWatermark);
+
+        Grid.SetColumn(imagesListGrid, 0);
+        workspaceGrid.Children.Add(imagesListGrid);
 
         var buttonsPanel = new StackPanel();
         var addBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
@@ -1072,6 +1105,7 @@ public class PdfToolsView : UserControl
 
             _imagesListBox.Items.Add(rowGrid);
         }
+        _imagesDragDropWatermark.Visibility = _imagesToPdfFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnImagesSaveAsClicked(object sender, RoutedEventArgs e)

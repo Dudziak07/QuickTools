@@ -29,6 +29,7 @@ public class ImageConverterView : UserControl
     private readonly List<string> _files = new();
     private readonly Dictionary<string, FileRowControls> _fileRows = new();
     private readonly ConcurrentBag<(string FilePath, string ErrorMessage)> _errors = new();
+    private TextBlock _dragDropWatermark = null!;
 
     private string? _customDestDir;
     private int _completedCount;
@@ -140,6 +141,8 @@ public class ImageConverterView : UserControl
         fileScrollBorder.DragOver += OnFileListDragOver;
         fileScrollBorder.Drop += OnFileListDrop;
 
+        var containerGrid = new Grid();
+
         var fileScrollView = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -147,7 +150,21 @@ public class ImageConverterView : UserControl
         };
         _fileListPanel = new StackPanel { Orientation = Orientation.Vertical };
         fileScrollView.Content = _fileListPanel;
-        fileScrollBorder.Child = fileScrollView;
+        containerGrid.Children.Add(fileScrollView);
+
+        _dragDropWatermark = new TextBlock
+        {
+            FontSize = 14,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Opacity = 0.4,
+            IsHitTestVisible = false
+        };
+        _dragDropWatermark.SetResourceReference(TextBlock.TextProperty, "DragDropPrompt");
+        _dragDropWatermark.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+        containerGrid.Children.Add(_dragDropWatermark);
+
+        fileScrollBorder.Child = containerGrid;
         Grid.SetRow(fileScrollBorder, 1);
         leftPanel.Children.Add(fileScrollBorder);
 
@@ -437,6 +454,11 @@ public class ImageConverterView : UserControl
         }
     }
 
+    private void UpdateWatermarkVisibility()
+    {
+        _dragDropWatermark.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private static StackPanel CreateSettingsCard(string headerKey)
     {
         var panel = new StackPanel();
@@ -638,6 +660,7 @@ public class ImageConverterView : UserControl
 
         UpdateFilesCountText();
         _convertBtn.IsEnabled = _files.Count > 0;
+        UpdateWatermarkVisibility();
     }
 
     private void OnClearClicked(object sender, RoutedEventArgs e)
@@ -650,6 +673,7 @@ public class ImageConverterView : UserControl
         _overallProgressBar.Value = 0;
         UpdateOverallProgressText();
         _openLogBtn.Visibility = Visibility.Collapsed;
+        UpdateWatermarkVisibility();
     }
 
     private void OnBrowseFolderClicked(object sender, RoutedEventArgs e)

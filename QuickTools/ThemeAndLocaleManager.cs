@@ -291,6 +291,7 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgAddImages"] = "Proszę dodać co najmniej 1 obraz do konwersji.";
             dict["PdfMsgImagesSuccess"] = "Konwersja na PDF zakończona pomyślnie!";
             dict["PdfMsgImagesFailed"] = "Błąd konwersji obrazów na PDF: {0}";
+            dict["DragDropPrompt"] = "Przeciągnij i upuść pliki tutaj";
 
             // Rotate PDF View
             dict["TabRotatePdf"] = "Obróć PDF";
@@ -415,6 +416,7 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgAddImages"] = "Please add at least 1 image to convert.";
             dict["PdfMsgImagesSuccess"] = "Converted to PDF successfully!";
             dict["PdfMsgImagesFailed"] = "Failed to convert images to PDF: {0}";
+            dict["DragDropPrompt"] = "Drag and drop your files here";
 
             // Rotate PDF View
             dict["TabRotatePdf"] = "Rotate PDF";
