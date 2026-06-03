@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Security;
@@ -127,6 +128,36 @@ internal static class PdfEngine
             securitySettings.PermitModifyDocument = false;
             securitySettings.PermitExtractContent = false;
 
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
+    /// Converts a sequence of images into a single PDF document.
+    /// Each image is placed on its own page, scaled to fit the page.
+    /// </summary>
+    public static void ConvertImagesToPdf(IEnumerable<string> imagePaths, string destinationPath)
+    {
+        using (var outputDocument = new PdfDocument())
+        {
+            foreach (var imgPath in imagePaths)
+            {
+                if (!File.Exists(imgPath)) continue;
+
+                var page = outputDocument.AddPage();
+                using (var image = XImage.FromFile(imgPath))
+                {
+                    double width = image.PointWidth;
+                    double height = image.PointHeight;
+                    page.Width = XUnit.FromPoint(width);
+                    page.Height = XUnit.FromPoint(height);
+
+                    using (var gfx = XGraphics.FromPdfPage(page))
+                    {
+                        gfx.DrawImage(image, 0, 0, width, height);
+                    }
+                }
+            }
             outputDocument.Save(destinationPath);
         }
     }

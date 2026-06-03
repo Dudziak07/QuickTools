@@ -279,6 +279,19 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgEncryptFailed"] = "Błąd szykowania pliku PDF: {0}";
             dict["PdfMsgInvalidPageNum"] = "Proszę podać poprawny numer strony (0 lub większy).";
 
+            // Images to PDF View
+            dict["TabImagesToPdf"] = "Obrazy na PDF";
+            dict["PdfImagesToPdfDest"] = "ZAPISZ PDF DO";
+            dict["PdfImagesToPdfBtn"] = "KONWERTUJ OBRAZY NA PDF";
+            dict["PdfImagesToAdd"] = "Dodaj obrazy...";
+            dict["PdfImagesToRemove"] = "Usuń";
+            dict["PdfImagesToUp"] = "W górę";
+            dict["PdfImagesToDown"] = "W dół";
+            dict["PdfImagesToClear"] = "Wyczyść wszystko";
+            dict["PdfMsgAddImages"] = "Proszę dodać co najmniej 1 obraz do konwersji.";
+            dict["PdfMsgImagesSuccess"] = "Konwersja na PDF zakończona pomyślnie!";
+            dict["PdfMsgImagesFailed"] = "Błąd konwersji obrazów na PDF: {0}";
+
             // Settings View
             dict["SettingsTitle"] = "USTAWIENIA";
             dict["SettingsSubtitle"] = "Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.";
@@ -376,6 +389,19 @@ public static class ThemeAndLocaleManager
             dict["PdfMsgEncryptSuccess"] = "PDF file encrypted successfully!";
             dict["PdfMsgEncryptFailed"] = "Failed to encrypt PDF file: {0}";
             dict["PdfMsgInvalidPageNum"] = "Please enter a valid page number (0 or greater).";
+
+            // Images to PDF View
+            dict["TabImagesToPdf"] = "Images to PDF";
+            dict["PdfImagesToPdfDest"] = "SAVE PDF TO";
+            dict["PdfImagesToPdfBtn"] = "CONVERT IMAGES TO PDF";
+            dict["PdfImagesToAdd"] = "Add Images...";
+            dict["PdfImagesToRemove"] = "Remove";
+            dict["PdfImagesToUp"] = "Move Up";
+            dict["PdfImagesToDown"] = "Move Down";
+            dict["PdfImagesToClear"] = "Clear All";
+            dict["PdfMsgAddImages"] = "Please add at least 1 image to convert.";
+            dict["PdfMsgImagesSuccess"] = "Converted to PDF successfully!";
+            dict["PdfMsgImagesFailed"] = "Failed to convert images to PDF: {0}";
 
             // Settings View
             dict["SettingsTitle"] = "SETTINGS";

@@ -118,6 +118,7 @@ public class PdfToolsView : UserControl
         tabControl.Items.Add(CreateTabItem("TabExtract", CreateExtractTabContent()));
         tabControl.Items.Add(CreateTabItem("TabInsert", CreateInsertTabContent()));
         tabControl.Items.Add(CreateTabItem("TabEncrypt", CreateEncryptTabContent()));
+        tabControl.Items.Add(CreateTabItem("TabImagesToPdf", CreateImagesToPdfTabContent()));
 
         Grid.SetRow(tabControl, 1);
         rootGrid.Children.Add(tabControl);
@@ -754,6 +755,262 @@ public class PdfToolsView : UserControl
         catch (Exception ex)
         {
             string failMsg = TryFindResource("PdfMsgEncryptFailed") as string ?? "Failed to encrypt PDF file: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
+    #region Tab 5: Images to PDF
+
+    private ListBox _imagesListBox = null!;
+    private readonly List<string> _imagesToPdfFiles = new();
+    private TextBox _imagesDestTextBox = null!;
+
+    private UIElement CreateImagesToPdfTabContent()
+    {
+        var mainGrid = new Grid { Margin = new Thickness(10) };
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Workspace
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Destination Path
+        mainGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Convert Button
+
+        // Workspace: List (Left) & Controls (Right)
+        var workspaceGrid = new Grid();
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120, GridUnitType.Pixel) });
+
+        _imagesListBox = new ListBox
+        {
+            Margin = new Thickness(0, 0, 10, 10),
+            AllowDrop = true
+        };
+        _imagesListBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
+        _imagesListBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
+        _imagesListBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+        _imagesListBox.DragOver += OnImagesDragOver;
+        _imagesListBox.Drop += OnImagesDrop;
+        Grid.SetColumn(_imagesListBox, 0);
+        workspaceGrid.Children.Add(_imagesListBox);
+
+        var buttonsPanel = new StackPanel();
+        var addBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(addBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        addBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToAdd");
+        addBtn.Click += OnImagesAddClicked;
+
+        var removeBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(removeBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
+        removeBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToRemove");
+        removeBtn.Click += OnImagesRemoveClicked;
+
+        var moveUpBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveUpBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveUpBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToUp");
+        moveUpBtn.Click += OnImagesMoveUpClicked;
+
+        var moveDownBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
+        StyleButton(moveDownBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
+        moveDownBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToDown");
+        moveDownBtn.Click += OnImagesMoveDownClicked;
+
+        var clearBtn = new Button();
+        StyleButton(clearBtn, "ButtonGreyBgBrush", "ButtonGreyTextBrush", "ButtonGreyHoverBgBrush");
+        clearBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToClear");
+        clearBtn.Click += (s, e) => { _imagesToPdfFiles.Clear(); UpdateImagesList(); };
+
+        buttonsPanel.Children.Add(addBtn);
+        buttonsPanel.Children.Add(removeBtn);
+        buttonsPanel.Children.Add(moveUpBtn);
+        buttonsPanel.Children.Add(moveDownBtn);
+        buttonsPanel.Children.Add(clearBtn);
+        Grid.SetColumn(buttonsPanel, 1);
+        workspaceGrid.Children.Add(buttonsPanel);
+
+        Grid.SetRow(workspaceGrid, 0);
+        mainGrid.Children.Add(workspaceGrid);
+
+        // Destination Path Selection
+        _imagesDestTextBox = new TextBox { Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "images_converted.pdf") };
+        var destBrowseBtn = new Button();
+        destBrowseBtn.SetResourceReference(Button.ContentProperty, "PdfMergeSaveAs");
+        destBrowseBtn.Click += OnImagesSaveAsClicked;
+        var destRow = CreateFileRow("PdfImagesToPdfDest", _imagesDestTextBox, destBrowseBtn);
+        Grid.SetRow(destRow, 1);
+        mainGrid.Children.Add(destRow);
+
+        // Large Action Button
+        var convertBtn = new Button { Height = 40, Margin = new Thickness(0, 5, 0, 0) };
+        StyleButton(convertBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
+        convertBtn.SetResourceReference(Button.ContentProperty, "PdfImagesToPdfBtn");
+        convertBtn.Click += OnImagesExecuteClicked;
+        Grid.SetRow(convertBtn, 2);
+        mainGrid.Children.Add(convertBtn);
+
+        var container = CreateControlContainer(mainGrid);
+        return container;
+    }
+
+    private static readonly HashSet<string> SupportedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga"
+    };
+
+    private void OnImagesDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private void OnImagesDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            if (files != null)
+            {
+                foreach (var path in files)
+                {
+                    if (Directory.Exists(path))
+                    {
+                        try
+                        {
+                            var imgFiles = Directory.EnumerateFiles(path)
+                                .Where(f => SupportedImageExtensions.Contains(Path.GetExtension(f)));
+                            foreach (var file in imgFiles)
+                            {
+                                if (!_imagesToPdfFiles.Contains(file))
+                                {
+                                    _imagesToPdfFiles.Add(file);
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                    else if (File.Exists(path) && SupportedImageExtensions.Contains(Path.GetExtension(path)))
+                    {
+                        if (!_imagesToPdfFiles.Contains(path))
+                        {
+                            _imagesToPdfFiles.Add(path);
+                        }
+                    }
+                }
+                UpdateImagesList();
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnImagesAddClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "Image Files|*.jpg;*.jpeg;*.png;*.webp;*.heic;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            foreach (var file in dlg.FileNames)
+            {
+                if (!_imagesToPdfFiles.Contains(file))
+                {
+                    _imagesToPdfFiles.Add(file);
+                }
+            }
+            UpdateImagesList();
+        }
+    }
+
+    private void OnImagesRemoveClicked(object sender, RoutedEventArgs e)
+    {
+        var selectedIdx = _imagesListBox.SelectedIndex;
+        if (selectedIdx >= 0 && selectedIdx < _imagesToPdfFiles.Count)
+        {
+            _imagesToPdfFiles.RemoveAt(selectedIdx);
+            UpdateImagesList();
+            if (_imagesToPdfFiles.Count > 0)
+            {
+                _imagesListBox.SelectedIndex = Math.Min(selectedIdx, _imagesToPdfFiles.Count - 1);
+            }
+        }
+    }
+
+    private void OnImagesMoveUpClicked(object sender, RoutedEventArgs e)
+    {
+        var idx = _imagesListBox.SelectedIndex;
+        if (idx > 0 && idx < _imagesToPdfFiles.Count)
+        {
+            var temp = _imagesToPdfFiles[idx];
+            _imagesToPdfFiles[idx] = _imagesToPdfFiles[idx - 1];
+            _imagesToPdfFiles[idx - 1] = temp;
+            UpdateImagesList();
+            _imagesListBox.SelectedIndex = idx - 1;
+        }
+    }
+
+    private void OnImagesMoveDownClicked(object sender, RoutedEventArgs e)
+    {
+        var idx = _imagesListBox.SelectedIndex;
+        if (idx >= 0 && idx < _imagesToPdfFiles.Count - 1)
+        {
+            var temp = _imagesToPdfFiles[idx];
+            _imagesToPdfFiles[idx] = _imagesToPdfFiles[idx + 1];
+            _imagesToPdfFiles[idx + 1] = temp;
+            UpdateImagesList();
+            _imagesListBox.SelectedIndex = idx + 1;
+        }
+    }
+
+    private void UpdateImagesList()
+    {
+        _imagesListBox.Items.Clear();
+        foreach (var file in _imagesToPdfFiles)
+        {
+            _imagesListBox.Items.Add(Path.GetFileName(file));
+        }
+    }
+
+    private void OnImagesSaveAsClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Filter = "PDF Documents|*.pdf",
+            DefaultExt = "pdf"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            _imagesDestTextBox.Text = dlg.FileName;
+        }
+    }
+
+    private void OnImagesExecuteClicked(object sender, RoutedEventArgs e)
+    {
+        if (_imagesToPdfFiles.Count < 1)
+        {
+            string warnMsg = TryFindResource("PdfMsgAddImages") as string ?? "Please add at least 1 image to convert.";
+            MessageBox.Show(warnMsg, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        string dest = _imagesDestTextBox.Text;
+        if (string.IsNullOrWhiteSpace(dest))
+        {
+            string saveMsg = TryFindResource("PdfMsgSelectSave") as string ?? "Please select where to save the merged PDF document.";
+            MessageBox.Show(saveMsg, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            PdfEngine.ConvertImagesToPdf(_imagesToPdfFiles, dest);
+            string successMsg = TryFindResource("PdfMsgImagesSuccess") as string ?? "Converted to PDF successfully!";
+            MessageBox.Show(successMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            string failMsg = TryFindResource("PdfMsgImagesFailed") as string ?? "Failed to convert images to PDF: {0}";
             MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
