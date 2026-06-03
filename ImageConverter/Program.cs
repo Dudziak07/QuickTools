@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -243,7 +244,14 @@ public class MainWindow : Window
 
         var toggleButtonFactory = new FrameworkElementFactory(typeof(ToggleButton));
         toggleButtonFactory.SetValue(ToggleButton.TemplateProperty, toggleButtonTemplate);
-        toggleButtonFactory.SetValue(ToggleButton.IsCheckedProperty, new TemplateBindingExtension(ComboBox.IsDropDownOpenProperty));
+        
+        var isCheckedBinding = new Binding("IsDropDownOpen")
+        {
+            RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent),
+            Mode = BindingMode.TwoWay
+        };
+        toggleButtonFactory.SetBinding(ToggleButton.IsCheckedProperty, isCheckedBinding);
+
         toggleButtonFactory.SetValue(ToggleButton.FocusableProperty, false);
         gridFactory.AppendChild(toggleButtonFactory);
 
