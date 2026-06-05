@@ -25,6 +25,21 @@ public class CompressorView : UserControl
         ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga", ".heic"
     };
 
+    private static readonly HashSet<string> SupportedOfficeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".docx", ".xlsx", ".pptx"
+    };
+
+    private static readonly HashSet<string> SupportedCodeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".html", ".css", ".js", ".json", ".xml"
+    };
+
+    private static readonly HashSet<string> SupportedSvgExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".svg"
+    };
+
     private ListBox _fileListBox = null!;
     private readonly List<string> _files = new();
     private readonly Dictionary<string, CompressionRowState> _states = new();
@@ -298,7 +313,7 @@ public class CompressorView : UserControl
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic"
+            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic;*.docx;*.xlsx;*.pptx;*.svg;*.html;*.css;*.js;*.json;*.xml"
         };
         if (dlg.ShowDialog() == true)
         {
@@ -315,7 +330,11 @@ public class CompressorView : UserControl
             try
             {
                 var files = Directory.GetFiles(dlg.FolderName, "*.*", SearchOption.AllDirectories)
-                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || SupportedImageExtensions.Contains(Path.GetExtension(f)));
+                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                                SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
+                                SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
+                                SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
+                                SupportedSvgExtensions.Contains(Path.GetExtension(f)));
                 foreach (var file in files) AddFile(file);
                 UpdateFileList();
             }
@@ -518,35 +537,62 @@ public class CompressorView : UserControl
                 {
                     string fileName = Path.GetFileName(file);
                     string destPath = Path.Combine(destDir, fileName);
+                    string ext = Path.GetExtension(file);
 
-                    bool isPdf = file.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
-
+                    bool isPdf = ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
                     if (isPdf)
                     {
-                        // Wrap PDF compression (CPU bound) in Task.Run
-                        string pdfDestPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
-                        await Task.Run(() => PdfEngine.CompressPdf(file, pdfDestPath, stripMetadata), ct);
-
-                        long compSize = new FileInfo(pdfDestPath).Length;
-
-                        // Ensure size didn't increase (PDF compression can sometimes keep same size if already compressed)
-                        if (compSize >= origSize)
-                        {
-                            try
-                            {
-                                File.Delete(pdfDestPath);
-                                File.Copy(file, pdfDestPath, true);
-                                compSize = origSize;
-                            }
-                            catch { }
-                        }
-                        
-                        destPath = pdfDestPath;
+                        destPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
                     }
-                    else
+
+                    string tempPath = Path.Combine(Path.GetTempPath(), $"quicktools_comp_{Guid.NewGuid()}{ext}");
+
+                    try
                     {
-                        // Image compression
-                        await ImageCompressorEngine.CompressImageAsync(file, destPath, stripMetadata, ct);
+                        if (isPdf)
+                        {
+                            await Task.Run(() => PdfEngine.CompressPdf(file, tempPath, stripMetadata), ct);
+                        }
+                        else if (SupportedOfficeExtensions.Contains(ext))
+                        {
+                            await Task.Run(() => OfficeCompressorEngine.CompressOfficeDocument(file, tempPath, stripMetadata), ct);
+                        }
+                        else if (SupportedSvgExtensions.Contains(ext))
+                        {
+                            await Task.Run(() => SvgCompressorEngine.CompressSvg(file, tempPath, stripMetadata), ct);
+                        }
+                        else if (SupportedCodeExtensions.Contains(ext))
+                        {
+                            await Task.Run(() => CodeCompressorEngine.MinifyFile(file, tempPath, ext, stripMetadata), ct);
+                        }
+                        else
+                        {
+                            await ImageCompressorEngine.CompressImageAsync(file, tempPath, stripMetadata, ct);
+                        }
+
+                        long tempSize = 0;
+                        if (File.Exists(tempPath))
+                        {
+                            tempSize = new FileInfo(tempPath).Length;
+                        }
+
+                        if (tempSize > 0 && tempSize < origSize)
+                        {
+                            if (File.Exists(destPath)) File.Delete(destPath);
+                            File.Move(tempPath, destPath);
+                        }
+                        else
+                        {
+                            if (File.Exists(destPath)) File.Delete(destPath);
+                            File.Copy(file, destPath);
+                        }
+                    }
+                    finally
+                    {
+                        if (File.Exists(tempPath))
+                        {
+                            try { File.Delete(tempPath); } catch { }
+                        }
                     }
 
                     long finalCompSize = new FileInfo(destPath).Length;
@@ -631,12 +677,20 @@ public class CompressorView : UserControl
                     try
                     {
                         var dirFiles = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories)
-                            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || SupportedImageExtensions.Contains(Path.GetExtension(f)));
+                            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                                        SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
+                                        SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
+                                        SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
+                                        SupportedSvgExtensions.Contains(Path.GetExtension(f)));
                         foreach (var f in dirFiles) AddFile(f);
                     }
                     catch { }
                 }
-                else if (File.Exists(path) && (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || SupportedImageExtensions.Contains(Path.GetExtension(path))))
+                else if (File.Exists(path) && (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                                              SupportedImageExtensions.Contains(Path.GetExtension(path)) ||
+                                              SupportedOfficeExtensions.Contains(Path.GetExtension(path)) ||
+                                              SupportedCodeExtensions.Contains(Path.GetExtension(path)) ||
+                                              SupportedSvgExtensions.Contains(Path.GetExtension(path))))
                 {
                     AddFile(path);
                 }
