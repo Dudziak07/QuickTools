@@ -30,6 +30,7 @@ public class CompressorView : UserControl
     private readonly Dictionary<string, CompressionRowState> _states = new();
     
     private TextBox _destDirTxt = null!;
+    private CheckBox _stripMetadataCheck = null!;
     private TextBlock _dragDropWatermark = null!;
     private ProgressBar _overallBar = null!;
     private TextBlock _overallText = null!;
@@ -177,6 +178,11 @@ public class CompressorView : UserControl
         infoText.SetResourceReference(TextBlock.TextProperty, "CompInfoLossless");
         infoText.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
         optionsPanel.Children.Add(infoText);
+
+        _stripMetadataCheck = new CheckBox { IsChecked = true, Margin = new Thickness(0, 8, 0, 2) };
+        _stripMetadataCheck.SetResourceReference(CheckBox.ContentProperty, "CompLabelStrip");
+        _stripMetadataCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
+        optionsPanel.Children.Add(_stripMetadataCheck);
 
         var optionsCard = CreateControlContainer(optionsPanel);
         optionsCard.Margin = new Thickness(0, 0, 0, 10);
@@ -488,6 +494,8 @@ public class CompressorView : UserControl
         _overallBar.Value = 0;
         _overallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", 0, 0, total);
 
+        bool stripMetadata = _stripMetadataCheck.IsChecked == true;
+
         foreach (var file in _files)
         {
             var state = _states[file];
@@ -517,7 +525,7 @@ public class CompressorView : UserControl
                     {
                         // Wrap PDF compression (CPU bound) in Task.Run
                         string pdfDestPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
-                        await Task.Run(() => PdfEngine.CompressPdf(file, pdfDestPath), ct);
+                        await Task.Run(() => PdfEngine.CompressPdf(file, pdfDestPath, stripMetadata), ct);
 
                         long compSize = new FileInfo(pdfDestPath).Length;
 
@@ -538,7 +546,7 @@ public class CompressorView : UserControl
                     else
                     {
                         // Image compression
-                        await ImageCompressorEngine.CompressImageAsync(file, destPath, ct);
+                        await ImageCompressorEngine.CompressImageAsync(file, destPath, stripMetadata, ct);
                     }
 
                     long finalCompSize = new FileInfo(destPath).Length;
@@ -646,6 +654,7 @@ public class CompressorView : UserControl
         _addFolderBtn.IsEnabled = !locked;
         _clearBtn.IsEnabled = !locked;
         _destDirTxt.IsEnabled = !locked;
+        _stripMetadataCheck.IsEnabled = !locked;
     }
 
     private static Border CreateControlContainer(UIElement content)
@@ -696,27 +705,27 @@ public class CompressorView : UserControl
     {
         btn.SetResourceReference(Button.BackgroundProperty, bgKey);
         btn.SetResourceReference(Button.ForegroundProperty, fgKey);
-        btn.SetResourceReference(Button.BorderBrushProperty, "BorderBrush");
-        btn.BorderThickness = new Thickness(1);
-        btn.Padding = new Thickness(12, 6, 12, 6);
+        btn.BorderThickness = new Thickness(0);
+        btn.Padding = new Thickness(15, 6, 15, 6);
+        btn.FontWeight = FontWeights.Bold;
+        btn.Cursor = Cursors.Hand;
 
         var template = new ControlTemplate(typeof(Button));
-        var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Button.BorderThicknessProperty));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-        border.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = RelativeSource.TemplatedParent });
-        border.SetBinding(Border.BorderBrushProperty, new Binding("BorderBrush") { RelativeSource = RelativeSource.TemplatedParent });
+        var borderFactory = new FrameworkElementFactory(typeof(Border)) { Name = "ButtonBorder" };
+        borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
+        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
 
-        var contentPresenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        contentPresenter.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        contentPresenter.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        border.AppendChild(contentPresenter);
+        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenterFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+        presenterFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+        presenterFactory.SetValue(ContentPresenter.MarginProperty, new TemplateBindingExtension(Button.PaddingProperty));
 
-        template.VisualTree = border;
+        borderFactory.AppendChild(presenterFactory);
+        template.VisualTree = borderFactory;
 
-        var trigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        trigger.Setters.Add(new Setter(Button.BackgroundProperty, new DynamicResourceExtension(hoverBgKey)));
-        template.Triggers.Add(trigger);
+        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
+        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hoverBgKey), "ButtonBorder"));
+        template.Triggers.Add(hoverTrigger);
 
         btn.Template = template;
     }

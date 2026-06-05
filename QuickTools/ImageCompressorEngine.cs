@@ -15,7 +15,7 @@ internal static class ImageCompressorEngine
     /// Compresses a single image file losslessly and saves it to the destination.
     /// If the compressed size is larger, it falls back to copying the original file.
     /// </summary>
-    public static async Task CompressImageAsync(string sourcePath, string destinationPath, CancellationToken ct = default)
+    public static async Task CompressImageAsync(string sourcePath, string destinationPath, bool stripMetadata, CancellationToken ct = default)
     {
         if (!File.Exists(sourcePath))
         {
@@ -41,7 +41,10 @@ internal static class ImageCompressorEngine
                 await image.ReadAsync(sourcePath, ct);
 
                 // Strip EXIF, IPTC profiles, comments, etc. (100% lossless pixel-wise)
-                image.Strip();
+                if (stripMetadata)
+                {
+                    image.Strip();
+                }
 
                 // Format-specific optimizations
                 var format = image.Format;

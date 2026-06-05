@@ -191,9 +191,9 @@ internal static class PdfEngine
     }
 
     /// <summary>
-    /// Compresses content streams and structures in a PDF document to reduce file size.
+    /// Compresses content streams and structures in a PDF document to reduce file size, optionally stripping metadata.
     /// </summary>
-    public static void CompressPdf(string sourceFile, string destinationPath)
+    public static void CompressPdf(string sourceFile, string destinationPath, bool stripMetadata)
     {
         using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
         using (var outputDocument = new PdfDocument())
@@ -205,6 +205,18 @@ internal static class PdfEngine
             for (int idx = 0; idx < totalPages; idx++)
             {
                 outputDocument.AddPage(inputDocument.Pages[idx]);
+            }
+
+            if (stripMetadata)
+            {
+                try { outputDocument.Info.Title = string.Empty; } catch { }
+                try { outputDocument.Info.Author = string.Empty; } catch { }
+                try { outputDocument.Info.Subject = string.Empty; } catch { }
+                try { outputDocument.Info.Keywords = string.Empty; } catch { }
+                try { outputDocument.Info.Creator = string.Empty; } catch { }
+                try { outputDocument.Info.Elements.Remove("/Producer"); } catch { }
+                try { outputDocument.Info.Elements.Remove("/CreationDate"); } catch { }
+                try { outputDocument.Info.Elements.Remove("/ModDate"); } catch { }
             }
 
             outputDocument.Save(destinationPath);
