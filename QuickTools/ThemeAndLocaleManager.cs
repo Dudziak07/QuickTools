@@ -353,7 +353,7 @@ public static class ThemeAndLocaleManager
             dict["StatusCompressSuccess"] = "Ukończono";
             dict["StatusCompressFailed"] = "Błąd";
             dict["StatusCompressSaved"] = "Zaoszczędzono: {0}";
-            dict["StatusCompressAlreadyOpt"] = "Ominięto (już zoptymalizowany)";
+            dict["StatusCompressAlreadyOpt"] = "Już optymalny";
         }
         else
         {
@@ -512,7 +512,7 @@ public static class ThemeAndLocaleManager
             dict["StatusCompressSuccess"] = "Completed";
             dict["StatusCompressFailed"] = "Failed";
             dict["StatusCompressSaved"] = "Saved: {0}";
-            dict["StatusCompressAlreadyOpt"] = "Skipped (already optimized)";
+            dict["StatusCompressAlreadyOpt"] = "Already optimal";
         }
     }
 }

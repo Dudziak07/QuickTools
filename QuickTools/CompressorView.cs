@@ -95,14 +95,14 @@ public class CompressorView : UserControl
         var workspaceGrid = new Grid();
         workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15, GridUnitType.Pixel) });
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(380, GridUnitType.Pixel) });
+        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280, GridUnitType.Pixel) });
 
         // Left side: File List Panel
         var fileListGrid = new Grid();
         fileListGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // File Toolbar
         fileListGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // List
         fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120, GridUnitType.Pixel) });
+        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80, GridUnitType.Pixel) });
 
         // File Toolbar
         var fileToolbar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 5) };
@@ -149,7 +149,7 @@ public class CompressorView : UserControl
         fileListGrid.Children.Add(listWrapper);
 
         // Side Action Buttons (Remove)
-        var removePanel = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 5, 0, 0) };
+        var removePanel = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5, 5, 5, 0) };
         var removeBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
         StyleButton(removeBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
         removeBtn.SetResourceReference(ContentControl.ContentProperty, "PdfMergeRemove");
@@ -381,11 +381,11 @@ public class CompressorView : UserControl
 
         // Construct grid row layout once
         var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) }); // Name
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(85, GridUnitType.Pixel) });  // Original
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20, GridUnitType.Pixel) });  // Arrow
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(85, GridUnitType.Pixel) });  // Compressed
-        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(70, GridUnitType.Pixel) });  // Ratio
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Name
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(75, GridUnitType.Pixel) });  // Original
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15, GridUnitType.Pixel) });  // Arrow
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(75, GridUnitType.Pixel) });  // Compressed
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(55, GridUnitType.Pixel) });  // Ratio
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100, GridUnitType.Pixel) }); // Progress / Status
 
         var nameText = new TextBlock
@@ -660,10 +660,14 @@ public class CompressorView : UserControl
         listBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
         listBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
         listBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
+        listBox.HorizontalContentAlignment = HorizontalAlignment.Stretch;
 
         var style = new Style(typeof(ListBoxItem));
+        style.Setters.Add(new Setter(ListBoxItem.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
+
         var template = new ControlTemplate(typeof(ListBoxItem));
         var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+        presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Stretch);
 
         var border = new FrameworkElementFactory(typeof(Border));
         border.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
