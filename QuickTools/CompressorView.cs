@@ -45,6 +45,7 @@ public class CompressorView : UserControl
 
     private class CompressionRowState
     {
+        public Grid RowGrid { get; set; } = null!;
         public TextBlock ResultSizeText { get; set; } = null!;
         public TextBlock SavedPercentText { get; set; } = null!;
         public TextBlock StatusText { get; set; } = null!;
@@ -274,13 +275,111 @@ public class CompressorView : UserControl
         _fileListBox.Items.Clear();
         foreach (var file in _files)
         {
-            _fileListBox.Items.Add(CreateFileRowItem(file, _states[file]));
+            _fileListBox.Items.Add(_states[file].RowGrid);
         }
         _dragDropWatermark.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private Grid CreateFileRowItem(string file, CompressionRowState state)
+    private static string FormatSize(long bytes)
     {
+        double len = bytes;
+        return len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
+    }
+
+    // LIST POPULATION HANDLERS
+    private void OnAddFilesClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Multiselect = true,
+            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            foreach (var file in dlg.FileNames) AddFile(file);
+            UpdateFileList();
+        }
+    }
+
+    private void OnAddFolderClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog();
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                var files = Directory.GetFiles(dlg.FolderName, "*.*", SearchOption.AllDirectories)
+                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || SupportedImageExtensions.Contains(Path.GetExtension(f)));
+                foreach (var file in files) AddFile(file);
+                UpdateFileList();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(string.Format(TryFindResource("MsgReadFolderError") as string ?? "Failed to read folder: {0}", ex.Message),
+                    TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private void AddFile(string path)
+    {
+        if (!_files.Contains(path))
+        {
+            _files.Add(path);
+            _states[path] = CreateInitialRowState(path);
+        }
+    }
+
+    private CompressionRowState CreateInitialRowState(string file)
+    {
+        var resultText = new TextBlock
+        {
+            Text = "-",
+            VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = TextAlignment.Right,
+            Opacity = 0.6
+        };
+
+        var ratioText = new TextBlock
+        {
+            Text = "-",
+            VerticalAlignment = VerticalAlignment.Center,
+            TextAlignment = TextAlignment.Right,
+            FontWeight = FontWeights.Bold
+        };
+        ratioText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+
+        var statusText = new TextBlock
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            FontSize = 10,
+            FontWeight = FontWeights.Bold
+        };
+        statusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressPending");
+        statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+
+        var pBar = new ProgressBar
+        {
+            Height = 10,
+            Minimum = 0,
+            Maximum = 100,
+            Value = 0,
+            Visibility = Visibility.Collapsed
+        };
+        pBar.SetResourceReference(ProgressBar.BackgroundProperty, "InputBgBrush");
+        pBar.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
+        pBar.SetResourceReference(ProgressBar.BorderBrushProperty, "BorderBrush");
+
+        var state = new CompressionRowState
+        {
+            ResultSizeText = resultText,
+            SavedPercentText = ratioText,
+            StatusText = statusText,
+            ProgressBar = pBar
+        };
+
+        // Construct grid row layout once
         var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) }); // Name
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(85, GridUnitType.Pixel) });  // Original
@@ -330,119 +429,20 @@ public class CompressorView : UserControl
         Grid.SetColumn(arrowText, 2);
         rowGrid.Children.Add(arrowText);
 
-        Grid.SetColumn(state.ResultSizeText, 3);
-        rowGrid.Children.Add(state.ResultSizeText);
+        Grid.SetColumn(resultText, 3);
+        rowGrid.Children.Add(resultText);
 
-        Grid.SetColumn(state.SavedPercentText, 4);
-        rowGrid.Children.Add(state.SavedPercentText);
+        Grid.SetColumn(ratioText, 4);
+        rowGrid.Children.Add(ratioText);
 
         var statusContainer = new Grid { Margin = new Thickness(5, 0, 0, 0) };
-        statusContainer.Children.Add(state.StatusText);
-        statusContainer.Children.Add(state.ProgressBar);
+        statusContainer.Children.Add(statusText);
+        statusContainer.Children.Add(pBar);
         Grid.SetColumn(statusContainer, 5);
         rowGrid.Children.Add(statusContainer);
 
-        return rowGrid;
-    }
-
-    private static string FormatSize(long bytes)
-    {
-        double len = bytes;
-        return len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
-    }
-
-    // LIST POPULATION HANDLERS
-    private void OnAddFilesClicked(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFileDialog
-        {
-            Multiselect = true,
-            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic"
-        };
-        if (dlg.ShowDialog() == true)
-        {
-            foreach (var file in dlg.FileNames) AddFile(file);
-            UpdateFileList();
-        }
-    }
-
-    private void OnAddFolderClicked(object sender, RoutedEventArgs e)
-    {
-        var dlg = new OpenFolderDialog();
-        if (dlg.ShowDialog() == true)
-        {
-            try
-            {
-                var files = Directory.GetFiles(dlg.FolderName, "*.*", SearchOption.AllDirectories)
-                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || SupportedImageExtensions.Contains(Path.GetExtension(f)));
-                foreach (var file in files) AddFile(file);
-                UpdateFileList();
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show(string.Format(TryFindResource("MsgReadFolderError") as string ?? "Failed to read folder: {0}", ex.Message),
-                    TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
-        }
-    }
-
-    private void AddFile(string path)
-    {
-        if (!_files.Contains(path))
-        {
-            _files.Add(path);
-            _states[path] = CreateInitialRowState();
-        }
-    }
-
-    private CompressionRowState CreateInitialRowState()
-    {
-        var resultText = new TextBlock
-        {
-            Text = "-",
-            VerticalAlignment = VerticalAlignment.Center,
-            TextAlignment = TextAlignment.Right,
-            Opacity = 0.6
-        };
-
-        var ratioText = new TextBlock
-        {
-            Text = "-",
-            VerticalAlignment = VerticalAlignment.Center,
-            TextAlignment = TextAlignment.Right,
-            FontWeight = FontWeights.Bold
-        };
-        ratioText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-
-        var statusText = new TextBlock
-        {
-            Text = TryFindResource("StatusCompressPending") as string ?? "Pending",
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            FontSize = 10,
-            FontWeight = FontWeights.Bold
-        };
-        statusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
-
-        var pBar = new ProgressBar
-        {
-            Height = 10,
-            Minimum = 0,
-            Maximum = 100,
-            Value = 0,
-            Visibility = Visibility.Collapsed
-        };
-        pBar.SetResourceReference(ProgressBar.BackgroundProperty, "InputBgBrush");
-        pBar.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
-        pBar.SetResourceReference(ProgressBar.BorderBrushProperty, "BorderBrush");
-
-        return new CompressionRowState
-        {
-            ResultSizeText = resultText,
-            SavedPercentText = ratioText,
-            StatusText = statusText,
-            ProgressBar = pBar
-        };
+        state.RowGrid = rowGrid;
+        return state;
     }
 
     private void OnRemoveClicked(object sender, RoutedEventArgs e)
@@ -491,7 +491,7 @@ public class CompressorView : UserControl
         foreach (var file in _files)
         {
             var state = _states[file];
-            state.StatusText.Text = TryFindResource("StatusCompressing") as string ?? "Compressing";
+            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressing");
             state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
             state.StatusText.Visibility = Visibility.Visible;
             state.ProgressBar.Visibility = Visibility.Collapsed;
@@ -550,13 +550,13 @@ public class CompressorView : UserControl
                         {
                             double savedPct = (origSize - finalCompSize) * 100.0 / origSize;
                             state.SavedPercentText.Text = $"-{savedPct:F0}%";
-                            state.StatusText.Text = TryFindResource("StatusCompressSuccess") as string ?? "Completed";
+                            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressSuccess");
                             state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
                         }
                         else
                         {
                             state.SavedPercentText.Text = "0%";
-                            state.StatusText.Text = TryFindResource("StatusCompressAlreadyOpt") as string ?? "Already optimized";
+                            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressAlreadyOpt");
                             state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
                         }
                     });
@@ -566,7 +566,7 @@ public class CompressorView : UserControl
                     errors.Add((file, ex.Message));
                     Dispatcher.Invoke(() =>
                     {
-                        state.StatusText.Text = TryFindResource("StatusCompressFailed") as string ?? "Failed";
+                        state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressFailed");
                         state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
                     });
                 }
