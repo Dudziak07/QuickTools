@@ -56,6 +56,13 @@ public class MainWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         SetResourceReference(BackgroundProperty, "WindowBgBrush");
         SetResourceReference(ForegroundProperty, "TextWhiteBrush");
+
+        try
+        {
+            var logoUri = new Uri("pack://application:,,,/logo.png", UriKind.Absolute);
+            Icon = new System.Windows.Media.Imaging.BitmapImage(logoUri);
+        }
+        catch { }
     }
 
     private void CreateMainLayout()
