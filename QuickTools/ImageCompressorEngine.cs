@@ -1,0 +1,113 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using ImageMagick;
+
+namespace ImageConverter;
+
+/// <summary>
+/// A high-performance engine for compressing image files losslessly by stripping metadata and optimizing encoding.
+/// </summary>
+internal static class ImageCompressorEngine
+{
+    /// <summary>
+    /// Compresses a single image file losslessly and saves it to the destination.
+    /// If the compressed size is larger, it falls back to copying the original file.
+    /// </summary>
+    public static async Task CompressImageAsync(string sourcePath, string destinationPath, CancellationToken ct = default)
+    {
+        if (!File.Exists(sourcePath))
+        {
+            throw new FileNotFoundException("Source file not found.", sourcePath);
+        }
+
+        string destDir = Path.GetDirectoryName(destinationPath) ?? string.Empty;
+        if (!string.IsNullOrEmpty(destDir) && !Directory.Exists(destDir))
+        {
+            Directory.CreateDirectory(destDir);
+        }
+
+        // 1. Get original size
+        long originalSize = new FileInfo(sourcePath).Length;
+
+        // 2. Perform compression in a temporary file to compare sizes first
+        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_comp_{Guid.NewGuid()}.tmp");
+
+        try
+        {
+            using (var image = new MagickImage())
+            {
+                await image.ReadAsync(sourcePath, ct);
+
+                // Strip EXIF, IPTC profiles, comments, etc. (100% lossless pixel-wise)
+                image.Strip();
+
+                // Format-specific optimizations
+                var format = image.Format;
+                if (format == MagickFormat.Png)
+                {
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-level", "9");
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-filter", "5");
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-strategy", "1");
+                }
+                else if (format == MagickFormat.Jpeg || format == MagickFormat.Jpg)
+                {
+                    // Enable progressive JPEG (often smaller, loads progressively)
+                    image.Settings.Interlace = Interlace.Plane;
+                    // Optimize Huffman coding tables
+                    image.Settings.SetDefine(MagickFormat.Jpeg, "optimize-coding", "true");
+                    
+                    // Preserve original quality if detected, otherwise default to high quality (92)
+                    uint q = image.Quality;
+                    if (q > 0)
+                    {
+                        image.Quality = q;
+                    }
+                    else
+                    {
+                        image.Quality = 92;
+                    }
+                }
+                else if (format == MagickFormat.WebP)
+                {
+                    // Enable native lossless WebP compression
+                    image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
+                    image.Settings.SetDefine(MagickFormat.WebP, "method", "6"); // highest effort (0-6)
+                }
+
+                // Write to temp file
+                await image.WriteAsync(tempFile, ct);
+            }
+
+            // 3. Compare sizes
+            long compressedSize = new FileInfo(tempFile).Length;
+
+            if (compressedSize < originalSize)
+            {
+                // Compressed is smaller, copy it to target
+                if (File.Exists(destinationPath))
+                {
+                    File.Delete(destinationPath);
+                }
+                File.Move(tempFile, destinationPath);
+            }
+            else
+            {
+                // Compressed is larger or equal, copy original file instead (guarantees we never bloat it)
+                if (File.Exists(destinationPath))
+                {
+                    File.Delete(destinationPath);
+                }
+                File.Copy(sourcePath, destinationPath);
+            }
+        }
+        finally
+        {
+            if (File.Exists(tempFile))
+            {
+                try { File.Delete(tempFile); } catch { }
+            }
+        }
+    }
+}

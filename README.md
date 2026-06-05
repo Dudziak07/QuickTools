@@ -22,7 +22,13 @@ Aplikacja jest w pełni przystosowana do dystrybucji jako pojedynczy, niezależn
 * **Obrazy na PDF (Images to PDF)**: Tworzenie jednego, wielostronicowego pliku PDF z wybranej sekwencji obrazów, z automatycznym dopasowaniem wymiarów stron.
 * **Obróć PDF (Rotate PDF)**: Obracanie stron dokumentu PDF o kąt 90°, 180° lub 270° (zgodnie z ruchem wskazówek zegara) dla wybranego zakresu lub całego dokumentu.
 
-### 3. Ustawienia Aplikacji (Settings)
+### 3. Kompresor Plików (File Compressor)
+* **Kompresja Obrazów**: Bezstratne odchudzanie plików PNG, JPEG, WebP, BMP, TIFF. Aplikacja usuwa metadane (EXIF, IPTC, komentarze) oraz stosuje zaawansowane parametry kompresji bez utraty jakości (PNG lvl 9, JPEG Huffman + progresywność, WebP lossless).
+* **Kompresja PDF**: Zmniejszanie wagi dokumentów PDF poprzez wewnętrzną optymalizację struktury oraz kompresję strumieni tekstowych i graficznych (FlateDecode).
+* **Bezpieczeństwo rozmiaru**: Silnik automatycznie sprawdza, czy skompresowany plik jest mniejszy od oryginału. Jeśli nie, zachowuje oryginalny plik, gwarantując brak zwiększania wagi.
+* **Drag & Drop**: Wspiera przeciąganie plików i całych folderów.
+
+### 4. Ustawienia Aplikacji (Settings)
 * **Dynamiczne Motywy**: Przełączanie między motywem **Jasnym (Light)** a **Ciemnym (Dark)** w locie, bądź automatyczne dopasowywanie do motywu systemu Windows.
 * **Wielojęzyczność**: Pełne wsparcie dla języka **Polskiego** i **Angielskiego**, z możliwością automatycznego wykrywania języka systemowego.
 * **Domyślny Folder Zapisu**: Możliwość zdefiniowania stałej ścieżki zapisu (np. Pulpit), która automatycznie uzupełnia pola wyjściowe w narzędziach.

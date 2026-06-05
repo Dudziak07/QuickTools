@@ -14,10 +14,12 @@ public class MainWindow : Window
     private readonly ContentControl _contentArea;
     private readonly ImageConverterView _imageConverterView;
     private readonly PdfToolsView _pdfToolsView;
+    private readonly CompressorView _compressorView;
     private readonly SettingsView _settingsView;
 
     private Button _btnImages = null!;
     private Button _btnPdf = null!;
+    private Button _btnCompress = null!;
     private Button _btnSettings = null!;
 
     private string _currentView = "Images";
@@ -29,6 +31,7 @@ public class MainWindow : Window
         // Instantiate views
         _imageConverterView = new ImageConverterView();
         _pdfToolsView = new PdfToolsView();
+        _compressorView = new CompressorView();
         _settingsView = new SettingsView();
 
         // Content area
@@ -119,6 +122,13 @@ public class MainWindow : Window
         _btnPdf.SetResourceReference(ContentControl.ContentProperty, "NavPdf");
         _btnPdf.Click += (s, e) => SwitchToView("PDF");
 
+        _btnCompress = new Button
+        {
+            Margin = new Thickness(0, 0, 0, 8)
+        };
+        _btnCompress.SetResourceReference(ContentControl.ContentProperty, "NavCompress");
+        _btnCompress.Click += (s, e) => SwitchToView("Compress");
+
         _btnSettings = new Button
         {
             Margin = new Thickness(0, 0, 0, 8)
@@ -128,6 +138,7 @@ public class MainWindow : Window
 
         navPanel.Children.Add(_btnImages);
         navPanel.Children.Add(_btnPdf);
+        navPanel.Children.Add(_btnCompress);
         navPanel.Children.Add(_btnSettings);
         Grid.SetRow(navPanel, 1);
         sidebarGrid.Children.Add(navPanel);
@@ -171,6 +182,7 @@ public class MainWindow : Window
             _contentArea.Content = _imageConverterView;
             StyleSidebarButton(_btnImages, true);
             StyleSidebarButton(_btnPdf, false);
+            StyleSidebarButton(_btnCompress, false);
             StyleSidebarButton(_btnSettings, false);
         }
         else if (viewName == "PDF")
@@ -178,6 +190,15 @@ public class MainWindow : Window
             _contentArea.Content = _pdfToolsView;
             StyleSidebarButton(_btnImages, false);
             StyleSidebarButton(_btnPdf, true);
+            StyleSidebarButton(_btnCompress, false);
+            StyleSidebarButton(_btnSettings, false);
+        }
+        else if (viewName == "Compress")
+        {
+            _contentArea.Content = _compressorView;
+            StyleSidebarButton(_btnImages, false);
+            StyleSidebarButton(_btnPdf, false);
+            StyleSidebarButton(_btnCompress, true);
             StyleSidebarButton(_btnSettings, false);
         }
         else if (viewName == "Settings")
@@ -185,6 +206,7 @@ public class MainWindow : Window
             _contentArea.Content = _settingsView;
             StyleSidebarButton(_btnImages, false);
             StyleSidebarButton(_btnPdf, false);
+            StyleSidebarButton(_btnCompress, false);
             StyleSidebarButton(_btnSettings, true);
         }
     }

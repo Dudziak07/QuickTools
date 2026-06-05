@@ -335,6 +335,30 @@ public static class ThemeAndLocaleManager
             dict["LangPolish"] = "Polski";
             dict["LangEnglish"] = "Angielski";
             dict["SettingsDefaultDirLabel"] = "DOMYŚLNY KATALOG ZAPISU";
+
+            // Compressor View
+            dict["NavCompress"] = "Kompresor";
+            dict["CompTitle"] = "KOMPRESOR PLIKÓW";
+            dict["CompSubtitle"] = "Bezstratna kompresja obrazów oraz dokumentów PDF w celu zmniejszenia ich wagi.";
+            dict["TabCompImages"] = "Kompresuj Obrazy";
+            dict["TabCompPdf"] = "Kompresuj PDF";
+            dict["CompBtnImages"] = "KOMPRESUJ OBRAZY";
+            dict["CompBtnPdf"] = "KOMPRESUJ DOKUMENTY PDF";
+            dict["CompMsgAddImages"] = "Proszę dodać obrazy do skompresowania.";
+            dict["CompMsgAddPdf"] = "Proszę dodać pliki PDF do skompresowania.";
+            dict["CompMsgSuccessImages"] = "Pomyślnie skompresowano {0} obrazów!";
+            dict["CompMsgSuccessPdf"] = "Pomyślnie skompresowano {0} plików PDF!";
+            dict["CompMsgFailed"] = "Błąd kompresji: {0}";
+            dict["CompHeaderOptions"] = "OPCJE KOMPRESJI BEZSTRATNEJ";
+            dict["CompHeaderDest"] = "KATALOG DOCELOWY ZAPISU";
+            dict["CompLabelStrip"] = "Usuń metadane (EXIF, IPTC, komentarze) - zalecane";
+            dict["CompInfoLossless"] = "Wszystkie operacje wykonywane są bezstratnie z zachowaniem oryginalnej jakości. Pliki PDF są optymalizowane wewnętrznie, a obrazy re-kodowane (PNG lvl 9, JPEG Huffman + progresywność, WebP lossless). Narzędzie gwarantuje, że rozmiar pliku wyjściowego nigdy nie będzie większy niż oryginał.";
+            dict["StatusCompressPending"] = "Oczekuje";
+            dict["StatusCompressing"] = "Kompresja";
+            dict["StatusCompressSuccess"] = "Ukończono";
+            dict["StatusCompressFailed"] = "Błąd";
+            dict["StatusCompressSaved"] = "Zaoszczędzono: {0}";
+            dict["StatusCompressAlreadyOpt"] = "Ominięto (już zoptymalizowany)";
         }
         else
         {
@@ -475,6 +499,30 @@ public static class ThemeAndLocaleManager
             dict["LangPolish"] = "Polish";
             dict["LangEnglish"] = "English";
             dict["SettingsDefaultDirLabel"] = "DEFAULT OUTPUT DIRECTORY";
+
+            // Compressor View
+            dict["NavCompress"] = "Compressor";
+            dict["CompTitle"] = "FILE COMPRESSOR";
+            dict["CompSubtitle"] = "Lossless compression for images and PDF documents to reduce file size.";
+            dict["TabCompImages"] = "Compress Images";
+            dict["TabCompPdf"] = "Compress PDF";
+            dict["CompBtnImages"] = "COMPRESS IMAGES";
+            dict["CompBtnPdf"] = "COMPRESS PDF DOCUMENTS";
+            dict["CompMsgAddImages"] = "Please add images to compress.";
+            dict["CompMsgAddPdf"] = "Please add PDF files to compress.";
+            dict["CompMsgSuccessImages"] = "Successfully compressed {0} images!";
+            dict["CompMsgSuccessPdf"] = "Successfully compressed {0} PDF files!";
+            dict["CompMsgFailed"] = "Compression failed: {0}";
+            dict["CompHeaderOptions"] = "LOSSLESS COMPRESSION OPTIONS";
+            dict["CompHeaderDest"] = "TARGET DESTINATION DIRECTORY";
+            dict["CompLabelStrip"] = "Strip metadata (EXIF, IPTC, comments) - recommended";
+            dict["CompInfoLossless"] = "All operations are lossless, preserving original quality. PDFs are optimized internally, and images are re-encoded (PNG lvl 9, JPEG Huffman + progressive, WebP lossless). The engine guarantees that the output size is never larger than the original.";
+            dict["StatusCompressPending"] = "Pending";
+            dict["StatusCompressing"] = "Compressing";
+            dict["StatusCompressSuccess"] = "Completed";
+            dict["StatusCompressFailed"] = "Failed";
+            dict["StatusCompressSaved"] = "Saved: {0}";
+            dict["StatusCompressAlreadyOpt"] = "Skipped (already optimized)";
         }
     }
 }

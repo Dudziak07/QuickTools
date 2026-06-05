@@ -191,6 +191,27 @@ internal static class PdfEngine
     }
 
     /// <summary>
+    /// Compresses content streams and structures in a PDF document to reduce file size.
+    /// </summary>
+    public static void CompressPdf(string sourceFile, string destinationPath)
+    {
+        using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
+        using (var outputDocument = new PdfDocument())
+        {
+            outputDocument.Options.CompressContentStreams = true;
+            outputDocument.Options.NoCompression = false;
+
+            int totalPages = inputDocument.PageCount;
+            for (int idx = 0; idx < totalPages; idx++)
+            {
+                outputDocument.AddPage(inputDocument.Pages[idx]);
+            }
+
+            outputDocument.Save(destinationPath);
+        }
+    }
+
+    /// <summary>
     /// Parses a string expression of page ranges like "1-3, 5, 7-10" into a list of page integers.
     /// </summary>
     private static List<int> ParsePageRange(string pageRange)
