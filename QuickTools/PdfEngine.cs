@@ -5,6 +5,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Security;
+using ImageMagick;
 
 namespace ImageConverter;
 
@@ -219,7 +220,144 @@ internal static class PdfEngine
                 try { outputDocument.Info.Elements.Remove("/ModDate"); } catch { }
             }
 
+            CompressPdfImages(outputDocument);
+
             outputDocument.Save(destinationPath);
+        }
+    }
+
+    private static void CompressPdfImages(PdfDocument document)
+    {
+        try
+        {
+            var objects = document.Internals.GetAllObjects();
+            foreach (var obj in objects)
+            {
+                if (obj is PdfDictionary dict)
+                {
+                    var subtype = dict.Elements.GetName("/Subtype");
+                    if (subtype == "/Image")
+                    {
+                        var filter = dict.Elements.GetName("/Filter");
+                        if (dict.Stream == null) continue;
+
+                        byte[] rawBytes = dict.Stream.Value;
+
+                        // Case 1: Already JPEG
+                        if (filter == "/DCTDecode")
+                        {
+                            try
+                            {
+                                using (var image = new MagickImage(rawBytes))
+                                {
+                                    bool modified = false;
+
+                                    // Downsample if image is extremely large (e.g., scan/photo)
+                                    if (image.Width > 1500 || image.Height > 1500)
+                                    {
+                                        image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
+                                        modified = true;
+                                    }
+
+                                    // Apply high-efficiency visually lossless JPEG compression (quality 75)
+                                    image.Quality = 75;
+
+                                    byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
+                                    if (compressed.Length < rawBytes.Length || modified)
+                                    {
+                                        dict.Stream.Value = compressed;
+                                        dict.Elements.SetInteger("/Length", compressed.Length);
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                                // Fail silently and keep original image
+                            }
+                        }
+                        // Case 2: FlateDecode (often screenshots, PNGs or raw lossless images)
+                        else if (filter == "/FlateDecode")
+                        {
+                            try
+                            {
+                                // Check if there is a predictor
+                                bool hasPredictor = false;
+                                var decodeParms = dict.Elements.GetDictionary("/DecodeParms");
+                                if (decodeParms != null)
+                                {
+                                    var predictor = decodeParms.Elements.GetInteger("/Predictor");
+                                    if (predictor > 1)
+                                    {
+                                        hasPredictor = true;
+                                    }
+                                }
+
+                                // If there is no predictor, we can try to extract raw pixels and compress them!
+                                if (!hasPredictor)
+                                {
+                                    // Let PDFsharp decode the Flate stream in place
+                                    dict.Stream.TryUnfilter();
+                                    byte[] decodedBytes = dict.Stream.Value;
+
+                                    var width = dict.Elements.GetInteger("/Width");
+                                    var height = dict.Elements.GetInteger("/Height");
+                                    var colorSpace = dict.Elements.GetName("/ColorSpace");
+
+                                    if (width > 0 && height > 0 && decodedBytes != null)
+                                    {
+                                        // Map PDF color space to ImageMagick pixel mapping
+                                        string mapping = "";
+                                        if (colorSpace == "/DeviceRGB") mapping = "RGB";
+                                        else if (colorSpace == "/DeviceGray") mapping = "I";
+                                        else if (colorSpace == "/DeviceCMYK") mapping = "CMYK";
+
+                                        if (!string.IsNullOrEmpty(mapping))
+                                        {
+                                            var pixelStorage = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, mapping);
+                                            using (var image = new MagickImage(decodedBytes, pixelStorage))
+                                            {
+                                                bool modified = false;
+                                                if (image.Width > 1500 || image.Height > 1500)
+                                                {
+                                                    image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
+                                                    modified = true;
+                                                }
+
+                                                image.Quality = 75;
+                                                byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
+
+                                                if (compressed.Length < rawBytes.Length || modified)
+                                                {
+                                                    // Convert the PDF dictionary from FlateDecode to DCTDecode
+                                                    dict.Stream.Value = compressed;
+                                                    dict.Elements.SetInteger("/Length", compressed.Length);
+                                                    dict.Elements.SetName("/Filter", "/DCTDecode");
+                                                    dict.Elements.Remove("/DecodeParms"); // Remove Flate parameters
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            catch
+                            {
+                                // Fail silently, restore the rawBytes if we modified the stream value or filters
+                                try
+                                {
+                                    dict.Stream.Value = rawBytes;
+                                    dict.Elements.SetInteger("/Length", rawBytes.Length);
+                                    dict.Elements.SetName("/Filter", filter);
+                                }
+                                catch { }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // Fail silently
         }
     }
 
