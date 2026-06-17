@@ -355,7 +355,7 @@ public static class ThemeAndLocaleManager
             dict["StatusCompressFailed"] = "Błąd";
             dict["StatusCompressSaved"] = "Zaoszczędzono: {0}";
             dict["StatusCompressAlreadyOpt"] = "Już optymalny";
-            dict["StatusDownloadingFFmpeg"] = "Pobieranie silnika FFmpeg... {0}%";
+            dict["StatusDownloadingFFmpeg"] = "Przygotowywanie silnika wideo... {0}%";
         }
         else
         {
@@ -516,7 +516,7 @@ public static class ThemeAndLocaleManager
             dict["StatusCompressFailed"] = "Failed";
             dict["StatusCompressSaved"] = "Saved: {0}";
             dict["StatusCompressAlreadyOpt"] = "Already optimal";
-            dict["StatusDownloadingFFmpeg"] = "Downloading FFmpeg engine... {0}%";
+            dict["StatusDownloadingFFmpeg"] = "Preparing video engine... {0}%";
         }
     }
 }

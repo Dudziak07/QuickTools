@@ -26,20 +26,24 @@ public static class VideoCompressorEngine
             return _cachedFFmpegPath;
         }
 
-        // 1. Check current directory
+        // 1. Check LocalApplicationData folder
+        string appDataFolder = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "QuickTools"
+        );
+        string appDataPath = Path.Combine(appDataFolder, "ffmpeg.exe");
+        if (File.Exists(appDataPath))
+        {
+            _cachedFFmpegPath = appDataPath;
+            return appDataPath;
+        }
+
+        // 2. Check current directory
         string localPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ffmpeg.exe");
         if (File.Exists(localPath))
         {
             _cachedFFmpegPath = localPath;
             return localPath;
-        }
-
-        // 2. Check ffmpeg subfolder
-        string subfolderPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "ffmpeg", "ffmpeg.exe");
-        if (File.Exists(subfolderPath))
-        {
-            _cachedFFmpegPath = subfolderPath;
-            return subfolderPath;
         }
 
         // 3. Check system PATH
@@ -61,96 +65,82 @@ public static class VideoCompressorEngine
             }
         }
 
-        return "ffmpeg.exe"; // Fallback
+        return appDataPath; // Fallback location where we will extract it
     }
 
     public static bool IsFFmpegAvailable()
     {
         string path = GetFFmpegPath();
-        if (path == "ffmpeg.exe" || !File.Exists(path))
+        if (File.Exists(path))
         {
-            try
-            {
-                using var process = new Process
-                {
-                    StartInfo = new ProcessStartInfo
-                    {
-                        FileName = "ffmpeg",
-                        Arguments = "-version",
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        RedirectStandardOutput = true
-                    }
-                };
-                process.Start();
-                process.WaitForExit();
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
+            return true;
         }
-        return File.Exists(path);
+
+        // Check if ffmpeg is in path
+        try
+        {
+            using var process = new Process
+            {
+                StartInfo = new ProcessStartInfo
+                {
+                    FileName = "ffmpeg",
+                    Arguments = "-version",
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    RedirectStandardOutput = true
+                }
+            };
+            process.Start();
+            process.WaitForExit();
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
-    public static async Task DownloadFFmpegAsync(Action<double>? onProgress)
+    public static async Task ExtractFFmpegAsync(Action<double>? onProgress)
     {
-        string zipUrl = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip";
-        string tempZip = Path.Combine(Path.GetTempPath(), $"ffmpeg_{Guid.NewGuid()}.zip");
-        string targetDir = AppDomain.CurrentDomain.BaseDirectory;
-
-        using (var client = new HttpClient())
+        string targetPath = GetFFmpegPath();
+        string? targetDir = Path.GetDirectoryName(targetPath);
+        
+        if (targetDir != null && !Directory.Exists(targetDir))
         {
-            client.Timeout = TimeSpan.FromMinutes(10);
-            using (var response = await client.GetAsync(zipUrl, HttpCompletionOption.ResponseHeadersRead))
-            {
-                response.EnsureSuccessStatusCode();
-                long? totalBytes = response.Content.Headers.ContentLength;
+            Directory.CreateDirectory(targetDir);
+        }
 
-                using (var contentStream = await response.Content.ReadAsStreamAsync())
-                using (var fileStream = new FileStream(tempZip, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
+        await Task.Run(() =>
+        {
+            var assembly = typeof(VideoCompressorEngine).Assembly;
+            using (var stream = assembly.GetManifestResourceStream("ffmpeg.exe"))
+            {
+                if (stream == null)
                 {
-                    var buffer = new byte[8192];
+                    throw new InvalidOperationException("Embedded resource 'ffmpeg.exe' not found in assembly.");
+                }
+
+                long totalBytes = stream.Length;
+                using (var fileStream = new FileStream(targetPath, FileMode.Create, FileAccess.Write, FileShare.None, 8192, true))
+                {
+                    byte[] buffer = new byte[8192];
                     long totalRead = 0;
                     int read;
 
-                    while ((read = await contentStream.ReadAsync(buffer, 0, buffer.Length)) > 0)
+                    while ((read = stream.Read(buffer, 0, buffer.Length)) > 0)
                     {
-                        await fileStream.WriteAsync(buffer, 0, read);
+                        fileStream.Write(buffer, 0, read);
                         totalRead += read;
 
-                        if (totalBytes.HasValue && onProgress != null)
+                        if (onProgress != null && totalBytes > 0)
                         {
-                            double progress = (double)totalRead / totalBytes.Value * 100.0;
+                            double progress = (double)totalRead / totalBytes * 100.0;
                             onProgress(progress);
                         }
                     }
                 }
             }
-        }
-
-        await Task.Run(() =>
-        {
-            using (var archive = ZipFile.OpenRead(tempZip))
-            {
-                foreach (var entry in archive.Entries)
-                {
-                    if (entry.FullName.EndsWith("ffmpeg.exe", StringComparison.OrdinalIgnoreCase))
-                    {
-                        string targetPath = Path.Combine(targetDir, "ffmpeg.exe");
-                        if (File.Exists(targetPath))
-                        {
-                            File.Delete(targetPath);
-                        }
-                        entry.ExtractToFile(targetPath, true);
-                        _cachedFFmpegPath = targetPath;
-                        break;
-                    }
-                }
-            }
-
-            try { File.Delete(tempZip); } catch { }
+            _cachedFFmpegPath = targetPath;
         });
     }
 

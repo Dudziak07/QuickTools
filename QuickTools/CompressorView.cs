@@ -548,7 +548,7 @@ public class CompressorView : UserControl
         {
             Dispatcher.Invoke(() =>
             {
-                _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Downloading FFmpeg engine... {0}%", 0);
+                _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Preparing video engine... {0}%", 0);
                 _overallBar.Value = 0;
             });
 
@@ -556,11 +556,11 @@ public class CompressorView : UserControl
             {
                 await Task.Run(async () =>
                 {
-                    await VideoCompressorEngine.DownloadFFmpegAsync(progress =>
+                    await VideoCompressorEngine.ExtractFFmpegAsync(progress =>
                     {
                         Dispatcher.Invoke(() =>
                         {
-                            _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Downloading FFmpeg engine... {0}%", (int)progress);
+                            _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Preparing video engine... {0}%", (int)progress);
                             _overallBar.Value = progress;
                         });
                     });
@@ -568,7 +568,7 @@ public class CompressorView : UserControl
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to download FFmpeg: {ex.Message}\n\nPlease install FFmpeg manually or try again.",
+                MessageBox.Show($"Failed to prepare video compression engine: {ex.Message}",
                     TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
                 LockUi(false);
                 return;
