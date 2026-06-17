@@ -339,21 +339,23 @@ public static class ThemeAndLocaleManager
             // Compressor View
             dict["NavCompress"] = "Kompresor";
             dict["CompTitle"] = "KOMPRESOR PLIKÓW";
-            dict["CompSubtitle"] = "Bezstratna kompresja obrazów oraz dokumentów PDF w celu zmniejszenia ich wagi.";
+            dict["CompSubtitle"] = "Kompresja obrazów, dokumentów PDF oraz wideo w celu zmniejszenia ich wagi.";
             dict["CompBtn"] = "KOMPRESUJ PLIKI";
-            dict["CompMsgAddFiles"] = "Proszę dodać pliki (PDF lub obrazy) do skompresowania.";
+            dict["CompMsgAddFiles"] = "Proszę dodać pliki (PDF, obrazy lub wideo) do skompresowania.";
             dict["CompMsgSuccess"] = "Pomyślnie ukończono kompresję plików! Skompresowano: {0}";
             dict["CompMsgFailed"] = "Błąd kompresji: {0}";
-            dict["CompHeaderOptions"] = "OPCJE KOMPRESJI BEZSTRATNEJ";
+            dict["CompHeaderOptions"] = "OPCJE KOMPRESJI";
             dict["CompHeaderDest"] = "KATALOG DOCELOWY ZAPISU";
             dict["CompLabelStrip"] = "Usuń metadane (EXIF, IPTC, komentarze) - zalecane";
-            dict["CompInfoLossless"] = "Wszystkie operacje wykonywane są bezstratnie z zachowaniem oryginalnej jakości. Pliki PDF są optymalizowane wewnętrznie, a obrazy re-kodowane (PNG lvl 9, JPEG Huffman + progresywność, WebP lossless). Narzędzie gwarantuje, że rozmiar pliku wyjściowego nigdy nie będzie większy niż oryginał.";
+            dict["CompInfoLossless"] = "Pliki PDF/Office są optymalizowane bezstratnie. Obrazy i wideo (.mp4) są kompresowane zgodnie z wybranym współczynnikiem (1% oznacza minimalną kompresję i najwyższą jakość, a 100% maksymalną kompresję).";
+            dict["CompRatioLabel"] = "Współczynnik kompresji: {0}%";
             dict["StatusCompressPending"] = "Oczekuje";
             dict["StatusCompressing"] = "Kompresja";
             dict["StatusCompressSuccess"] = "Ukończono";
             dict["StatusCompressFailed"] = "Błąd";
             dict["StatusCompressSaved"] = "Zaoszczędzono: {0}";
             dict["StatusCompressAlreadyOpt"] = "Już optymalny";
+            dict["StatusDownloadingFFmpeg"] = "Pobieranie silnika FFmpeg... {0}%";
         }
         else
         {
@@ -498,21 +500,23 @@ public static class ThemeAndLocaleManager
             // Compressor View
             dict["NavCompress"] = "Compressor";
             dict["CompTitle"] = "FILE COMPRESSOR";
-            dict["CompSubtitle"] = "Lossless compression for images and PDF documents to reduce file size.";
+            dict["CompSubtitle"] = "Compression for images, PDF documents, and video files to reduce size.";
             dict["CompBtn"] = "COMPRESS FILES";
-            dict["CompMsgAddFiles"] = "Please add files (PDF or images) to compress.";
+            dict["CompMsgAddFiles"] = "Please add files (PDF, images, or videos) to compress.";
             dict["CompMsgSuccess"] = "Successfully completed file compression! Compressed: {0}";
             dict["CompMsgFailed"] = "Compression failed: {0}";
-            dict["CompHeaderOptions"] = "LOSSLESS COMPRESSION OPTIONS";
+            dict["CompHeaderOptions"] = "COMPRESSION OPTIONS";
             dict["CompHeaderDest"] = "TARGET DESTINATION DIRECTORY";
             dict["CompLabelStrip"] = "Strip metadata (EXIF, IPTC, comments) - recommended";
-            dict["CompInfoLossless"] = "All operations are lossless, preserving original quality. PDFs are optimized internally, and images are re-encoded (PNG lvl 9, JPEG Huffman + progressive, WebP lossless). The engine guarantees that the output size is never larger than the original.";
+            dict["CompInfoLossless"] = "PDF/Office documents are optimized losslessly. Images and videos (.mp4) are compressed according to the selected ratio (1% means minimal compression/highest quality, 100% means maximum compression).";
+            dict["CompRatioLabel"] = "Compression Ratio: {0}%";
             dict["StatusCompressPending"] = "Pending";
             dict["StatusCompressing"] = "Compressing";
             dict["StatusCompressSuccess"] = "Completed";
             dict["StatusCompressFailed"] = "Failed";
             dict["StatusCompressSaved"] = "Saved: {0}";
             dict["StatusCompressAlreadyOpt"] = "Already optimal";
+            dict["StatusDownloadingFFmpeg"] = "Downloading FFmpeg engine... {0}%";
         }
     }
 }

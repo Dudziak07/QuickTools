@@ -5,6 +5,7 @@ using PdfSharp.Drawing;
 using PdfSharp.Pdf;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Security;
+using PdfSharp.Pdf.Advanced;
 using ImageMagick;
 
 namespace ImageConverter;
@@ -226,11 +227,181 @@ internal static class PdfEngine
         }
     }
 
+    private static PdfItem Dereference(PdfItem item)
+    {
+        if (item is PdfReference reference)
+        {
+            return reference.Value;
+        }
+        return item;
+    }
+
+    private static bool MatchName(string name, string expected)
+    {
+        if (string.IsNullOrEmpty(name)) return false;
+        if (name.StartsWith("/"))
+        {
+            return name.Substring(1).Equals(expected, StringComparison.OrdinalIgnoreCase);
+        }
+        return name.Equals(expected, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static int GetColorSpaceComponents(PdfItem colorSpaceItem)
+    {
+        colorSpaceItem = Dereference(colorSpaceItem);
+        if (colorSpaceItem is PdfName name)
+        {
+            string cs = name.Value;
+            if (MatchName(cs, "DeviceRGB") || MatchName(cs, "RGB") || MatchName(cs, "CalRGB")) return 3;
+            if (MatchName(cs, "DeviceGray") || MatchName(cs, "G") || MatchName(cs, "CalGray")) return 1;
+            if (MatchName(cs, "DeviceCMYK") || MatchName(cs, "CMYK")) return 4;
+            if (MatchName(cs, "Lab")) return 3;
+        }
+        else if (colorSpaceItem is PdfArray arr && arr.Elements.Count > 0)
+        {
+            var first = Dereference(arr.Elements[0]);
+            if (first is PdfName typeName)
+            {
+                string val = typeName.Value;
+                if (MatchName(val, "Indexed") || MatchName(val, "I")) return 1;
+                if (MatchName(val, "ICCBased") && arr.Elements.Count > 1)
+                {
+                    var iccStream = Dereference(arr.Elements[1]) as PdfDictionary;
+                    if (iccStream != null)
+                    {
+                        int n = iccStream.Elements.GetInteger("/N");
+                        if (n > 0) return n;
+                    }
+                }
+                if (MatchName(val, "DeviceRGB") || MatchName(val, "RGB") || MatchName(val, "CalRGB")) return 3;
+                if (MatchName(val, "DeviceGray") || MatchName(val, "G") || MatchName(val, "CalGray")) return 1;
+                if (MatchName(val, "DeviceCMYK") || MatchName(val, "CMYK")) return 4;
+                if (MatchName(val, "Lab")) return 3;
+            }
+        }
+        return 3; // Default fallback to RGB
+    }
+
+    private static bool IsIndexedColorSpace(PdfItem colorSpaceItem)
+    {
+        colorSpaceItem = Dereference(colorSpaceItem);
+        if (colorSpaceItem is PdfName name && (MatchName(name.Value, "Indexed") || MatchName(name.Value, "I")))
+        {
+            return true;
+        }
+        if (colorSpaceItem is PdfArray arr && arr.Elements.Count > 0)
+        {
+            var first = Dereference(arr.Elements[0]);
+            if (first is PdfName typeName && (MatchName(typeName.Value, "Indexed") || MatchName(typeName.Value, "I")))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int PaethPredictor(int a, int b, int c)
+    {
+        int p = a + b - c;
+        int pa = Math.Abs(p - a);
+        int pb = Math.Abs(p - b);
+        int pc = Math.Abs(p - c);
+        if (pa <= pb && pa <= pc)
+            return a;
+        else if (pb <= pc)
+            return b;
+        else
+            return c;
+    }
+
+    private static byte[] DecodePngPredictor(byte[] input, int width, int height, int colors, int bitsPerComponent)
+    {
+        int bytesPerScanline = (width * colors * bitsPerComponent + 7) / 8;
+        int bpp = (colors * bitsPerComponent + 7) / 8;
+        if (bpp < 1) bpp = 1;
+
+        int scanlineLength = bytesPerScanline + 1;
+        byte[] output = new byte[height * bytesPerScanline];
+        byte[] priorRow = new byte[bytesPerScanline];
+        byte[] currentRow = new byte[bytesPerScanline];
+
+        for (int y = 0; y < height; y++)
+        {
+            int inputOffset = y * scanlineLength;
+            if (inputOffset >= input.Length)
+                break;
+
+            byte filterType = input[inputOffset];
+            int dataOffset = inputOffset + 1;
+
+            for (int x = 0; x < bytesPerScanline; x++)
+            {
+                byte filtered = (dataOffset + x < input.Length) ? input[dataOffset + x] : (byte)0;
+                int left = (x >= bpp) ? currentRow[x - bpp] : 0;
+                int above = priorRow[x];
+                int aboveLeft = (x >= bpp) ? priorRow[x - bpp] : 0;
+
+                int predicted = 0;
+                switch (filterType)
+                {
+                    case 0: // None
+                        predicted = 0;
+                        break;
+                    case 1: // Sub
+                        predicted = left;
+                        break;
+                    case 2: // Up
+                        predicted = above;
+                        break;
+                    case 3: // Average
+                        predicted = (left + above) / 2;
+                        break;
+                    case 4: // Paeth
+                        predicted = PaethPredictor(left, above, aboveLeft);
+                        break;
+                }
+
+                currentRow[x] = (byte)((filtered + predicted) & 0xFF);
+            }
+
+            Array.Copy(currentRow, 0, output, y * bytesPerScanline, bytesPerScanline);
+            Array.Copy(currentRow, priorRow, bytesPerScanline);
+        }
+
+        return output;
+    }
+
+    private static byte[] DecodeTiffPredictor(byte[] input, int width, int height, int colors, int bitsPerComponent)
+    {
+        int bytesPerScanline = (width * colors * bitsPerComponent + 7) / 8;
+        int stride = (colors * bitsPerComponent + 7) / 8;
+        if (stride < 1) stride = 1;
+
+        byte[] output = new byte[height * bytesPerScanline];
+        for (int y = 0; y < height; y++)
+        {
+            int offset = y * bytesPerScanline;
+            for (int x = 0; x < bytesPerScanline; x++)
+            {
+                byte encoded = (offset + x < input.Length) ? input[offset + x] : (byte)0;
+                int prevValue = (x >= stride) ? output[offset + x - stride] : 0;
+                output[offset + x] = (byte)((encoded + prevValue) & 0xFF);
+            }
+        }
+        return output;
+    }
+
     private static void CompressPdfImages(PdfDocument document)
     {
+        string appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuickTools");
+        try { Directory.CreateDirectory(appDataDir); } catch {}
+        string logPath = Path.Combine(appDataDir, "pdf_compress_debug.log");
+        try { File.WriteAllText(logPath, $"PDF Image Compression Debug Log - {DateTime.Now}\n"); } catch {}
+
         try
         {
             var objects = document.Internals.GetAllObjects();
+            int imgIdx = 0;
             foreach (var obj in objects)
             {
                 if (obj is PdfDictionary dict)
@@ -238,10 +409,38 @@ internal static class PdfEngine
                     var subtype = dict.Elements.GetName("/Subtype");
                     if (subtype == "/Image")
                     {
+                        imgIdx++;
+                        if (dict.Elements.GetBoolean("/ImageMask"))
+                        {
+                            try { File.AppendAllText(logPath, $"Image {imgIdx}: Skipped (ImageMask)\n"); } catch {}
+                            continue;
+                        }
+
                         var filter = dict.Elements.GetName("/Filter");
-                        if (dict.Stream == null) continue;
+                        if (dict.Stream == null)
+                        {
+                            try { File.AppendAllText(logPath, $"Image {imgIdx}: Skipped (Stream is null)\n"); } catch {}
+                            continue;
+                        }
 
                         byte[] rawBytes = dict.Stream.Value;
+                        try { File.AppendAllText(logPath, $"Image {imgIdx}: Filter={filter}, Length={rawBytes.Length}\n"); } catch {}
+
+                        try
+                        {
+                            var streamType = dict.Stream.GetType();
+                            var fields = streamType.GetFields(System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public);
+                            foreach (var f in fields)
+                            {
+                                var val = f.GetValue(dict.Stream);
+                                string valStr = val == null ? "null" : (val is byte[] b ? $"byte[{b.Length}]" : val.ToString());
+                                File.AppendAllText(logPath, $"  Field: {f.Name} = {valStr}\n");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            try { File.AppendAllText(logPath, $"  Reflection failed: {ex.Message}\n"); } catch {}
+                        }
 
                         // Case 1: Already JPEG
                         if (filter == "/DCTDecode")
@@ -252,14 +451,12 @@ internal static class PdfEngine
                                 {
                                     bool modified = false;
 
-                                    // Downsample if image is extremely large (e.g., scan/photo)
                                     if (image.Width > 1500 || image.Height > 1500)
                                     {
                                         image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
                                         modified = true;
                                     }
 
-                                    // Apply high-efficiency visually lossless JPEG compression (quality 75)
                                     image.Quality = 75;
 
                                     byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
@@ -267,81 +464,146 @@ internal static class PdfEngine
                                     {
                                         dict.Stream.Value = compressed;
                                         dict.Elements.SetInteger("/Length", compressed.Length);
+                                        try { File.AppendAllText(logPath, $"Image {imgIdx}: JPEG compressed from {rawBytes.Length} to {compressed.Length}\n"); } catch {}
+                                    }
+                                    else
+                                    {
+                                        try { File.AppendAllText(logPath, $"Image {imgIdx}: JPEG kept original (compressed size {compressed.Length} >= raw size {rawBytes.Length})\n"); } catch {}
                                     }
                                 }
                             }
-                            catch
+                            catch (Exception ex)
                             {
-                                // Fail silently and keep original image
+                                try { File.AppendAllText(logPath, $"Image {imgIdx}: JPEG compression failed: {ex.Message}\n"); } catch {}
                             }
                         }
-                        // Case 2: FlateDecode (often screenshots, PNGs or raw lossless images)
+                        // Case 2: FlateDecode
                         else if (filter == "/FlateDecode")
                         {
                             try
                             {
-                                // Check if there is a predictor
-                                bool hasPredictor = false;
+                                int predictor = 1;
+                                int bpcParam = 8;
+                                int colorsParam = 1;
+
                                 var decodeParms = dict.Elements.GetDictionary("/DecodeParms");
                                 if (decodeParms != null)
                                 {
-                                    var predictor = decodeParms.Elements.GetInteger("/Predictor");
-                                    if (predictor > 1)
-                                    {
-                                        hasPredictor = true;
-                                    }
+                                    if (decodeParms.Elements.ContainsKey("/Predictor"))
+                                        predictor = decodeParms.Elements.GetInteger("/Predictor");
+                                    if (decodeParms.Elements.ContainsKey("/BitsPerComponent"))
+                                        bpcParam = decodeParms.Elements.GetInteger("/BitsPerComponent");
+                                    if (decodeParms.Elements.ContainsKey("/Colors"))
+                                        colorsParam = decodeParms.Elements.GetInteger("/Colors");
                                 }
 
-                                // If there is no predictor, we can try to extract raw pixels and compress them!
-                                if (!hasPredictor)
+                                if (dict.Elements.ContainsKey("/BitsPerComponent"))
                                 {
-                                    // Let PDFsharp decode the Flate stream in place
-                                    dict.Stream.TryUnfilter();
-                                    byte[] decodedBytes = dict.Stream.Value;
+                                    var bpcObj = dict.Elements["/BitsPerComponent"];
+                                    if (bpcObj is PdfInteger pi)
+                                        bpcParam = pi.Value;
+                                }
 
-                                    var width = dict.Elements.GetInteger("/Width");
-                                    var height = dict.Elements.GetInteger("/Height");
-                                    var colorSpace = dict.Elements.GetName("/ColorSpace");
-
-                                    if (width > 0 && height > 0 && decodedBytes != null)
+                                var csObj = dict.Elements["/ColorSpace"];
+                                if (csObj != null)
+                                {
+                                    colorsParam = GetColorSpaceComponents(csObj);
+                                    if (IsIndexedColorSpace(csObj))
                                     {
-                                        // Map PDF color space to ImageMagick pixel mapping
-                                        string mapping = "";
-                                        if (colorSpace == "/DeviceRGB") mapping = "RGB";
-                                        else if (colorSpace == "/DeviceGray") mapping = "I";
-                                        else if (colorSpace == "/DeviceCMYK") mapping = "CMYK";
+                                        try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (Indexed ColorSpace)\n"); } catch {}
+                                        continue;
+                                    }
+                                }
+                                else
+                                {
+                                    try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (ColorSpace is null)\n"); } catch {}
+                                    continue;
+                                }
 
-                                        if (!string.IsNullOrEmpty(mapping))
-                                        {
-                                            var pixelStorage = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, mapping);
-                                            using (var image = new MagickImage(decodedBytes, pixelStorage))
-                                            {
-                                                bool modified = false;
-                                                if (image.Width > 1500 || image.Height > 1500)
-                                                {
-                                                    image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
-                                                    modified = true;
-                                                }
+                                if (bpcParam != 8)
+                                {
+                                    try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (bpcParam={bpcParam} != 8)\n"); } catch {}
+                                    continue;
+                                }
 
-                                                image.Quality = 75;
-                                                byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
+                                string mapping = "";
+                                if (colorsParam == 3) mapping = "RGB";
+                                else if (colorsParam == 1) mapping = "I";
+                                else if (colorsParam == 4) mapping = "CMYK";
 
-                                                if (compressed.Length < rawBytes.Length || modified)
-                                                {
-                                                    // Convert the PDF dictionary from FlateDecode to DCTDecode
-                                                    dict.Stream.Value = compressed;
-                                                    dict.Elements.SetInteger("/Length", compressed.Length);
-                                                    dict.Elements.SetName("/Filter", "/DCTDecode");
-                                                    dict.Elements.Remove("/DecodeParms"); // Remove Flate parameters
-                                                }
-                                            }
-                                        }
+                                if (string.IsNullOrEmpty(mapping))
+                                {
+                                    try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (Unsupported mapping for colorsParam={colorsParam})\n"); } catch {}
+                                    continue;
+                                }
+
+                                try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate Info: Width={dict.Elements.GetInteger("/Width")}, Height={dict.Elements.GetInteger("/Height")}, Colors={colorsParam}, Predictor={predictor}\n"); } catch {}
+
+                                dict.Stream.TryUnfilter();
+                                byte[] predictedBytes = dict.Stream.Value;
+                                if (predictedBytes == null || predictedBytes.Length == 0)
+                                {
+                                    try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (Unfiltered bytes null/empty)\n"); } catch {}
+                                    continue;
+                                }
+
+                                var width = dict.Elements.GetInteger("/Width");
+                                var height = dict.Elements.GetInteger("/Height");
+                                if (width <= 0 || height <= 0)
+                                {
+                                    try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate skipped (Invalid width={width} or height={height})\n"); } catch {}
+                                    continue;
+                                }
+
+                                byte[] decodedBytes;
+                                if (predictor == 2)
+                                {
+                                    decodedBytes = DecodeTiffPredictor(predictedBytes, width, height, colorsParam, bpcParam);
+                                }
+                                else if (predictor >= 10)
+                                {
+                                    decodedBytes = DecodePngPredictor(predictedBytes, width, height, colorsParam, bpcParam);
+                                }
+                                else
+                                {
+                                    decodedBytes = predictedBytes;
+                                }
+
+                                var pixelStorage = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, mapping);
+                                using (var image = new MagickImage(decodedBytes, pixelStorage))
+                                {
+                                    if (colorsParam == 4)
+                                    {
+                                        image.ColorSpace = ColorSpace.sRGB;
+                                    }
+
+                                    bool modified = false;
+                                    if (image.Width > 1500 || image.Height > 1500)
+                                    {
+                                        image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
+                                        modified = true;
+                                    }
+
+                                    image.Quality = 75;
+                                    byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
+
+                                    if (compressed.Length < rawBytes.Length || modified)
+                                    {
+                                        dict.Stream.Value = compressed;
+                                        dict.Elements.SetInteger("/Length", compressed.Length);
+                                        dict.Elements.SetName("/Filter", "/DCTDecode");
+                                        dict.Elements.Remove("/DecodeParms");
+                                        try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate compressed and converted to JPEG from {rawBytes.Length} to {compressed.Length}\n"); } catch {}
+                                    }
+                                    else
+                                    {
+                                        try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate kept original (compressed size {compressed.Length} >= raw size {rawBytes.Length})\n"); } catch {}
                                     }
                                 }
                             }
-                            catch
+                            catch (Exception ex)
                             {
-                                // Fail silently, restore the rawBytes if we modified the stream value or filters
+                                try { File.AppendAllText(logPath, $"Image {imgIdx}: Flate processing failed: {ex.Message}\nStacktrace: {ex.StackTrace}\n"); } catch {}
                                 try
                                 {
                                     dict.Stream.Value = rawBytes;
@@ -355,9 +617,9 @@ internal static class PdfEngine
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Fail silently
+            try { File.AppendAllText(logPath, $"General failure: {ex.Message}\n"); } catch {}
         }
     }
 

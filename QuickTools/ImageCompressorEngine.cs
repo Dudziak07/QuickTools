@@ -12,10 +12,10 @@ namespace ImageConverter;
 internal static class ImageCompressorEngine
 {
     /// <summary>
-    /// Compresses a single image file losslessly and saves it to the destination.
+    /// Compresses a single image file and saves it to the destination.
     /// If the compressed size is larger, it falls back to copying the original file.
     /// </summary>
-    public static async Task CompressImageAsync(string sourcePath, string destinationPath, bool stripMetadata, CancellationToken ct = default)
+    public static async Task CompressImageAsync(string sourcePath, string destinationPath, bool stripMetadata, int compressionRatio, CancellationToken ct = default)
     {
         if (!File.Exists(sourcePath))
         {
@@ -40,7 +40,7 @@ internal static class ImageCompressorEngine
             {
                 await image.ReadAsync(sourcePath, ct);
 
-                // Strip EXIF, IPTC profiles, comments, etc. (100% lossless pixel-wise)
+                // Strip EXIF, IPTC profiles, comments, etc.
                 if (stripMetadata)
                 {
                     image.Strip();
@@ -61,22 +61,23 @@ internal static class ImageCompressorEngine
                     // Optimize Huffman coding tables
                     image.Settings.SetDefine(MagickFormat.Jpeg, "optimize-coding", "true");
                     
-                    // Preserve original quality if detected, otherwise default to high quality (92)
-                    uint q = image.Quality;
-                    if (q > 0)
-                    {
-                        image.Quality = q;
-                    }
-                    else
-                    {
-                        image.Quality = 92;
-                    }
+                    // Map compression ratio to quality (101 - ratio)
+                    image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
                 }
                 else if (format == MagickFormat.WebP)
                 {
-                    // Enable native lossless WebP compression
-                    image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
-                    image.Settings.SetDefine(MagickFormat.WebP, "method", "6"); // highest effort (0-6)
+                    if (compressionRatio == 1)
+                    {
+                        // Enable native lossless WebP compression
+                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
+                        image.Settings.SetDefine(MagickFormat.WebP, "method", "6"); // highest effort (0-6)
+                    }
+                    else
+                    {
+                        // Lossy WebP with quality
+                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "false");
+                        image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
+                    }
                 }
 
                 // Write to temp file
@@ -97,7 +98,7 @@ internal static class ImageCompressorEngine
             }
             else
             {
-                // Compressed is larger or equal, copy original file instead (guarantees we never bloat it)
+                // Compressed is larger or equal, copy original file instead
                 if (File.Exists(destinationPath))
                 {
                     File.Delete(destinationPath);

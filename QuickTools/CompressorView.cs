@@ -40,12 +40,19 @@ public class CompressorView : UserControl
         ".svg"
     };
 
+    private static readonly HashSet<string> SupportedVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4"
+    };
+
     private ListBox _fileListBox = null!;
     private readonly List<string> _files = new();
     private readonly Dictionary<string, CompressionRowState> _states = new();
     
     private TextBox _destDirTxt = null!;
     private CheckBox _stripMetadataCheck = null!;
+    private Slider _compRatioSlider = null!;
+    private TextBlock _compRatioLabel = null!;
     private TextBlock _dragDropWatermark = null!;
     private ProgressBar _overallBar = null!;
     private TextBlock _overallText = null!;
@@ -199,6 +206,23 @@ public class CompressorView : UserControl
         _stripMetadataCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
         optionsPanel.Children.Add(_stripMetadataCheck);
 
+        // Compression Ratio Slider
+        _compRatioLabel = new TextBlock { FontSize = 11, Margin = new Thickness(0, 10, 0, 2) };
+        _compRatioLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
+        optionsPanel.Children.Add(_compRatioLabel);
+
+        _compRatioSlider = new Slider
+        {
+            Minimum = 1,
+            Maximum = 100,
+            Value = 50,
+            IsSnapToTickEnabled = true,
+            TickFrequency = 1,
+            Margin = new Thickness(0, 2, 0, 8)
+        };
+        _compRatioSlider.ValueChanged += (s, e) => UpdateRatioLabelText();
+        optionsPanel.Children.Add(_compRatioSlider);
+
         var optionsCard = CreateControlContainer(optionsPanel);
         optionsCard.Margin = new Thickness(0, 0, 0, 10);
         rightPanel.Children.Add(optionsCard);
@@ -288,6 +312,7 @@ public class CompressorView : UserControl
             if (_destDirTxt != null) _destDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
         }
 
+        UpdateRatioLabelText();
         UpdateFileList();
     }
 
@@ -313,7 +338,7 @@ public class CompressorView : UserControl
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic;*.docx;*.xlsx;*.pptx;*.svg;*.html;*.css;*.js;*.json;*.xml"
+            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic;*.docx;*.xlsx;*.pptx;*.svg;*.html;*.css;*.js;*.json;*.xml;*.mp4"
         };
         if (dlg.ShowDialog() == true)
         {
@@ -334,7 +359,8 @@ public class CompressorView : UserControl
                                 SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
                                 SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
                                 SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
-                                SupportedSvgExtensions.Contains(Path.GetExtension(f)));
+                                SupportedSvgExtensions.Contains(Path.GetExtension(f)) ||
+                                SupportedVideoExtensions.Contains(Path.GetExtension(f)));
                 foreach (var file in files) AddFile(file);
                 UpdateFileList();
             }
@@ -491,7 +517,7 @@ public class CompressorView : UserControl
     {
         if (_files.Count == 0)
         {
-            MessageBox.Show(TryFindResource("CompMsgAddFiles") as string ?? "Please add files (PDF or images) to compress.",
+            MessageBox.Show(TryFindResource("CompMsgAddFiles") as string ?? "Please add files (PDF, images, or videos) to compress.",
                 TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -514,6 +540,40 @@ public class CompressorView : UserControl
         _overallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", 0, 0, total);
 
         bool stripMetadata = _stripMetadataCheck.IsChecked == true;
+        int compressionRatio = (int)_compRatioSlider.Value;
+
+        // If there are MP4 files, check and set up FFmpeg
+        bool hasVideos = _files.Any(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
+        if (hasVideos && !VideoCompressorEngine.IsFFmpegAvailable())
+        {
+            Dispatcher.Invoke(() =>
+            {
+                _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Downloading FFmpeg engine... {0}%", 0);
+                _overallBar.Value = 0;
+            });
+
+            try
+            {
+                await Task.Run(async () =>
+                {
+                    await VideoCompressorEngine.DownloadFFmpegAsync(progress =>
+                    {
+                        Dispatcher.Invoke(() =>
+                        {
+                            _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Downloading FFmpeg engine... {0}%", (int)progress);
+                            _overallBar.Value = progress;
+                        });
+                    });
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to download FFmpeg: {ex.Message}\n\nPlease install FFmpeg manually or try again.",
+                    TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+                LockUi(false);
+                return;
+            }
+        }
 
         foreach (var file in _files)
         {
@@ -565,9 +625,21 @@ public class CompressorView : UserControl
                         {
                             await Task.Run(() => CodeCompressorEngine.MinifyFile(file, tempPath, ext, stripMetadata), ct);
                         }
+                        else if (SupportedVideoExtensions.Contains(ext))
+                        {
+                            await VideoCompressorEngine.CompressVideoAsync(file, tempPath, compressionRatio, stripMetadata, progress =>
+                            {
+                                Dispatcher.Invoke(() =>
+                                {
+                                    state.StatusText.Visibility = Visibility.Collapsed;
+                                    state.ProgressBar.Visibility = Visibility.Visible;
+                                    state.ProgressBar.Value = progress;
+                                });
+                            }, ct);
+                        }
                         else
                         {
-                            await ImageCompressorEngine.CompressImageAsync(file, tempPath, stripMetadata, ct);
+                            await ImageCompressorEngine.CompressImageAsync(file, tempPath, stripMetadata, compressionRatio, ct);
                         }
 
                         long tempSize = 0;
@@ -599,6 +671,8 @@ public class CompressorView : UserControl
 
                     Dispatcher.Invoke(() =>
                     {
+                        state.ProgressBar.Visibility = Visibility.Collapsed;
+                        state.StatusText.Visibility = Visibility.Visible;
                         state.ResultSizeText.Text = FormatSize(finalCompSize);
                         if (finalCompSize < origSize)
                         {
@@ -620,6 +694,8 @@ public class CompressorView : UserControl
                     errors.Add((file, ex.Message));
                     Dispatcher.Invoke(() =>
                     {
+                        state.ProgressBar.Visibility = Visibility.Collapsed;
+                        state.StatusText.Visibility = Visibility.Visible;
                         state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressFailed");
                         state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
                     });
@@ -681,7 +757,8 @@ public class CompressorView : UserControl
                                         SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
                                         SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
                                         SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
-                                        SupportedSvgExtensions.Contains(Path.GetExtension(f)));
+                                        SupportedSvgExtensions.Contains(Path.GetExtension(f)) ||
+                                        SupportedVideoExtensions.Contains(Path.GetExtension(f)));
                         foreach (var f in dirFiles) AddFile(f);
                     }
                     catch { }
@@ -690,7 +767,8 @@ public class CompressorView : UserControl
                                               SupportedImageExtensions.Contains(Path.GetExtension(path)) ||
                                               SupportedOfficeExtensions.Contains(Path.GetExtension(path)) ||
                                               SupportedCodeExtensions.Contains(Path.GetExtension(path)) ||
-                                              SupportedSvgExtensions.Contains(Path.GetExtension(path))))
+                                              SupportedSvgExtensions.Contains(Path.GetExtension(path)) ||
+                                              SupportedVideoExtensions.Contains(Path.GetExtension(path))))
                 {
                     AddFile(path);
                 }
@@ -709,6 +787,7 @@ public class CompressorView : UserControl
         _clearBtn.IsEnabled = !locked;
         _destDirTxt.IsEnabled = !locked;
         _stripMetadataCheck.IsEnabled = !locked;
+        _compRatioSlider.IsEnabled = !locked;
     }
 
     private static Border CreateControlContainer(UIElement content)
@@ -782,5 +861,14 @@ public class CompressorView : UserControl
         template.Triggers.Add(hoverTrigger);
 
         btn.Template = template;
+    }
+
+    private void UpdateRatioLabelText()
+    {
+        if (_compRatioLabel != null && _compRatioSlider != null)
+        {
+            string template = TryFindResource("CompRatioLabel") as string ?? "Compression Ratio: {0}%";
+            _compRatioLabel.Text = string.Format(template, (int)_compRatioSlider.Value);
+        }
     }
 }
