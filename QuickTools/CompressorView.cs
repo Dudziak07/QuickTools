@@ -611,11 +611,11 @@ public class CompressorView : UserControl
                     {
                         if (isPdf)
                         {
-                            await Task.Run(() => PdfEngine.CompressPdf(file, tempPath, stripMetadata), ct);
+                            await Task.Run(() => PdfEngine.CompressPdf(file, tempPath, stripMetadata, compressionRatio), ct);
                         }
                         else if (SupportedOfficeExtensions.Contains(ext))
                         {
-                            await Task.Run(() => OfficeCompressorEngine.CompressOfficeDocument(file, tempPath, stripMetadata), ct);
+                            await Task.Run(() => OfficeCompressorEngine.CompressOfficeDocument(file, tempPath, stripMetadata, compressionRatio), ct);
                         }
                         else if (SupportedSvgExtensions.Contains(ext))
                         {

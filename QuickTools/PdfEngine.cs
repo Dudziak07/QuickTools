@@ -195,7 +195,7 @@ internal static class PdfEngine
     /// <summary>
     /// Compresses content streams and structures in a PDF document to reduce file size, optionally stripping metadata.
     /// </summary>
-    public static void CompressPdf(string sourceFile, string destinationPath, bool stripMetadata)
+    public static void CompressPdf(string sourceFile, string destinationPath, bool stripMetadata, int compressionRatio)
     {
         using (var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import))
         using (var outputDocument = new PdfDocument())
@@ -221,7 +221,7 @@ internal static class PdfEngine
                 try { outputDocument.Info.Elements.Remove("/ModDate"); } catch { }
             }
 
-            CompressPdfImages(outputDocument);
+            CompressPdfImages(outputDocument, compressionRatio);
 
             outputDocument.Save(destinationPath);
         }
@@ -391,12 +391,20 @@ internal static class PdfEngine
         return output;
     }
 
-    private static void CompressPdfImages(PdfDocument document)
+    private static void CompressPdfImages(PdfDocument document, int compressionRatio)
     {
         string appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuickTools");
         try { Directory.CreateDirectory(appDataDir); } catch {}
         string logPath = Path.Combine(appDataDir, "pdf_compress_debug.log");
         try { File.WriteAllText(logPath, $"PDF Image Compression Debug Log - {DateTime.Now}\n"); } catch {}
+
+        int quality = Math.Clamp(101 - compressionRatio, 30, 95);
+        int maxDim = 1500;
+        if (compressionRatio <= 10) maxDim = 3000;
+        else if (compressionRatio <= 30) maxDim = 2000;
+        else if (compressionRatio <= 60) maxDim = 1500;
+        else if (compressionRatio <= 85) maxDim = 1000;
+        else maxDim = 800;
 
         try
         {
@@ -433,7 +441,7 @@ internal static class PdfEngine
                             foreach (var f in fields)
                             {
                                 var val = f.GetValue(dict.Stream);
-                                string valStr = val == null ? "null" : (val is byte[] b ? $"byte[{b.Length}]" : val.ToString());
+                                string valStr = val == null ? "null" : (val is byte[] b ? $"byte[{b.Length}]" : (val.ToString() ?? "null"));
                                 File.AppendAllText(logPath, $"  Field: {f.Name} = {valStr}\n");
                             }
                         }
@@ -451,13 +459,13 @@ internal static class PdfEngine
                                 {
                                     bool modified = false;
 
-                                    if (image.Width > 1500 || image.Height > 1500)
+                                    if (image.Width > maxDim || image.Height > maxDim)
                                     {
-                                        image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
+                                        image.Resize(new MagickGeometry((uint)maxDim, (uint)maxDim) { Greater = true });
                                         modified = true;
                                     }
 
-                                    image.Quality = 75;
+                                    image.Quality = (uint)quality;
 
                                     byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
                                     if (compressed.Length < rawBytes.Length || modified)
@@ -486,7 +494,23 @@ internal static class PdfEngine
                                 int bpcParam = 8;
                                 int colorsParam = 1;
 
-                                var decodeParms = dict.Elements.GetDictionary("/DecodeParms");
+                                PdfDictionary? decodeParms = null;
+                                var decodeParmsItem = dict.Elements["/DecodeParms"];
+                                if (decodeParmsItem is PdfReference reference)
+                                {
+                                    decodeParmsItem = reference.Value;
+                                }
+                                if (decodeParmsItem is PdfDictionary d)
+                                {
+                                    decodeParms = d;
+                                }
+                                else if (decodeParmsItem is PdfArray arr && arr.Elements.Count > 0)
+                                {
+                                    var first = arr.Elements[0];
+                                    if (first is PdfReference r) first = r.Value;
+                                    decodeParms = first as PdfDictionary;
+                                }
+
                                 if (decodeParms != null)
                                 {
                                     if (decodeParms.Elements.ContainsKey("/Predictor"))
@@ -578,13 +602,13 @@ internal static class PdfEngine
                                     }
 
                                     bool modified = false;
-                                    if (image.Width > 1500 || image.Height > 1500)
+                                    if (image.Width > maxDim || image.Height > maxDim)
                                     {
-                                        image.Resize(new MagickGeometry(1500, 1500) { Greater = true });
+                                        image.Resize(new MagickGeometry((uint)maxDim, (uint)maxDim) { Greater = true });
                                         modified = true;
                                     }
 
-                                    image.Quality = 75;
+                                    image.Quality = (uint)quality;
                                     byte[] compressed = image.ToByteArray(MagickFormat.Jpeg);
 
                                     if (compressed.Length < rawBytes.Length || modified)

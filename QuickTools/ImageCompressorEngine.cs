@@ -36,52 +36,96 @@ internal static class ImageCompressorEngine
 
         try
         {
-            using (var image = new MagickImage())
+            string ext = Path.GetExtension(sourcePath).ToLowerInvariant();
+            bool isMultiFrame = ext == ".gif" || ext == ".tiff" || ext == ".tif" || ext == ".ico";
+
+            if (isMultiFrame)
             {
-                await image.ReadAsync(sourcePath, ct);
+                using (var collection = new MagickImageCollection())
+                {
+                    await collection.ReadAsync(sourcePath, ct);
 
-                // Strip EXIF, IPTC profiles, comments, etc.
-                if (stripMetadata)
-                {
-                    image.Strip();
-                }
-
-                // Format-specific optimizations
-                var format = image.Format;
-                if (format == MagickFormat.Png)
-                {
-                    image.Settings.SetDefine(MagickFormat.Png, "compression-level", "9");
-                    image.Settings.SetDefine(MagickFormat.Png, "compression-filter", "5");
-                    image.Settings.SetDefine(MagickFormat.Png, "compression-strategy", "1");
-                }
-                else if (format == MagickFormat.Jpeg || format == MagickFormat.Jpg)
-                {
-                    // Enable progressive JPEG (often smaller, loads progressively)
-                    image.Settings.Interlace = Interlace.Plane;
-                    // Optimize Huffman coding tables
-                    image.Settings.SetDefine(MagickFormat.Jpeg, "optimize-coding", "true");
-                    
-                    // Map compression ratio to quality (101 - ratio)
-                    image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
-                }
-                else if (format == MagickFormat.WebP)
-                {
-                    if (compressionRatio == 1)
+                    foreach (var image in collection)
                     {
-                        // Enable native lossless WebP compression
-                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
-                        image.Settings.SetDefine(MagickFormat.WebP, "method", "6"); // highest effort (0-6)
+                        if (stripMetadata)
+                        {
+                            image.Strip();
+                        }
+
+                        if (image.Format == MagickFormat.Tiff || image.Format == MagickFormat.Tif)
+                        {
+                            image.Settings.Compression = CompressionMethod.Zip;
+                        }
                     }
-                    else
+
+                    if (ext == ".gif")
                     {
-                        // Lossy WebP with quality
-                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "false");
+                        collection.Optimize(); // Lossless frame optimization
+                    }
+
+                    await collection.WriteAsync(tempFile, ct);
+                }
+            }
+            else
+            {
+                using (var image = new MagickImage())
+                {
+                    await image.ReadAsync(sourcePath, ct);
+
+                    // Strip EXIF, IPTC profiles, comments, etc.
+                    if (stripMetadata)
+                    {
+                        image.Strip();
+                    }
+
+                    // Format-specific optimizations
+                    var format = image.Format;
+                    if (format == MagickFormat.Png)
+                    {
+                        image.Settings.SetDefine(MagickFormat.Png, "compression-level", "9");
+                        image.Settings.SetDefine(MagickFormat.Png, "compression-filter", "5");
+                        image.Settings.SetDefine(MagickFormat.Png, "compression-strategy", "1");
+
+                        if (compressionRatio > 1)
+                        {
+                            // Lossy PNG compression (quantization)
+                            int colors = (int)Math.Clamp(256 - (compressionRatio - 1) * 2.4, 16, 256);
+                            image.Quantize(new QuantizeSettings
+                            {
+                                Colors = (uint)colors,
+                                DitherMethod = DitherMethod.FloydSteinberg
+                            });
+                        }
+                    }
+                    else if (format == MagickFormat.Jpeg || format == MagickFormat.Jpg)
+                    {
+                        // Enable progressive JPEG (often smaller, loads progressively)
+                        image.Settings.Interlace = Interlace.Plane;
+                        // Optimize Huffman coding tables
+                        image.Settings.SetDefine(MagickFormat.Jpeg, "optimize-coding", "true");
+                        
+                        // Map compression ratio to quality (101 - ratio)
                         image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
                     }
-                }
+                    else if (format == MagickFormat.WebP)
+                    {
+                        image.Settings.SetDefine(MagickFormat.WebP, "method", "6"); // highest effort (0-6)
+                        if (compressionRatio == 1)
+                        {
+                            // Enable native lossless WebP compression
+                            image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
+                        }
+                        else
+                        {
+                            // Lossy WebP with quality
+                            image.Settings.SetDefine(MagickFormat.WebP, "lossless", "false");
+                            image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
+                        }
+                    }
 
-                // Write to temp file
-                await image.WriteAsync(tempFile, ct);
+                    // Write to temp file
+                    await image.WriteAsync(tempFile, ct);
+                }
             }
 
             // 3. Compare sizes

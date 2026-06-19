@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml;
+using ImageMagick;
 
 namespace ImageConverter;
 
@@ -44,7 +45,9 @@ public static class SvgCompressorEngine
         {
             Indent = false,
             NewLineOnAttributes = false,
-            OmitXmlDeclaration = false
+            OmitXmlDeclaration = false,
+            NewLineChars = "",
+            NewLineHandling = NewLineHandling.None
         };
 
         using (var writer = XmlWriter.Create(destPath, settings))
@@ -105,7 +108,7 @@ public static class SvgCompressorEngine
 /// </summary>
 public static class OfficeCompressorEngine
 {
-    public static void CompressOfficeDocument(string sourcePath, string destPath, bool stripMetadata)
+    public static void CompressOfficeDocument(string sourcePath, string destPath, bool stripMetadata, int compressionRatio)
     {
         using (var sourceStream = File.OpenRead(sourcePath))
         using (var destStream = File.Create(destPath))
@@ -121,6 +124,16 @@ public static class OfficeCompressorEngine
                 using (var sourceEntryStream = entry.Open())
                 using (var destEntryStream = newEntry.Open())
                 {
+                    bool isEmbeddedImage = false;
+                    string nameLower = entry.FullName.ToLowerInvariant();
+                    if (nameLower.StartsWith("word/media/") || nameLower.StartsWith("ppt/media/") || nameLower.StartsWith("xl/media/"))
+                    {
+                        if (nameLower.EndsWith(".png") || nameLower.EndsWith(".jpg") || nameLower.EndsWith(".jpeg") || nameLower.EndsWith(".webp"))
+                        {
+                            isEmbeddedImage = true;
+                        }
+                    }
+
                     if (stripMetadata && entry.FullName == "docProps/core.xml")
                     {
                         var xmlDoc = new XmlDocument();
@@ -138,6 +151,30 @@ public static class OfficeCompressorEngine
                         ClearXmlText(xmlDoc.SelectSingleNode("//dcterms:modified", nsmgr));
 
                         xmlDoc.Save(destEntryStream);
+                    }
+                    else if (isEmbeddedImage)
+                    {
+                        try
+                        {
+                            using (var ms = new MemoryStream())
+                            {
+                                sourceEntryStream.CopyTo(ms);
+                                byte[] originalBytes = ms.ToArray();
+                                byte[] compressedBytes = CompressEmbeddedImage(originalBytes, nameLower, stripMetadata, compressionRatio);
+                                if (compressedBytes.Length < originalBytes.Length)
+                                {
+                                    destEntryStream.Write(compressedBytes, 0, compressedBytes.Length);
+                                }
+                                else
+                                {
+                                    destEntryStream.Write(originalBytes, 0, originalBytes.Length);
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            sourceEntryStream.CopyTo(destEntryStream);
+                        }
                     }
                     else if (entry.FullName.EndsWith(".xml") || entry.FullName.EndsWith(".rels"))
                     {
@@ -162,6 +199,63 @@ public static class OfficeCompressorEngine
                     }
                 }
             }
+        }
+    }
+
+    private static byte[] CompressEmbeddedImage(byte[] imageBytes, string path, bool stripMetadata, int compressionRatio)
+    {
+        try
+        {
+            using (var image = new MagickImage(imageBytes))
+            {
+                if (stripMetadata)
+                {
+                    image.Strip();
+                }
+
+                var format = image.Format;
+                if (format == MagickFormat.Png)
+                {
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-level", "9");
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-filter", "5");
+                    image.Settings.SetDefine(MagickFormat.Png, "compression-strategy", "1");
+
+                    if (compressionRatio > 1)
+                    {
+                        int colors = (int)Math.Clamp(256 - (compressionRatio - 1) * 2.4, 16, 256);
+                        image.Quantize(new QuantizeSettings
+                        {
+                            Colors = (uint)colors,
+                            DitherMethod = DitherMethod.FloydSteinberg
+                        });
+                    }
+                }
+                else if (format == MagickFormat.Jpeg || format == MagickFormat.Jpg)
+                {
+                    image.Settings.Interlace = Interlace.Plane;
+                    image.Settings.SetDefine(MagickFormat.Jpeg, "optimize-coding", "true");
+                    image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
+                }
+                else if (format == MagickFormat.WebP)
+                {
+                    image.Settings.SetDefine(MagickFormat.WebP, "method", "6");
+                    if (compressionRatio == 1)
+                    {
+                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "true");
+                    }
+                    else
+                    {
+                        image.Settings.SetDefine(MagickFormat.WebP, "lossless", "false");
+                        image.Quality = (uint)Math.Clamp(101 - compressionRatio, 1, 100);
+                    }
+                }
+
+                return image.ToByteArray();
+            }
+        }
+        catch
+        {
+            return imageBytes;
         }
     }
 
@@ -202,7 +296,12 @@ public static class CodeCompressorEngine
                 RemoveComments(xmlDoc);
             }
 
-            var settings = new XmlWriterSettings { Indent = false };
+            var settings = new XmlWriterSettings
+            {
+                Indent = false,
+                NewLineChars = "",
+                NewLineHandling = NewLineHandling.None
+            };
             using (var writer = XmlWriter.Create(destPath, settings))
             {
                 xmlDoc.Save(writer);
@@ -210,12 +309,27 @@ public static class CodeCompressorEngine
         }
         else if (extension == ".html")
         {
+            var placeholders = new List<string>();
+            var blockRegex = new Regex(@"<(pre|code|textarea|script|style)\b[^>]*>[\s\S]*?</\1>", RegexOptions.IgnoreCase);
+
+            string minified = blockRegex.Replace(content, m =>
+            {
+                placeholders.Add(m.Value);
+                return $"<!--_HTML_MIN_PLACEHOLDER_{placeholders.Count - 1}_-->";
+            });
+
             if (stripMetadata)
             {
-                content = Regex.Replace(content, @"<!--[\s\S]*?-->", "");
+                minified = Regex.Replace(minified, @"<!--(?!_HTML_MIN_PLACEHOLDER_)[\s\S]*?-->", "");
             }
-            content = Regex.Replace(content, @"\s+", " ");
-            File.WriteAllText(destPath, content.Trim(), Encoding.UTF8);
+            minified = Regex.Replace(minified, @"\s+", " ");
+
+            for (int i = 0; i < placeholders.Count; i++)
+            {
+                minified = minified.Replace($"<!--_HTML_MIN_PLACEHOLDER_{i}_-->", placeholders[i]);
+            }
+
+            File.WriteAllText(destPath, minified.Trim(), Encoding.UTF8);
         }
         else if (extension == ".css")
         {
@@ -224,7 +338,8 @@ public static class CodeCompressorEngine
                 content = Regex.Replace(content, @"/\*[\s\S]*?\*/", "");
             }
             content = Regex.Replace(content, @"\s+", " ");
-            content = Regex.Replace(content, @"\s*([\{\}:;])\s*", "$1");
+            content = Regex.Replace(content, @"\s*([\{\}:;,])\s*", "$1");
+            content = Regex.Replace(content, @";\}", "}");
             File.WriteAllText(destPath, content.Trim(), Encoding.UTF8);
         }
         else if (extension == ".js")
@@ -233,7 +348,17 @@ public static class CodeCompressorEngine
             {
                 content = StripJavaScriptComments(content);
             }
-            content = Regex.Replace(content, @"\r?\n\s*\r?\n", "\n");
+            var lines = content.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries);
+            var trimmedLines = new List<string>();
+            foreach (var line in lines)
+            {
+                string trimmed = line.Trim();
+                if (!string.IsNullOrEmpty(trimmed))
+                {
+                    trimmedLines.Add(trimmed);
+                }
+            }
+            content = string.Join("\n", trimmedLines);
             File.WriteAllText(destPath, content.Trim(), Encoding.UTF8);
         }
     }
