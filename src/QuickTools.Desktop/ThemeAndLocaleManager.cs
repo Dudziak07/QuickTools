@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace ImageConverter;
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// Manages application-wide theme (Dark/Light) and language localization (English/Polish) dynamically using WPF DynamicResources.

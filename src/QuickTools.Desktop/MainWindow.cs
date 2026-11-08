@@ -4,7 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace ImageConverter;
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// The main window hosting the application sidebar and navigation container.

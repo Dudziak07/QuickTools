@@ -6,7 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace ImageConverter;
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// A graphical WPF user control providing the settings interface to change theme, language, and default output directory.

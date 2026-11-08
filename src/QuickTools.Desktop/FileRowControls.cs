@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace ImageConverter;
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// Holds references to the visual controls within a single file row in the GUI scrollable list.

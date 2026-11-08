@@ -13,13 +13,19 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace ImageConverter;
+using Microsoft.Extensions.DependencyInjection;
+using QuickTools.Core.Abstractions;
+using QuickTools.Core.Models;
+
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// A graphical WPF UserControl providing a unified, single-screen interface for mixed lossless compression of images and PDFs.
 /// </summary>
 public class CompressorView : UserControl
 {
+    private readonly IFileCompressionService _compressionService;
+    private readonly IVideoService _videoService;
     private static readonly HashSet<string> SupportedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga", ".heic"
@@ -77,6 +83,9 @@ public class CompressorView : UserControl
 
     public CompressorView()
     {
+        _compressionService = App.Services.GetRequiredService<IFileCompressionService>();
+        _videoService = App.Services.GetRequiredService<IVideoService>();
+
         SetResourceReference(BackgroundProperty, "WindowBgBrush");
         SetResourceReference(ForegroundProperty, "TextWhiteBrush");
 
@@ -542,37 +551,17 @@ public class CompressorView : UserControl
         bool stripMetadata = _stripMetadataCheck.IsChecked == true;
         int compressionRatio = (int)_compRatioSlider.Value;
 
-        // If there are MP4 files, check and set up FFmpeg
+        // If there are MP4 files, check if FFmpeg is available
         bool hasVideos = _files.Any(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
-        if (hasVideos && !VideoCompressorEngine.IsFFmpegAvailable())
+        if (hasVideos && !_videoService.IsAvailable())
         {
-            Dispatcher.Invoke(() =>
-            {
-                _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Preparing video engine... {0}%", 0);
-                _overallBar.Value = 0;
-            });
-
-            try
-            {
-                await Task.Run(async () =>
-                {
-                    await VideoCompressorEngine.ExtractFFmpegAsync(progress =>
-                    {
-                        Dispatcher.Invoke(() =>
-                        {
-                            _overallText.Text = string.Format(TryFindResource("StatusDownloadingFFmpeg") as string ?? "Preparing video engine... {0}%", (int)progress);
-                            _overallBar.Value = progress;
-                        });
-                    });
-                });
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Failed to prepare video compression engine: {ex.Message}",
-                    TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-                LockUi(false);
-                return;
-            }
+            MessageBox.Show(
+                "FFmpeg is required for video compression. Please ensure ffmpeg is installed in PATH or placed in '%LOCALAPPDATA%\\QuickTools\\bin\\ffmpeg.exe'.",
+                TryFindResource("MsgWarning") as string ?? "Warning",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            LockUi(false);
+            return;
         }
 
         foreach (var file in _files)
@@ -586,6 +575,12 @@ public class CompressorView : UserControl
 
         await Task.Run(async () =>
         {
+            var options = new CompressionOptions
+            {
+                CompressionRatio = compressionRatio,
+                StripMetadata = stripMetadata
+            };
+
             var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
             await Parallel.ForEachAsync(_files, parallelOptions, async (file, ct) =>
             {
@@ -599,75 +594,25 @@ public class CompressorView : UserControl
                     string destPath = Path.Combine(destDir, fileName);
                     string ext = Path.GetExtension(file);
 
-                    bool isPdf = ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
-                    if (isPdf)
+                    if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
                     {
                         destPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
                     }
 
-                    string tempPath = Path.Combine(Path.GetTempPath(), $"quicktools_comp_{Guid.NewGuid()}{ext}");
-
-                    try
-                    {
-                        if (isPdf)
+                    IProgress<double>? progressReporter = ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+                        ? new Progress<double>(p =>
                         {
-                            await Task.Run(() => PdfEngine.CompressPdf(file, tempPath, stripMetadata, compressionRatio), ct);
-                        }
-                        else if (SupportedOfficeExtensions.Contains(ext))
-                        {
-                            await Task.Run(() => OfficeCompressorEngine.CompressOfficeDocument(file, tempPath, stripMetadata, compressionRatio), ct);
-                        }
-                        else if (SupportedSvgExtensions.Contains(ext))
-                        {
-                            await Task.Run(() => SvgCompressorEngine.CompressSvg(file, tempPath, stripMetadata), ct);
-                        }
-                        else if (SupportedCodeExtensions.Contains(ext))
-                        {
-                            await Task.Run(() => CodeCompressorEngine.MinifyFile(file, tempPath, ext, stripMetadata), ct);
-                        }
-                        else if (SupportedVideoExtensions.Contains(ext))
-                        {
-                            await VideoCompressorEngine.CompressVideoAsync(file, tempPath, compressionRatio, stripMetadata, progress =>
+                            Dispatcher.Invoke(() =>
                             {
-                                Dispatcher.Invoke(() =>
-                                {
-                                    state.StatusText.Visibility = Visibility.Collapsed;
-                                    state.ProgressBar.Visibility = Visibility.Visible;
-                                    state.ProgressBar.Value = progress;
-                                });
-                            }, ct);
-                        }
-                        else
-                        {
-                            await ImageCompressorEngine.CompressImageAsync(file, tempPath, stripMetadata, compressionRatio, ct);
-                        }
+                                state.StatusText.Visibility = Visibility.Collapsed;
+                                state.ProgressBar.Visibility = Visibility.Visible;
+                                state.ProgressBar.Value = p;
+                            });
+                        })
+                        : null;
 
-                        long tempSize = 0;
-                        if (File.Exists(tempPath))
-                        {
-                            tempSize = new FileInfo(tempPath).Length;
-                        }
-
-                        if (tempSize > 0 && tempSize < origSize)
-                        {
-                            if (File.Exists(destPath)) File.Delete(destPath);
-                            File.Move(tempPath, destPath);
-                        }
-                        else
-                        {
-                            if (File.Exists(destPath)) File.Delete(destPath);
-                            File.Copy(file, destPath);
-                        }
-                    }
-                    finally
-                    {
-                        if (File.Exists(tempPath))
-                        {
-                            try { File.Delete(tempPath); } catch { }
-                        }
-                    }
-
-                    long finalCompSize = new FileInfo(destPath).Length;
+                    var compResult = await _compressionService.CompressAsync(file, destPath, options, progressReporter, ct);
+                    long finalCompSize = compResult.CompressedSizeBytes;
 
                     Dispatcher.Invoke(() =>
                     {

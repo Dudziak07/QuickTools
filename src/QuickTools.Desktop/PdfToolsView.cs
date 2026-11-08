@@ -9,15 +9,22 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
 
-namespace ImageConverter;
+using Microsoft.Extensions.DependencyInjection;
+using QuickTools.Core.Abstractions;
+using QuickTools.Core.Models;
+
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// A graphical WPF user control providing an interface for all PDF-related operations.
 /// </summary>
 public class PdfToolsView : UserControl
 {
+    private readonly IPdfService _pdfService;
+
     public PdfToolsView()
     {
+        _pdfService = App.Services.GetRequiredService<IPdfService>();
         InitializeView();
     }
 
@@ -519,7 +526,7 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.MergeFiles(_mergeFiles, dest);
+            _pdfService.MergeAsync(_mergeFiles, dest).GetAwaiter().GetResult();
             string successMsg = TryFindResource("PdfMsgMergeSuccess") as string ?? "PDF files merged successfully!";
             MessageBox.Show(successMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -619,7 +626,7 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.ExtractPages(src, dest, range);
+            _pdfService.ExtractPagesAsync(src, dest, range).GetAwaiter().GetResult();
             string okMsg = TryFindResource("PdfMsgExtractSuccess") as string ?? "Pages extracted successfully!";
             MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -719,7 +726,7 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.InsertBlankPage(src, dest, afterPage);
+            _pdfService.InsertBlankPageAsync(src, dest, afterPage).GetAwaiter().GetResult();
             string okMsg = TryFindResource("PdfMsgInsertSuccess") as string ?? "Blank page inserted successfully!";
             MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -1207,7 +1214,7 @@ public class PdfToolsView : UserControl
             {
                 string filename = Path.GetFileNameWithoutExtension(file);
                 string destFile = Path.Combine(destDir, $"{filename}_encrypted.pdf");
-                PdfEngine.EncryptFile(file, destFile, userPw);
+                _pdfService.EncryptAsync(file, destFile, userPw).GetAwaiter().GetResult();
             }
 
             string successMsg = string.Format(
@@ -1518,7 +1525,7 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.ConvertImagesToPdf(_imagesToPdfFiles, dest);
+            _pdfService.ConvertImagesToPdfAsync(_imagesToPdfFiles, dest).GetAwaiter().GetResult();
             string successMsg = TryFindResource("PdfMsgImagesSuccess") as string ?? "Converted to PDF successfully!";
             MessageBox.Show(successMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }
@@ -1653,7 +1660,7 @@ public class PdfToolsView : UserControl
 
         try
         {
-            PdfEngine.RotatePages(src, dest, angle, range);
+            _pdfService.RotatePagesAsync(src, dest, (PdfRotationAngle)angle, range).GetAwaiter().GetResult();
             string okMsg = TryFindResource("PdfMsgRotateSuccess") as string ?? "PDF pages rotated successfully!";
             MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
         }

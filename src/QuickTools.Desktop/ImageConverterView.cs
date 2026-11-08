@@ -14,7 +14,10 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using ImageMagick;
 
-namespace ImageConverter;
+using Microsoft.Extensions.DependencyInjection;
+using QuickTools.Core.Abstractions;
+
+namespace QuickTools.Desktop;
 
 /// <summary>
 /// A graphical WPF user control providing the interface for bulk image format conversions.
@@ -741,8 +744,7 @@ public class ImageConverterView : UserControl
             _ => MagickFormat.Jpg
         };
 
-        int maxThreads = Environment.ProcessorCount;
-        var engine = new ConversionEngine(maxThreads);
+        var engine = App.Services.GetRequiredService<IImageService>();
 
         // 4. Run conversion in background task to keep UI responsive
         await Task.Run(async () =>
