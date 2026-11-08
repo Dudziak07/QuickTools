@@ -662,15 +662,17 @@ public class CompressorView : UserControl
 
         if (errors.Count > 0)
         {
-            string logFile = Path.Combine(destDir, "compressor_errors.log");
+            string logDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuickTools", "logs");
+            string logFile = Path.Combine(logDir, "compressor_errors.log");
             try
             {
-                File.WriteAllLines(logFile, errors.Select(err => $"[{DateTime.Now}] {err.File}: {err.Error}"));
-                MessageBox.Show(string.Format(TryFindResource("MsgBatchComplete") as string ?? "Batch Complete!\n\nSuccess: {0}\nFailed: {1}\nTotal: {2}", total - errors.Count, errors.Count, total) + 
-                    $"\n\nErrors logged to: {logFile}",
-                    TryFindResource("MsgWarning") as string ?? "Batch Completed with Errors", MessageBoxButton.OK, MessageBoxImage.Warning);
+                if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
+                File.AppendAllLines(logFile, errors.Select(err => $"[{DateTime.Now}] {err.File}: {err.Error}"));
             }
             catch { }
+
+            string summary = string.Format(TryFindResource("MsgBatchComplete") as string ?? "Batch Complete!\n\nSuccess: {0}\nFailed: {1}\nTotal: {2}", total - errors.Count, errors.Count, total);
+            MessageBox.Show(summary, TryFindResource("MsgWarning") as string ?? "Batch Completed with Errors", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         else
         {

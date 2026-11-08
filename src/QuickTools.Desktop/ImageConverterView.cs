@@ -850,11 +850,23 @@ public class ImageConverterView : UserControl
         }
     }
 
+    private static string LogFilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "QuickTools", "logs", "converter_errors.log"
+    );
+
     private void WriteErrorsToLog()
     {
         try
         {
-            using var writer = new StreamWriter("converter_errors.log", append: true);
+            string logPath = LogFilePath;
+            string? dir = Path.GetDirectoryName(logPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            using var writer = new StreamWriter(logPath, append: true);
             writer.WriteLine($"--- Conversion Batch started at {DateTime.Now} ---");
             foreach (var err in _errors)
             {
@@ -863,29 +875,25 @@ public class ImageConverterView : UserControl
                 writer.WriteLine();
             }
         }
-        catch (Exception ex)
-        {
-            string logErr = TryFindResource("MsgWriteLogError") as string ?? "Failed to write to converter_errors.log: {0}";
-            MessageBox.Show(string.Format(logErr, ex.Message), TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
-        }
+        catch { }
     }
 
     private void OnOpenLogClicked(object sender, RoutedEventArgs e)
     {
-        if (File.Exists("converter_errors.log"))
+        string logPath = LogFilePath;
+        if (File.Exists(logPath))
         {
             try
             {
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "converter_errors.log",
+                    FileName = logPath,
                     UseShellExecute = true
                 });
             }
             catch (Exception ex)
             {
-                string openErr = TryFindResource("MsgOpenLogError") as string ?? "Failed to open converter_errors.log: {0}";
-                MessageBox.Show(string.Format(openErr, ex.Message), TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(ex.Message, TryFindResource("MsgWarning") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

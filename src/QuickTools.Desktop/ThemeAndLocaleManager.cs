@@ -23,6 +23,7 @@ public static class ThemeAndLocaleManager
 
     private static ResourceDictionary? _activeThemeDictionary;
     private static ResourceDictionary? _activeLocaleDictionary;
+    private static ResourceDictionary? _stylesDictionary;
 
     public static string Theme { get; set; } = "System"; // "System", "Dark", "Light"
     public static string Language { get; set; } = "System"; // "System", "pl", "en"
@@ -140,6 +141,14 @@ public static class ThemeAndLocaleManager
             }
             merged.Add(newLocaleDict);
             _activeLocaleDictionary = newLocaleDict;
+
+            // Ensure Control Styles dictionary is loaded
+            if (_stylesDictionary == null)
+            {
+                var stylesUri = new Uri("pack://application:,,,/QuickTools;component/Themes/Styles.xaml", UriKind.Absolute);
+                _stylesDictionary = new ResourceDictionary { Source = stylesUri };
+                merged.Add(_stylesDictionary);
+            }
         }
 
         ResourceChanged?.Invoke();
