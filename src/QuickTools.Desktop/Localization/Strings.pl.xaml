@@ -1,0 +1,164 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- Shell & Navigation -->
+    <sys:String x:Key="SidebarTitle">QUICKTOOLS</sys:String>
+    <sys:String x:Key="SidebarSubtitle">Przybornik Narzędzi</sys:String>
+    <sys:String x:Key="NavImages">Konwerter Obrazów</sys:String>
+    <sys:String x:Key="NavPdf">Narzędzia PDF</sys:String>
+    <sys:String x:Key="NavCompress">Kompresor</sys:String>
+    <sys:String x:Key="NavSettings">Ustawienia</sys:String>
+
+    <!-- Image Converter View -->
+    <sys:String x:Key="ImgTitle">KONWERTER OBRAZÓW</sys:String>
+    <sys:String x:Key="ImgSubtitle">Wielowątkowy silnik masowej konwersji formatów.</sys:String>
+    <sys:String x:Key="AddFiles">Dodaj pliki...</sys:String>
+    <sys:String x:Key="AddFolder">Dodaj folder...</sys:String>
+    <sys:String x:Key="ClearList">Wyczyść listę</sys:String>
+    <sys:String x:Key="SelectedCount">Wybrane pliki: {0}</sys:String>
+    <sys:String x:Key="FormatHeader">FORMAT DOCELOWY</sys:String>
+    <sys:String x:Key="DestHeader">KATALOG DOCELOWY</sys:String>
+    <sys:String x:Key="SaveSource">Zapisz w katalogu źródłowym</sys:String>
+    <sys:String x:Key="SaveCustom">Zapisz w wybranym katalogu...</sys:String>
+    <sys:String x:Key="BrowseFolder">...</sys:String>
+    <sys:String x:Key="ConvertBtn">KONWERTUJ OBRAZY</sys:String>
+    <sys:String x:Key="OpenLog">Otwórz dziennik błędów</sys:String>
+    <sys:String x:Key="ProgressIdle">Postęp całkowity: Oczekiwanie</sys:String>
+    <sys:String x:Key="ProgressOverall">Postęp całkowity: {0}% ({1}/{2})</sys:String>
+    <sys:String x:Key="StatusPending">Oczekuje</sys:String>
+    <sys:String x:Key="StatusProcessing">Konwersja</sys:String>
+    <sys:String x:Key="StatusCompleted">Ukończono</sys:String>
+    <sys:String x:Key="StatusFailed">Błąd</sys:String>
+    <sys:String x:Key="MsgSuccess">Konwersja ukończona pomyślnie!</sys:String>
+    <sys:String x:Key="MsgFailed">Wystąpiły błędy podczas konwersji.</sys:String>
+    <sys:String x:Key="MsgWarning">Ostrzeżenie</sys:String>
+    <sys:String x:Key="MsgSelectDest">Proszę wybrać folder docelowy.</sys:String>
+    <sys:String x:Key="MsgReadFolderError">Nie udało się odczytać plików z folderu: {0}</sys:String>
+    <sys:String x:Key="MsgWriteLogError">Nie udało się zapisać do pliku dziennika błędów: {0}</sys:String>
+    <sys:String x:Key="MsgOpenLogError">Nie udało się otworzyć pliku dziennika błędów: {0}</sys:String>
+    <sys:String x:Key="MsgBatchComplete">Masowa konwersja zakończona!&#x0a;&#x0a;Sukces: {0}&#x0a;Błędy: {1}&#x0a;Łącznie: {2}</sys:String>
+
+    <!-- PDF Tools View -->
+    <sys:String x:Key="PdfTitle">NARZĘDZIA PDF</sys:String>
+    <sys:String x:Key="PdfSubtitle">Łączenie dokumentów, wycinanie stron, wstawianie pustych stron oraz zabezpieczanie hasłem.</sys:String>
+    <sys:String x:Key="TabMerge">Połącz PDF</sys:String>
+    <sys:String x:Key="TabExtract">Wyodrębnij Strony</sys:String>
+    <sys:String x:Key="TabInsert">Wstaw Stronę</sys:String>
+    <sys:String x:Key="TabEncrypt">Szyfruj PDF</sys:String>
+    <sys:String x:Key="PdfMergeDest">ZAPISZ POŁĄCZONY PDF DO</sys:String>
+    <sys:String x:Key="PdfMergeBtn">POŁĄCZ DOKUMENTY PDF</sys:String>
+    <sys:String x:Key="PdfMergeAdd">Dodaj PDF...</sys:String>
+    <sys:String x:Key="PdfMergeRemove">Usuń</sys:String>
+    <sys:String x:Key="PdfMergeUp">W górę</sys:String>
+    <sys:String x:Key="PdfMergeDown">W dół</sys:String>
+    <sys:String x:Key="PdfMergeClear">Wyczyść wszystko</sys:String>
+    <sys:String x:Key="PdfMergeSaveAs">Zapisz jako...</sys:String>
+    <sys:String x:Key="PdfExtractSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfExtractRange">STRONY DO ZOSTAWIENIA (np. 1-4, 6, 8-10)</sys:String>
+    <sys:String x:Key="PdfExtractDest">ZAPISZ WYODRĘBNIONY PDF DO</sys:String>
+    <sys:String x:Key="PdfExtractBtn">WYODRĘBNIJ STRONY</sys:String>
+    <sys:String x:Key="PdfInsertSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfInsertAfter">WSTAW PUSTĄ STRONĘ PO STRONIE (0 dla początku)</sys:String>
+    <sys:String x:Key="PdfInsertDest">ZAPISZ WYJŚCIOWY PDF DO</sys:String>
+    <sys:String x:Key="PdfInsertBtn">WSTAW PUSTĄ STRONĘ</sys:String>
+    <sys:String x:Key="PdfEncryptSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfEncryptUser">HASŁO ZABEZPIECZAJĄCE (wymagane do otwarcia PDF)</sys:String>
+    <sys:String x:Key="PdfEncryptDest">ZAPISZ ZASZYFROWANY PDF DO</sys:String>
+    <sys:String x:Key="PdfEncryptBtn">SZYFRUJ PDF</sys:String>
+
+    <sys:String x:Key="PdfMsgAddMerge">Proszę dodać co najmniej 2 pliki PDF do połączenia.</sys:String>
+    <sys:String x:Key="PdfMsgSelectSave">Proszę wybrać miejsce zapisu wyjściowego pliku PDF.</sys:String>
+    <sys:String x:Key="PdfMsgMergeSuccess">Pliki PDF zostały pomyślnie połączone!</sys:String>
+    <sys:String x:Key="PdfMsgMergeFailed">Błąd łączenia plików PDF: {0}</sys:String>
+    <sys:String x:Key="PdfMsgSelectSource">Proszę wybrać poprawny źródłowy plik PDF.</sys:String>
+    <sys:String x:Key="PdfMsgSelectRange">Proszę podać zakres stron do wyodrębnienia (np. 1-3, 5).</sys:String>
+    <sys:String x:Key="PdfMsgSelectDest">Proszę wybrać ścieżkę zapisu.</sys:String>
+    <sys:String x:Key="PdfMsgExtractSuccess">Strony zostały pomyślnie wyodrębnione!</sys:String>
+    <sys:String x:Key="PdfMsgExtractFailed">Błąd wyodrębniania stron: {0}</sys:String>
+    <sys:String x:Key="PdfMsgInsertSuccess">Pusta strona została pomyślnie wstawiona!</sys:String>
+    <sys:String x:Key="PdfMsgInsertFailed">Błąd wstawiania strony: {0}</sys:String>
+    <sys:String x:Key="PdfMsgSelectPassword">Proszę podać hasło zabezpieczające.</sys:String>
+    <sys:String x:Key="PdfMsgEncryptSuccess">Plik PDF został pomyślnie zaszyfrowany!</sys:String>
+    <sys:String x:Key="PdfMsgEncryptFailed">Błąd szykowania pliku PDF: {0}</sys:String>
+    <sys:String x:Key="PdfMsgInvalidPageNum">Proszę podać poprawny numer strony (0 lub większy).</sys:String>
+
+    <!-- Images to PDF View -->
+    <sys:String x:Key="TabImagesToPdf">Obrazy na PDF</sys:String>
+    <sys:String x:Key="PdfImagesToPdfDest">ZAPISZ PDF DO</sys:String>
+    <sys:String x:Key="PdfImagesToPdfBtn">KONWERTUJ OBRAZY NA PDF</sys:String>
+    <sys:String x:Key="PdfImagesToAdd">Dodaj obrazy...</sys:String>
+    <sys:String x:Key="PdfImagesToRemove">Usuń</sys:String>
+    <sys:String x:Key="PdfImagesToUp">W górę</sys:String>
+    <sys:String x:Key="PdfImagesToDown">W dół</sys:String>
+    <sys:String x:Key="PdfImagesToClear">Wyczyść wszystko</sys:String>
+    <sys:String x:Key="PdfMsgAddImages">Proszę dodać co najmniej 1 obraz do konwersji.</sys:String>
+    <sys:String x:Key="PdfMsgImagesSuccess">Konwersja na PDF zakończona pomyślnie!</sys:String>
+    <sys:String x:Key="PdfMsgImagesFailed">Błąd konwersji obrazów na PDF: {0}</sys:String>
+    <sys:String x:Key="DragDropPrompt">Przeciągnij i upuść pliki tutaj</sys:String>
+
+    <!-- Rotate PDF View -->
+    <sys:String x:Key="TabRotatePdf">Obróć PDF</sys:String>
+    <sys:String x:Key="PdfRotateSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfRotateAngle">KĄT OBROTU</sys:String>
+    <sys:String x:Key="PdfRotateRange">STRONY DO OBRÓCENIA (np. 1-4, 'wszystkie' dla wszystkich)</sys:String>
+    <sys:String x:Key="PdfRotateDest">ZAPISZ OBRÓCONY PDF DO</sys:String>
+    <sys:String x:Key="PdfRotateBtn">OBRÓĆ STRONY PDF</sys:String>
+    <sys:String x:Key="PdfAngle90">90° W prawo</sys:String>
+    <sys:String x:Key="PdfAngle180">180°</sys:String>
+    <sys:String x:Key="PdfAngle270">270° W prawo (90° W lewo)</sys:String>
+    <sys:String x:Key="PdfMsgRotateSuccess">Strony PDF zostały pomyślnie obrócone!</sys:String>
+    <sys:String x:Key="PdfMsgRotateFailed">Błąd obracania stron PDF: {0}</sys:String>
+
+    <!-- Password Generator & Multi-encrypt -->
+    <sys:String x:Key="PdfEncryptDestDir">KATALOG DOCELOWY ZAPISU</sys:String>
+    <sys:String x:Key="PdfEncryptBtnMulti">SZYFRUJ PLIKI PDF</sys:String>
+    <sys:String x:Key="PdfGeneratorTitle">GENERATOR BEZPIECZNYCH HASEŁ</sys:String>
+    <sys:String x:Key="PdfGenLength">Długość hasła: {0}</sys:String>
+    <sys:String x:Key="PdfGenUpper">Wielkie litery (A-Z)</sys:String>
+    <sys:String x:Key="PdfGenLower">Małe litery (a-z)</sys:String>
+    <sys:String x:Key="PdfGenNumbers">Cyfry (0-9)</sys:String>
+    <sys:String x:Key="PdfGenSymbols">Znaki specjalne (!@#...)</sys:String>
+    <sys:String x:Key="PdfGenBtn">Generuj</sys:String>
+    <sys:String x:Key="PdfGenCopy">Kopiuj</sys:String>
+    <sys:String x:Key="PdfGenApplyUser">Użyj jako Hasło</sys:String>
+    <sys:String x:Key="PdfMsgEncryptSuccessMulti">Pomyślnie zaszyfrowano {0} plików PDF!</sys:String>
+    <sys:String x:Key="PdfMsgNoFilesEncrypt">Proszę dodać pliki PDF do zaszyfrowania.</sys:String>
+    <sys:String x:Key="PdfMsgCopied">Hasło zostało skopiowane do schowka!</sys:String>
+
+    <!-- Settings View -->
+    <sys:String x:Key="SettingsTitle">USTAWIENIA</sys:String>
+    <sys:String x:Key="SettingsSubtitle">Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.</sys:String>
+    <sys:String x:Key="SettingsThemeLabel">MOTYW KOLORYSTYCZNY</sys:String>
+    <sys:String x:Key="SettingsLanguageLabel">JĘZYK INTERFEJSU</sys:String>
+    <sys:String x:Key="SettingsSaveBtn">ZAPISZ USTAWIENIA</sys:String>
+    <sys:String x:Key="SettingsSavedMsg">Ustawienia zostały zapisane!</sys:String>
+    <sys:String x:Key="ThemeSystem">Systemowy</sys:String>
+    <sys:String x:Key="ThemeDark">Ciemny</sys:String>
+    <sys:String x:Key="ThemeLight">Jasny</sys:String>
+    <sys:String x:Key="LangSystem">Systemowy</sys:String>
+    <sys:String x:Key="LangPolish">Polski</sys:String>
+    <sys:String x:Key="LangEnglish">Angielski</sys:String>
+    <sys:String x:Key="SettingsDefaultDirLabel">DOMYŚLNY KATALOG ZAPISU</sys:String>
+
+    <!-- Compressor View -->
+    <sys:String x:Key="CompTitle">KOMPRESOR PLIKÓW</sys:String>
+    <sys:String x:Key="CompSubtitle">Kompresja obrazów, dokumentów PDF oraz wideo w celu zmniejszenia ich wagi.</sys:String>
+    <sys:String x:Key="CompBtn">KOMPRESUJ PLIKI</sys:String>
+    <sys:String x:Key="CompMsgAddFiles">Proszę dodać pliki (PDF, obrazy lub wideo) do skompresowania.</sys:String>
+    <sys:String x:Key="CompMsgSuccess">Pomyślnie ukończono kompresję plików! Skompresowano: {0}</sys:String>
+    <sys:String x:Key="CompMsgFailed">Błąd kompresji: {0}</sys:String>
+    <sys:String x:Key="CompHeaderOptions">OPCJE KOMPRESJI</sys:String>
+    <sys:String x:Key="CompHeaderDest">KATALOG DOCELOWY ZAPISU</sys:String>
+    <sys:String x:Key="CompLabelStrip">Usuń metadane (EXIF, IPTC, komentarze) - zalecane</sys:String>
+    <sys:String x:Key="CompInfoLossless">Pliki PDF/Office są optymalizowane bezstratnie. Obrazy i wideo (.mp4) są kompresowane zgodnie z wybranym współczynnikiem (1% oznacza minimalną kompresję i najwyższą jakość, a 100% maksymalną kompresję).</sys:String>
+    <sys:String x:Key="CompRatioLabel">Współczynnik kompresji: {0}%</sys:String>
+    <sys:String x:Key="StatusCompressPending">Oczekuje</sys:String>
+    <sys:String x:Key="StatusCompressing">Kompresja</sys:String>
+    <sys:String x:Key="StatusCompressSuccess">Ukończono</sys:String>
+    <sys:String x:Key="StatusCompressFailed">Błąd</sys:String>
+    <sys:String x:Key="StatusCompressSaved">Zaoszczędzono: {0}</sys:String>
+    <sys:String x:Key="StatusCompressAlreadyOpt">Już optymalny</sys:String>
+    <sys:String x:Key="StatusDownloadingFFmpeg">Przygotowywanie silnika wideo... {0}%</sys:String>
+
+</ResourceDictionary>
