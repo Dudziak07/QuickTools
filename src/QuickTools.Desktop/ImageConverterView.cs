@@ -12,7 +12,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Win32;
-using ImageMagick;
+using MagickFormat = ImageMagick.MagickFormat;
 
 using Microsoft.Extensions.DependencyInjection;
 using QuickTools.Core.Abstractions;

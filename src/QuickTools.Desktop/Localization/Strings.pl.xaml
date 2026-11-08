@@ -162,3 +162,4 @@
     <sys:String x:Key="StatusDownloadingFFmpeg">Przygotowywanie silnika wideo... {0}%</sys:String>
 
 </ResourceDictionary>
+

@@ -19,3 +19,4 @@ public static class AppResources
         return string.IsNullOrEmpty(template) ? string.Empty : string.Format(template, args);
     }
 }
+

@@ -37,3 +37,4 @@
     <SolidColorBrush x:Key="FailedTextBrush" Color="#DC3232"/>
 
 </ResourceDictionary>
+
