@@ -139,10 +139,10 @@ Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN
 ### Build Solution & Run Tests
 ```powershell
 # Restore and build all projects
-dotnet build QuickTools.sln -m:12
+dotnet build QuickTools.sln
 
 # Run unit tests
-dotnet test QuickTools.sln -m:12
+dotnet test QuickTools.sln
 ```
 
 ### Publish Desktop Single-File Executable

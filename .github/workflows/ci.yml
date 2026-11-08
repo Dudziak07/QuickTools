@@ -82,10 +82,10 @@ jobs:
         run: dotnet list QuickTools.sln package --vulnerable --include-transitive
 
       - name: Build solution
-        run: dotnet build QuickTools.sln -m:12 --configuration Release --no-restore
+        run: dotnet build QuickTools.sln --configuration Release --no-restore
 
       - name: Run unit tests
-        run: dotnet test QuickTools.sln -m:12 --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=results.trx" --collect:"XPlat Code Coverage"
+        run: dotnet test QuickTools.sln --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=results.trx" --collect:"XPlat Code Coverage"
 
       - name: Publish Test Summary
         if: success() || failure()
