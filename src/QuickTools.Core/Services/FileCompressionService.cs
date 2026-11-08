@@ -6,6 +6,7 @@ using ImageMagick;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QuickTools.Core.Abstractions;
+using QuickTools.Core.Common;
 using QuickTools.Core.Models;
 
 namespace QuickTools.Core.Services;
@@ -115,7 +116,7 @@ public class FileCompressionService : IFileCompressionService
         CancellationToken ct)
     {
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_svg_{Guid.NewGuid():N}.tmp");
+        string tempFile = TempFileManager.CreateTempFilePath(".svg");
 
         try
         {
@@ -173,7 +174,7 @@ public class FileCompressionService : IFileCompressionService
         CancellationToken ct)
     {
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_office_{Guid.NewGuid():N}.tmp");
+        string tempFile = TempFileManager.CreateTempFilePath(".tmp");
 
         try
         {
@@ -318,7 +319,7 @@ public class FileCompressionService : IFileCompressionService
         CancellationToken ct)
     {
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_code_{Guid.NewGuid():N}.tmp");
+        string tempFile = TempFileManager.CreateTempFilePath(".tmp");
 
         try
         {

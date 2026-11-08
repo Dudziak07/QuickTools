@@ -2,6 +2,7 @@ using ImageMagick;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QuickTools.Core.Abstractions;
+using QuickTools.Core.Common;
 using QuickTools.Core.Models;
 
 namespace QuickTools.Core.Services;
@@ -111,7 +112,7 @@ public class ImageService : IImageService
         }
 
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_img_{Guid.NewGuid():N}.tmp");
+        string tempFile = TempFileManager.CreateTempFilePath(".tmp");
 
         try
         {

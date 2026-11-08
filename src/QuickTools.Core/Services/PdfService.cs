@@ -7,6 +7,7 @@ using PdfSharp.Pdf.Advanced;
 using PdfSharp.Pdf.IO;
 using PdfSharp.Pdf.Security;
 using QuickTools.Core.Abstractions;
+using QuickTools.Core.Common;
 using QuickTools.Core.Models;
 
 namespace QuickTools.Core.Services;
@@ -231,7 +232,7 @@ public class PdfService : IPdfService
         }
 
         long originalSize = new FileInfo(sourceFile).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_pdf_{Guid.NewGuid():N}.tmp");
+        string tempFile = TempFileManager.CreateTempFilePath(".tmp");
 
         try
         {

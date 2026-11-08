@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using QuickTools.Core.Abstractions;
+using QuickTools.Core.Common;
 using QuickTools.Core.Models;
 
 namespace QuickTools.Core.Services;
@@ -139,7 +140,7 @@ public class VideoService : IVideoService
         }
 
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = Path.Combine(Path.GetTempPath(), $"quicktools_vid_{Guid.NewGuid():N}.mp4");
+        string tempFile = TempFileManager.CreateTempFilePath(".mp4");
 
         try
         {
