@@ -1,67 +1,164 @@
-# QuickTools - Multi-Tool Desktop Utility (.NET 10.0 WPF)
+# QuickTools — High-Performance Offline Multi-Tool Box
 
-Nowoczesna, wysokowydajna aplikacja okienkowa (WPF) napisana w języku C# na platformę **.NET 10.0**. Łączy w sobie szybki, wielowątkowy konwerter obrazów oraz zaawansowane narzędzia do manipulacji plikami PDF w jednym spójnym, estetycznym interfejsie.
+[![CI](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml/badge.svg)](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml)
+[![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![React Version](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(Docker)-lightgrey)]()
 
-Aplikacja jest w pełni przystosowana do dystrybucji jako pojedynczy, niezależny plik wykonywalny (`.exe`), który działa na dowolnym komputerze z systemem Windows (od Windows 10/11) bez konieczności instalowania bibliotek .NET czy środowisk programistycznych.
+**QuickTools** is a high-performance, privacy-first desktop utility and self-hosted web service written in modern **C# (.NET 10)** with **React**. It combines bulk multi-threaded image format conversion, low-level PDF manipulation, and multi-format lossless file compression into a unified, zero-telemetry tool.
 
----
-
-## 🚀 Główne Funkcjonalności
-
-### 1. Konwerter Obrazów (Image Converter)
-* **Obsługa Drag & Drop**: Przeciągaj całe foldery lub grupy obrazów bezpośrednio do okna aplikacji. Foldery są przeszukiwane rekurencyjnie.
-* **Szybki Silnik Wielowątkowy**: Konwersja oparta na `Parallel.ForEachAsync`, optymalnie wykorzystująca wszystkie rdzenie procesora.
-* **Szeroka Kompatybilność**: Wsparcie dla formatów takich jak HEIC, WebP, PNG, JPG, BMP i TIFF za pomocą biblioteki ImageMagick.
-* **Wizualny Postęp**: Podgląd rozmiarów plików, statusu konwersji oraz postępu każdego pliku w czasie rzeczywistym.
-
-### 2. Narzędzia PDF (PDF Tools)
-* **Połącz PDF (Merge PDF)**: Łączenie wielu dokumentów PDF w jeden plik z możliwością zmiany kolejności stron za pomocą wygodnych przycisków w górę/dół oraz obsługą przeciągania plików (Drag & Drop).
-* **Wyodrębnij Strony (Extract Pages)**: Szybkie wycinanie określonych stron lub zakresów stron (np. `1-3, 5`) z pliku źródłowego.
-* **Wstaw Stronę (Insert Page)**: Wstawianie pustej strony po określonym numerze strony (lub na samym początku).
-* **Szyfruj PDF (Encrypt PDF)**: Zabezpieczanie wielu plików PDF hasłem przed nieautoryzowanym otwarciem. Zawiera wbudowany **generator bezpiecznych haseł** o zmiennej długości i konfiguracji znaków. Panel ustawień został zaprojektowany w ergonomicznym układzie (szerokość 380px), ułatwiającym obsługę.
-* **Obrazy na PDF (Images to PDF)**: Tworzenie jednego, wielostronicowego pliku PDF z wybranej sekwencji obrazów, z automatycznym dopasowaniem wymiarów stron.
-* **Obróć PDF (Rotate PDF)**: Obracanie stron dokumentu PDF o kąt 90°, 180° lub 270° (zgodnie z ruchem wskazówek zegara) dla wybranego zakresu lub całego dokumentu.
-
-### 3. Kompresor Plików (File Compressor)
-* **Kompresja Obrazów**: Bezstratne odchudzanie plików PNG, JPEG, WebP, BMP, TIFF. Aplikacja usuwa metadane (EXIF, IPTC, komentarze) oraz stosuje zaawansowane parametry kompresji bez utraty jakości (PNG lvl 9, JPEG Huffman + progresywność, WebP lossless).
-* **Kompresja PDF**: Zmniejszanie wagi dokumentów PDF poprzez wewnętrzną optymalizację struktury oraz kompresję strumieni tekstowych i graficznych (FlateDecode).
-* **Bezpieczeństwo rozmiaru**: Silnik automatycznie sprawdza, czy skompresowany plik jest mniejszy od oryginału. Jeśli nie, zachowuje oryginalny plik, gwarantując brak zwiększania wagi.
-* **Drag & Drop**: Wspiera przeciąganie plików i całych folderów.
-
-### 4. Ustawienia Aplikacji (Settings)
-* **Dynamiczne Motywy**: Przełączanie między motywem **Jasnym (Light)** a **Ciemnym (Dark)** w locie, bądź automatyczne dopasowywanie do motywu systemu Windows.
-* **Wielojęzyczność**: Pełne wsparcie dla języka **Polskiego** i **Angielskiego**, z możliwością automatycznego wykrywania języka systemowego.
-* **Domyślny Folder Zapisu**: Możliwość zdefiniowania stałej ścieżki zapisu (np. Pulpit), która automatycznie uzupełnia pola wyjściowe w narzędziach.
+All file processing happens **100% locally on your machine or home server** — no cloud uploads, no subscriptions, no file size limitations.
 
 ---
 
-## 🛠️ Wymagania i Kompilacja (dla Programistów)
+## 🚀 Key Flavors
 
-### Wymagania wstępne:
+QuickTools is architected as a modular system with two distinct user interfaces powered by a shared core library (`QuickTools.Core`):
+
+1. **QuickTools Desktop (Windows WPF)**:
+   * Compiled as a **Self-Contained Single-File Executable (`.exe`)**.
+   * Runs natively on Windows 10/11 without requiring the .NET Runtime or SDK to be installed.
+   * Native Windows Drag & Drop, system dark/light theme detection, and Polish/English localization.
+2. **QuickTools Web (Self-Hosted Docker Service)**:
+   * ASP.NET Core Minimal API + responsive React 18 / TypeScript SPA.
+   * Perfect for home servers (**Proxmox, Mini PC, Raspberry Pi, Unraid, TrueNAS**).
+   * Mobile-friendly interface — convert and compress photos directly from your smartphone browser over your home LAN or VPN without draining phone battery.
+
+---
+
+## 🛠️ Feature Matrix
+
+### 1. 🖼️ Bulk Image Converter
+* **Parallel Processing**: Powered by `Parallel.ForEachAsync`, scaling across all CPU cores for maximum throughput.
+* **Format Support**: Apple HEIC, WebP, PNG, JPEG, BMP, TIFF, GIF, ICO, and TGA (via ImageMagick).
+* **Real-Time Monitoring**: Per-file progress tracking, size calculation, and error logging.
+
+### 2. 📄 PDF Utilities
+* **Merge PDFs**: Combine multiple PDF documents in custom order with Drag & Drop reordering.
+* **Extract Pages**: Extract specific pages or ranges (e.g. `1-4, 6, 8-10`) into a new PDF.
+* **Insert Blank Pages**: Add blank pages after specific page numbers or at the beginning.
+* **Encrypt PDFs**: Protect documents with 128-bit/256-bit password security and permission controls.
+* **Images to PDF**: Create multi-page PDFs from arbitrary image sequences with automated page dimension matching.
+* **Rotate Pages**: Rotate whole documents or selected ranges by 90°, 180°, or 270° clockwise.
+
+### 3. 📦 Universal File Compressor
+* **Smart Size Safety Guarantee**: If the compressed file is larger or equal to the original, QuickTools automatically preserves the original file. No file ever increases in size.
+* **PDF Optimization**: Low-level stream deduplication, Flate/DCTDecode stream optimization, and image downsampling with Paeth and PNG/TIFF predictor decoding.
+* **Images**: Lossless EXIF/metadata stripping, progressive JPEG encoding, WebP lossless mode, and configurable quantization.
+* **Office Documents (`.docx`, `.xlsx`, `.pptx`)**: Recompresses OpenXML zip structures with `CompressionLevel.SmallestSize`, strips author metadata, and compresses embedded media.
+* **Vector Graphics (`.svg`)**: XML optimization, stripping Inkscape/Sodipodi editor attributes and comments.
+* **Video (`.mp4`)**: High-efficiency H.264/AAC compression using external FFmpeg with optional Intel QuickSync hardware acceleration.
+* **Safe Code Minification**: Formats `.json` and `.xml` losslessly without extra whitespace.
+
+---
+
+## 🏗️ Architecture & Engineering Design
+
+```text
+QuickTools/
+├── src/
+│   ├── QuickTools.Core/           # Pure decoupled domain library (.NET 10)
+│   │   ├── Abstractions/          # IPdfService, IImageService, IFileCompressionService, IVideoService
+│   │   ├── Services/              # Engine implementations (PdfService, ImageService, etc.)
+│   │   ├── Models/                # CompressionResult, CompressionOptions, PdfRotationAngle
+│   │   └── Extensions/            # ServiceCollectionExtensions (AddQuickToolsCore)
+│   │
+│   ├── QuickTools.Desktop/        # Windows WPF Desktop Application (.NET 10)
+│   │   ├── Program.cs             # Generic Host & Dependency Injection bootstrapper
+│   │   ├── MainWindow.cs          # Navigation shell and layout
+│   │   ├── Views/                 # UserControls (ImageConverterView, PdfToolsView, CompressorView, SettingsView)
+│   │   └── ThemeAndLocaleManager  # Dynamic Dark/Light brush manager & PL/EN resources
+│   │
+│   └── QuickTools.Web/            # Self-hosted Web service & container
+│       ├── Program.cs             # ASP.NET Core Minimal API & static file provider
+│       ├── client/                # React 18 + TypeScript + Vite + Tailwind CSS SPA
+│       └── Dockerfile             # Multi-stage container build with FFmpeg
+│
+├── tests/
+│   └── QuickTools.Core.Tests/     # xUnit test suite (Edge cases, PDF ranges, SVG/JSON minification)
+│
+├── .github/
+│   ├── workflows/
+│   │   ├── ci.yml                 # Automated build, test, coverage & dependency scan
+│   │   └── release.yml            # Auto-publish single-file .exe and Docker images
+│   └── dependabot.yml             # Weekly automated dependency audits
+│
+├── docker-compose.yml             # 1-command deployment for Proxmox / Mini PC
+├── LICENSE                        # MIT License
+└── README.md
+```
+
+### Key Engineering Decisions
+* **Strict Separation of Concerns**: `QuickTools.Core` contains zero UI dependencies. The exact same business logic executes in both the WPF desktop app and the Linux Docker container.
+* **Dependency Injection**: Services are registered via `services.AddQuickToolsCore()`, allowing trivial unit testing and mocking.
+* **Memory & Stream Efficiency**: PDF streams and image buffers are handled via memory streams and disposable wrappers, preventing memory leaks during large batch runs.
+
+---
+
+## 🐳 Self-Hosting with Docker (Proxmox / Mini PC)
+
+You can run QuickTools as a lightweight container on your home server in seconds.
+
+### Quick Start with Docker Compose
+```yaml
+services:
+  quicktools:
+    image: ghcr.io/dudziak07/quicktools:latest
+    container_name: quicktools-web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
+    # Optional hardware acceleration for Intel QuickSync:
+    # devices:
+    #   - /dev/dri:/dev/dri
+```
+
+Start the container:
+```bash
+docker compose up -d
+```
+
+Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN / Tailscale).
+
+---
+
+## 💻 Building from Source
+
+### Prerequisites
 * [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
-* System operacyjny Windows (wymagane przez WPF)
+* [Node.js](https://nodejs.org/) (v22+) and [pnpm](https://pnpm.io/)
+* Windows 10/11 (for WPF Desktop application)
 
-### Uruchomienie w trybie developerskim:
-Aby szybko uruchomić aplikację z poziomu kodu źródłowego:
+### Build Solution & Run Tests
 ```powershell
-dotnet run --project QuickTools\QuickTools.csproj
+# Restore and build all projects
+dotnet build QuickTools.sln -m:12
+
+# Run unit tests
+dotnet test QuickTools.sln -m:12
 ```
+
+### Publish Desktop Single-File Executable
+```powershell
+dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+```
+The ready-to-use executable will be placed in:
+`src/QuickTools.Desktop/bin/Release/net10.0-windows/win-x64/publish/QuickTools.exe`
 
 ---
 
-## 📦 Publikacja i Dystrybucja (Deployment)
+## 📄 License
 
-Aby wygenerować aplikację jako pojedynczy plik `.exe`, który zawiera w sobie wszystko, co niezbędne do działania, i który można przenieść na dowolny inny komputer (np. za pomocą pendrive'a), wykonaj następujące polecenie w terminalu:
+This project is licensed under the [MIT License](LICENSE).
 
-```powershell
-dotnet publish QuickTools\QuickTools.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
-```
-
-### Gdzie szukać pliku?
-Po zakończeniu publikacji gotowy plik wykonywalny znajdziesz w folderze:
-`QuickTools\bin\Release\net10.0-windows\win-x64\publish\QuickTools.exe`
-
-### Jak przenieść na inny komputer?
-1. Skopiuj plik `QuickTools.exe` (ma około 167 MB, ponieważ ma wbudowane całe środowisko uruchomieniowe .NET 10 oraz biblioteki do obsługi PDF/obrazów) na **pendrive**.
-2. Wklej plik w dowolnym miejscu na drugim laptopie (np. na Pulpicie).
-3. Kliknij dwukrotnie plik `QuickTools.exe` – aplikacja uruchomi się natychmiast, bez pytań o instalowanie .NET Framework czy innych zależności!
+External dependencies and tools:
+* **Magick.NET**: Apache 2.0 License.
+* **PDFsharp**: MIT License.
+* **FFmpeg**: LGPL v2.1+ / GPL v2+.

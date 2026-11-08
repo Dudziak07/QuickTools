@@ -1,0 +1,21 @@
+services:
+  quicktools:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quicktools-web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      - ASPNETCORE_URLS=http://+:8080
+      - ASPNETCORE_ENVIRONMENT=Production
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1536M
+    # Optional hardware acceleration for Intel QuickSync on Proxmox:
+    # devices:
+    #   - /dev/dri:/dev/dri
+
