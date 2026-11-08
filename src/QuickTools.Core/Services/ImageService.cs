@@ -42,6 +42,11 @@ public class ImageService : IImageService
         ArgumentNullException.ThrowIfNull(sourceFiles);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationDir);
 
+        if (sourceFiles.Count == 0)
+        {
+            throw new ArgumentException("Source files collection cannot be empty.", nameof(sourceFiles));
+        }
+
         if (!Directory.Exists(destinationDir))
         {
             Directory.CreateDirectory(destinationDir);
@@ -112,11 +117,11 @@ public class ImageService : IImageService
         }
 
         long originalSize = new FileInfo(sourcePath).Length;
-        string tempFile = TempFileManager.CreateTempFilePath(".tmp");
+        string ext = Path.GetExtension(sourcePath).ToLowerInvariant();
+        string tempFile = TempFileManager.CreateTempFilePath(ext);
 
         try
         {
-            string ext = Path.GetExtension(sourcePath).ToLowerInvariant();
             bool isMultiFrame = ext is ".gif" or ".tiff" or ".tif" or ".ico";
 
             if (isMultiFrame)
@@ -156,7 +161,7 @@ public class ImageService : IImageService
 
                 ApplyImageOptimization(image, options.CompressionRatio);
 
-                await image.WriteAsync(tempFile, cancellationToken);
+                await image.WriteAsync(tempFile, image.Format, cancellationToken);
             }
 
             long compressedSize = new FileInfo(tempFile).Length;
