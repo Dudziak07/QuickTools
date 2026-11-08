@@ -156,7 +156,10 @@ The ready-to-use executable will be placed in:
 
 ## 📄 License
 
-This project is licensed under the [MIT License](LICENSE).
+This project is licensed under the [QuickTools Source-Available License 1.0](LICENSE).
+* **Safe Harbor for Recruiters & Employers**: Freely clone, inspect, compile, and run for technical candidate evaluation.
+* **Non-Commercial Personal Study**: Permitted for architectural study on private workstations.
+* **Commercial & SaaS Exploitation**: Strictly prohibited without an explicit commercial license.
 
 External dependencies and tools:
 * **Magick.NET**: Apache 2.0 License.
