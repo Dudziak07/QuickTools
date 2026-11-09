@@ -2,12 +2,12 @@
 # 1. Frontend Build Stage (React + Vite)
 # ------------------------------------------------------------
 FROM node:22-alpine AS client-build
-WORKDIR /app/client
+WORKDIR /app/src/QuickTools.Web/client
 
 # Install pnpm and dependencies
 RUN corepack enable && corepack prepare pnpm@latest --activate
-COPY src/QuickTools.Web/client/package.json src/QuickTools.Web/client/.npmrc ./
-RUN pnpm install
+COPY src/QuickTools.Web/client/package.json src/QuickTools.Web/client/pnpm-lock.yaml src/QuickTools.Web/client/.npmrc ./
+RUN pnpm install --frozen-lockfile
 
 # Build static bundle
 COPY src/QuickTools.Web/client ./
