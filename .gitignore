@@ -369,6 +369,7 @@ text.txt
 node_modules/
 .pnpm-store/
 dist/
+*.tsbuildinfo
 src/QuickTools.Web/client/dist/
 src/QuickTools.Web/wwwroot/assets/
 src/QuickTools.Web/wwwroot/index.html
