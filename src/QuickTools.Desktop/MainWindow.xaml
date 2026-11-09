@@ -1,0 +1,78 @@
+<Window x:Class="QuickTools.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="QuickTools - Multi-Tool Desktop Utility (.NET 10.0)"
+        Width="1100" Height="700" MinWidth="1000" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource WindowBgBrush}"
+        Foreground="{DynamicResource TextWhiteBrush}">
+    <Window.Icon>
+        <BitmapImage UriSource="pack://application:,,,/logo.png"/>
+    </Window.Icon>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Sidebar Panel -->
+        <Border Grid.Column="0"
+                BorderBrush="{DynamicResource BorderBrush}"
+                BorderThickness="0,0,1,0">
+            <Grid Background="{DynamicResource SidebarBgBrush}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Brand Header -->
+                <StackPanel Grid.Row="0" Margin="20,25,20,25">
+                    <TextBlock Text="{DynamicResource SidebarTitle}"
+                               FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource AccentBrush}"/>
+                    <TextBlock Text="{DynamicResource SidebarSubtitle}"
+                               FontSize="11" Margin="2,2,0,0"
+                               Foreground="{DynamicResource TextGreyBrush}"/>
+                </StackPanel>
+
+                <!-- Navigation Buttons -->
+                <StackPanel Grid.Row="1" Margin="10,5,10,5">
+                    <Button x:Name="BtnImages"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Content="{DynamicResource NavImages}"
+                            Margin="0,0,0,8"
+                            Click="OnNavImagesClicked"/>
+                    <Button x:Name="BtnPdf"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Content="{DynamicResource NavPdf}"
+                            Margin="0,0,0,8"
+                            Click="OnNavPdfClicked"/>
+                    <Button x:Name="BtnCompress"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Content="{DynamicResource NavCompress}"
+                            Margin="0,0,0,8"
+                            Click="OnNavCompressClicked"/>
+                    <Button x:Name="BtnSettings"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Content="{DynamicResource NavSettings}"
+                            Margin="0,0,0,8"
+                            Click="OnNavSettingsClicked"/>
+                </StackPanel>
+
+                <!-- Footer Info -->
+                <StackPanel Grid.Row="2" Margin="20,15,20,20">
+                    <TextBlock Text="QuickTools v1.1.0"
+                               FontSize="10" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource TextGreyBrush}"/>
+                    <TextBlock Text=".NET 10.0 WPF App"
+                               FontSize="9" HorizontalAlignment="Center" Margin="0,2,0,0"
+                               Foreground="{DynamicResource TextGreyBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Workspace Content Area -->
+        <ContentControl x:Name="MainContentArea" Grid.Column="1"/>
+    </Grid>
+</Window>
