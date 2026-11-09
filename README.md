@@ -4,7 +4,7 @@
 [![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![React Version](https://img.shields.io/badge/React-18-61DAFB?logo=react)](https://react.dev/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: Source-Available](https://img.shields.io/badge/License-Source--Available-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(Docker)-lightgrey)]()
 
 **QuickTools** is a high-performance, privacy-first desktop utility and self-hosted web service written in modern **C# (.NET 10)** with **React**. It combines bulk multi-threaded image format conversion, low-level PDF manipulation, and multi-format lossless file compression into a unified, zero-telemetry tool.
@@ -73,7 +73,7 @@ QuickTools/
 │   │
 │   └── QuickTools.Web/            # Self-hosted Web service & container
 │       ├── Program.cs             # ASP.NET Core Minimal API & static file provider
-│       ├── client/                # React 18 + TypeScript + Vite + Tailwind CSS SPA
+│       ├── client/                # React 18 + TypeScript + Vite SPA (Modern CSS Variables)
 │       └── Dockerfile             # Multi-stage container build with FFmpeg
 │
 ├── tests/
@@ -86,7 +86,7 @@ QuickTools/
 │   └── dependabot.yml             # Weekly automated dependency audits
 │
 ├── docker-compose.yml             # 1-command deployment for Proxmox / Mini PC
-├── LICENSE                        # MIT License
+├── LICENSE                        # QuickTools Source-Available License 1.0
 └── README.md
 ```
 
