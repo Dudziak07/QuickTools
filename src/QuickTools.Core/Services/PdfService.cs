@@ -484,7 +484,7 @@ public class PdfService : IPdfService
 
             if (string.IsNullOrEmpty(mapping)) return;
 
-            dict.Stream.TryUncompress();
+            dict.Stream.TryUnfilter();
             byte[] predictedBytes = dict.Stream.Value;
             if (predictedBytes == null || predictedBytes.Length == 0) return;
 

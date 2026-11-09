@@ -1,18 +1,53 @@
+using ImageMagick;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+using PdfSharp.Pdf.IO;
+using QuickTools.Core.Models;
 using QuickTools.Core.Services;
 using Xunit;
 
 namespace QuickTools.Core.Tests;
 
-public class PdfServiceTests
+public class PdfServiceTests : IDisposable
 {
     private readonly PdfService _sut = new();
+    private readonly string _tempDir;
+
+    public PdfServiceTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), $"quicktools_pdf_tests_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_tempDir))
+        {
+            try { Directory.Delete(_tempDir, true); } catch { }
+        }
+        GC.SuppressFinalize(this);
+    }
+
+    private string CreateSamplePdf(string fileName, int pageCount = 3)
+    {
+        string path = Path.Combine(_tempDir, fileName);
+        using var doc = new PdfDocument();
+        for (int i = 0; i < pageCount; i++)
+        {
+            var page = doc.AddPage();
+            page.Width = XUnit.FromPoint(595);
+            page.Height = XUnit.FromPoint(842);
+        }
+        doc.Save(path);
+        return path;
+    }
 
     [Theory]
     [InlineData("1", new[] { 1 })]
     [InlineData("1-3", new[] { 1, 2, 3 })]
     [InlineData("1-3, 5, 8-10", new[] { 1, 2, 3, 5, 8, 9, 10 })]
-    [InlineData("5, 2, 8", new[] { 2, 5, 8 })] // Sorted
-    [InlineData("1-3, 2-4", new[] { 1, 2, 3, 4 })] // Distinct
+    [InlineData("5, 2, 8", new[] { 2, 5, 8 })]
+    [InlineData("1-3, 2-4", new[] { 1, 2, 3, 4 })]
     public void ParsePageRange_ValidInputs_ReturnsSortedDistinctPages(string input, int[] expected)
     {
         var result = _sut.ParsePageRange(input);
@@ -20,9 +55,9 @@ public class PdfServiceTests
     }
 
     [Theory]
-    [InlineData("5-2", new[] { 2, 3, 4, 5 })] // Inverted range normalized
-    [InlineData(" 1 - 3 ,  5 ", new[] { 1, 2, 3, 5 })] // Extra whitespace
-    [InlineData("1, 2, , 3,", new[] { 1, 2, 3 })] // Trailing and empty commas
+    [InlineData("5-2", new[] { 2, 3, 4, 5 })]
+    [InlineData(" 1 - 3 ,  5 ", new[] { 1, 2, 3, 5 })]
+    [InlineData("1, 2, , 3,", new[] { 1, 2, 3 })]
     public void ParsePageRange_UnusualFormatting_NormalizesCorrectly(string input, int[] expected)
     {
         var result = _sut.ParsePageRange(input);
@@ -50,9 +85,36 @@ public class PdfServiceTests
     }
 
     [Fact]
+    public async Task MergeAsync_CombinesMultipleDocuments_PreservesTotalPageCount()
+    {
+        string pdf1 = CreateSamplePdf("doc1.pdf", 2);
+        string pdf2 = CreateSamplePdf("doc2.pdf", 3);
+        string output = Path.Combine(_tempDir, "merged.pdf");
+
+        await _sut.MergeAsync(new[] { pdf1, pdf2 }, output);
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(5, resultDoc.PageCount);
+    }
+
+    [Fact]
     public async Task ExtractPagesAsync_WithEmptyPageRange_ThrowsArgumentException()
     {
         await Assert.ThrowsAsync<ArgumentException>(() => _sut.ExtractPagesAsync("in.pdf", "out.pdf", ""));
+    }
+
+    [Fact]
+    public async Task ExtractPagesAsync_ValidPageRange_ExtractsExpectedPages()
+    {
+        string input = CreateSamplePdf("to_extract.pdf", 5);
+        string output = Path.Combine(_tempDir, "extracted.pdf");
+
+        await _sut.ExtractPagesAsync(input, output, "2, 4-5");
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, resultDoc.PageCount);
     }
 
     [Fact]
@@ -60,5 +122,103 @@ public class PdfServiceTests
     {
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => _sut.InsertBlankPageAsync("in.pdf", "out.pdf", -1));
     }
-}
 
+    [Fact]
+    public async Task InsertBlankPageAsync_AfterPageOne_IncreasesPageCount()
+    {
+        string input = CreateSamplePdf("insert_test.pdf", 2);
+        string output = Path.Combine(_tempDir, "inserted.pdf");
+
+        await _sut.InsertBlankPageAsync(input, output, 1);
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, resultDoc.PageCount);
+    }
+
+    [Fact]
+    public async Task InsertBlankPageAsync_AtPageZero_InsertsPageAtBeginning()
+    {
+        string input = CreateSamplePdf("insert_zero.pdf", 2);
+        string output = Path.Combine(_tempDir, "inserted_zero.pdf");
+
+        await _sut.InsertBlankPageAsync(input, output, 0);
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, resultDoc.PageCount);
+    }
+
+    [Fact]
+    public async Task RotatePagesAsync_Clockwise90_RotatesAllPages()
+    {
+        string input = CreateSamplePdf("rotate_all.pdf", 2);
+        string output = Path.Combine(_tempDir, "rotated_all.pdf");
+
+        await _sut.RotatePagesAsync(input, output, PdfRotationAngle.Degrees90, "all");
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, resultDoc.PageCount);
+        Assert.Equal(90, resultDoc.Pages[0].Rotate);
+        Assert.Equal(90, resultDoc.Pages[1].Rotate);
+    }
+
+    [Fact]
+    public async Task RotatePagesAsync_SpecificRange_RotatesOnlySelectedPage()
+    {
+        string input = CreateSamplePdf("rotate_single.pdf", 3);
+        string output = Path.Combine(_tempDir, "rotated_single.pdf");
+
+        await _sut.RotatePagesAsync(input, output, PdfRotationAngle.Degrees180, "2");
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(3, resultDoc.PageCount);
+        Assert.Equal(0, resultDoc.Pages[0].Rotate);
+        Assert.Equal(180, resultDoc.Pages[1].Rotate);
+        Assert.Equal(0, resultDoc.Pages[2].Rotate);
+    }
+
+    [Fact]
+    public async Task EncryptAsync_WithPassword_EnforcesSecuritySettings()
+    {
+        string input = CreateSamplePdf("to_encrypt.pdf", 2);
+        string output = Path.Combine(_tempDir, "encrypted.pdf");
+
+        await _sut.EncryptAsync(input, output, "SecurePassword123");
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, "SecurePassword123", PdfDocumentOpenMode.Import);
+        Assert.Equal(2, resultDoc.PageCount);
+    }
+
+    [Fact]
+    public async Task ConvertImagesToPdfAsync_ValidImage_GeneratesPdf()
+    {
+        string imgPath = Path.Combine(_tempDir, "test_input.png");
+        using (var image = new MagickImage(MagickColors.RoyalBlue, 150, 150))
+        {
+            image.Write(imgPath, MagickFormat.Png);
+        }
+
+        string output = Path.Combine(_tempDir, "images_to_pdf.pdf");
+        await _sut.ConvertImagesToPdfAsync(new[] { imgPath }, output);
+
+        Assert.True(File.Exists(output));
+        using var resultDoc = PdfReader.Open(output, PdfDocumentOpenMode.Import);
+        Assert.Equal(1, resultDoc.PageCount);
+    }
+
+    [Fact]
+    public async Task CompressPdfAsync_ValidPdf_ProducesOutput()
+    {
+        string input = CreateSamplePdf("to_compress.pdf", 3);
+        string output = Path.Combine(_tempDir, "compressed.pdf");
+
+        var result = await _sut.CompressPdfAsync(input, output, new CompressionOptions { CompressionRatio = 5 });
+
+        Assert.True(result.IsSuccess);
+        Assert.True(File.Exists(output));
+    }
+}

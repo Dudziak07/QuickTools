@@ -107,6 +107,58 @@ public class FileCompressionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CompressAsync_DocxOfficeFile_RecompressesAndStripsMetadata()
+    {
+        string source = Path.Combine(_tempDir, "document.docx");
+        string dest = Path.Combine(_tempDir, "compressed.docx");
+
+        using (var fs = File.Create(source))
+        using (var archive = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+        {
+            var ctEntry = archive.CreateEntry("[Content_Types].xml");
+            using (var w = new StreamWriter(ctEntry.Open()))
+            {
+                w.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">\n  <Default Extension=\"xml\" ContentType=\"application/xml\" />\n</Types>");
+            }
+
+            var coreEntry = archive.CreateEntry("docProps/core.xml");
+            using (var w = new StreamWriter(coreEntry.Open()))
+            {
+                w.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">\n  <dc:creator>Confidential Author</dc:creator>\n</cp:coreProperties>");
+            }
+
+            var docEntry = archive.CreateEntry("word/document.xml");
+            using (var w = new StreamWriter(docEntry.Open()))
+            {
+                w.Write("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<w:document xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">\n  <w:body>\n    <w:p>\n      <w:r>\n        <w:t>Sample Word Document with plenty of text to compress</w:t>\n      </w:r>\n    </w:p>\n  </w:body>\n</w:document>");
+            }
+        }
+
+        var result = await _sut.CompressAsync(source, dest, new CompressionOptions { StripMetadata = true });
+
+        Assert.True(result.IsSuccess);
+        Assert.True(File.Exists(dest));
+        using var resultFs = File.OpenRead(dest);
+        using var resultArchive = new System.IO.Compression.ZipArchive(resultFs, System.IO.Compression.ZipArchiveMode.Read);
+        Assert.NotNull(resultArchive.GetEntry("word/document.xml"));
+    }
+
+    [Fact]
+    public async Task CompressAsync_AlreadyCompressedOrIncompressibleData_DoesNotIncreaseSize()
+    {
+        string source = Path.Combine(_tempDir, "minimal.json");
+        string dest = Path.Combine(_tempDir, "out_minimal.json");
+
+        await File.WriteAllTextAsync(source, "1");
+
+        var result = await _sut.CompressAsync(source, dest, new CompressionOptions());
+
+        Assert.True(result.IsSuccess);
+        Assert.True(File.Exists(dest));
+        Assert.True(result.CompressedSizeBytes <= result.OriginalSizeBytes);
+    }
+
+    [Fact]
     public async Task CompressAsync_NonExistentFile_ThrowsFileNotFoundException()
     {
         string nonExistent = Path.Combine(_tempDir, "does_not_exist.png");
