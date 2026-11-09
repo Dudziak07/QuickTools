@@ -20,7 +20,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
 WORKDIR /app
 
 # Restore dependencies
-COPY QuickTools.sln ./
+COPY QuickTools.sln Directory.Build.props ./
 COPY src/QuickTools.Core/QuickTools.Core.csproj src/QuickTools.Core/
 COPY src/QuickTools.Web/QuickTools.Web.csproj src/QuickTools.Web/
 RUN dotnet restore src/QuickTools.Web/QuickTools.Web.csproj

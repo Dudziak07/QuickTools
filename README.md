@@ -25,7 +25,9 @@ QuickTools is architected as a modular system with two distinct user interfaces 
    * Runs natively on Windows 10/11 without requiring the .NET Runtime or SDK to be installed.
    * Native Windows Drag & Drop, system dark/light theme detection, and Polish/English localization.
 2. **QuickTools Web (Self-Hosted Docker Service)**:
-   * ASP.NET Core Minimal API + responsive React 19 / TypeScript 7 SPA.
+   * ASP.NET Core Minimal API + responsive React 19 / TypeScript 7 SPA with Polish and English localization.
+   * Full feature parity with Desktop for images, file compression, and all 6 PDF tools (including multi-file batch uploads with instant ZIP download).
+   * Concurrency Rate Limiter and RFC 7807 Problem Details for self-hosted stability.
    * Perfect for home servers (**Proxmox, Mini PC, Raspberry Pi, Unraid, TrueNAS**).
    * Mobile-friendly interface — convert and compress photos directly from your smartphone browser over your home LAN or VPN without draining phone battery.
 
@@ -69,25 +71,32 @@ QuickTools/
 │   │   └── Extensions/            # ServiceCollectionExtensions (AddQuickToolsCore)
 │   │
 │   ├── QuickTools.Desktop/        # Windows WPF Desktop Application (.NET 10)
-│   │   ├── Program.cs             # Generic Host & Dependency Injection bootstrapper
-│   │   ├── MainWindow.cs          # Navigation shell and layout
+│   │   ├── App.xaml / App.xaml.cs # WPF Application Lifecycle & Dependency Injection
+│   │   ├── MainWindow.xaml / .cs  # Declarative XAML navigation shell and layout
 │   │   ├── Views/                 # UserControls (ImageConverterView, PdfToolsView, CompressorView, SettingsView)
+│   │   ├── Themes/                # DarkTheme.xaml, LightTheme.xaml, Styles.xaml
+│   │   ├── Localization/          # Strings.en.xaml, Strings.pl.xaml (Dynamic UI localization)
 │   │   └── ThemeAndLocaleManager  # Dynamic Dark/Light brush manager & PL/EN resources
 │   │
 │   └── QuickTools.Web/            # Self-hosted Web service & container
-│       ├── Program.cs             # ASP.NET Core Minimal API & static file provider
-│       ├── client/                # React 19 + TypeScript 7 + Vite 8 SPA (Modern CSS Variables)
+│       ├── Program.cs             # ASP.NET Core Minimal API with Rate Limiting & Problem Details
+│       ├── client/                # React 19 + TypeScript 7 + Vite 8 SPA (Bilingual PL/EN)
+│       │   ├── src/components/    # Header, DropZone (multi-file drag-drop with reordering)
+│       │   ├── src/components/tabs# CompressorTab, ConverterTab, PdfTab (full 6 PDF tools)
+│       │   └── src/i18n/          # Polish and English dictionary mappings
 │       └── Dockerfile             # Multi-stage container build with FFmpeg
 │
 ├── tests/
-│   └── QuickTools.Core.Tests/     # xUnit test suite (Edge cases, PDF ranges, SVG/JSON minification)
+│   ├── QuickTools.Core.Tests/     # xUnit test suite (Edge cases, PDF ranges, SVG/JSON minification)
+│   └── QuickTools.Web.Tests/      # Web integration tests with WebApplicationFactory
 │
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                 # Automated build, test, coverage & dependency scan
+│   │   ├── ci.yml                 # Automated build, test, coverage, Docker build & security scan
 │   │   └── release.yml            # Auto-publish single-file .exe and Docker images
 │   └── dependabot.yml             # Weekly automated dependency audits
 │
+├── Directory.Build.props          # Centralized .NET build configuration and metadata
 ├── docker-compose.yml             # 1-command deployment for Proxmox / Mini PC
 ├── LICENSE                        # QuickTools Source-Available License 1.0
 └── README.md
@@ -95,7 +104,9 @@ QuickTools/
 
 ### Key Engineering Decisions
 * **Strict Separation of Concerns**: `QuickTools.Core` contains zero UI dependencies. The exact same business logic executes in both the WPF desktop app and the Linux Docker container.
-* **Dependency Injection**: Services are registered via `services.AddQuickToolsCore()`, allowing trivial unit testing and mocking.
+* **Feature Parity**: QuickTools Web provides complete feature parity with Desktop for all core capabilities: bulk image conversion with automatic ZIP packaging, universal file compression (single & batch), and the complete 6-operation PDF manipulation suite.
+* **Dependency Injection & Testability**: Services are registered via `services.AddQuickToolsCore()`. The Web API exposes endpoints tested end-to-end via `WebApplicationFactory` integration tests.
+* **Resilience & Protection**: Built-in Concurrency Rate Limiter and RFC 7807 Problem Details protect the self-hosted Web API from memory spikes during heavy batch processing.
 * **Memory & Stream Efficiency**: PDF streams and image buffers are handled via memory streams and disposable wrappers, preventing memory leaks during large batch runs.
 
 ---
