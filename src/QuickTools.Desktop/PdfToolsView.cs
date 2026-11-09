@@ -69,56 +69,7 @@ public class PdfToolsView : UserControl
         };
         tabControl.SetResourceReference(TabControl.BackgroundProperty, "CardBgBrush");
         tabControl.SetResourceReference(TabControl.BorderBrushProperty, "BorderBrush");
-
-        // Style the TabControl items
-        var tabItemStyle = new Style(typeof(TabItem));
-        
-        var template = new ControlTemplate(typeof(TabItem));
-        
-        var borderFactory = new FrameworkElementFactory(typeof(Border));
-        borderFactory.Name = "TabBorder";
-        borderFactory.SetValue(Border.BackgroundProperty, new DynamicResourceExtension("SidebarBgBrush"));
-        borderFactory.SetValue(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"));
-        borderFactory.SetValue(Border.BorderThicknessProperty, new Thickness(1, 1, 1, 0)); // top and sides border
-        borderFactory.SetValue(Border.PaddingProperty, new Thickness(16, 8, 16, 8));
-        borderFactory.SetValue(Border.MarginProperty, new Thickness(0, 0, 2, -1)); // overlap the content border slightly
-        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3, 3, 0, 0));
-
-        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenterFactory.Name = "TabContent";
-        presenterFactory.SetValue(ContentPresenter.ContentSourceProperty, "Header");
-        presenterFactory.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenterFactory.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
-        
-        borderFactory.AppendChild(presenterFactory);
-        template.VisualTree = borderFactory;
-
-        // Triggers for Selection, Hover
-        
-        // 1. Hover Trigger (when not selected)
-        var hoverTrigger = new MultiTrigger();
-        hoverTrigger.Conditions.Add(new Condition { Property = UIElement.IsMouseOverProperty, Value = true });
-        hoverTrigger.Conditions.Add(new Condition { Property = TabItem.IsSelectedProperty, Value = false });
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush"), "TabBorder"));
-        hoverTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("BorderBrush"), "TabBorder"));
-        hoverTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextWhiteBrush")));
-        template.Triggers.Add(hoverTrigger);
-
-        // 2. Selected Trigger
-        var selectedTrigger = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("CardBgBrush"), "TabBorder"));
-        selectedTrigger.Setters.Add(new Setter(Border.BorderBrushProperty, new DynamicResourceExtension("AccentBrush"), "TabBorder"));
-        selectedTrigger.Setters.Add(new Setter(Border.BorderThicknessProperty, new Thickness(1, 3, 1, 0), "TabBorder"));
-        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("AccentBrush")));
-        selectedTrigger.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.Bold));
-        template.Triggers.Add(selectedTrigger);
-
-        // Default inactive setters
-        tabItemStyle.Setters.Add(new Setter(Control.ForegroundProperty, new DynamicResourceExtension("TextGreyBrush")));
-        tabItemStyle.Setters.Add(new Setter(Control.BackgroundProperty, new DynamicResourceExtension("SidebarBgBrush")));
-        tabItemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
-
-        tabControl.Resources.Add(typeof(TabItem), tabItemStyle);
+        tabControl.SetResourceReference(TabControl.ItemContainerStyleProperty, "ModernTabItemStyle");
 
         // Tab Items
         tabControl.Items.Add(CreateTabItem("TabMerge", CreateMergeTabContent()));
