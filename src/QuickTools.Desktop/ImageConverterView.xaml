@@ -1,0 +1,185 @@
+<UserControl x:Class="QuickTools.Desktop.ImageConverterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource WindowBgBrush}"
+             Foreground="{DynamicResource TextWhiteBrush}">
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header Panel -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+            <TextBlock x:Name="TitleText"
+                       Text="{DynamicResource ImgTitle}"
+                       FontSize="24" FontWeight="Bold"
+                       Foreground="{DynamicResource AccentBrush}"/>
+            <TextBlock x:Name="SubtitleText"
+                       Text="{DynamicResource ImgSubtitle}"
+                       FontSize="11" Margin="2,2,0,0"
+                       Foreground="{DynamicResource TextGreyBrush}"/>
+        </StackPanel>
+
+        <!-- Workspace Split Grid (Left: Files, Right: Settings) -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="15"/>
+                <ColumnDefinition Width="300"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: Files & Progress Area -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Toolbar -->
+                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,5">
+                    <Button x:Name="AddFilesBtn"
+                            Style="{DynamicResource PrimaryActionButtonStyle}"
+                            Content="{DynamicResource AddFiles}"
+                            Padding="12,6" Margin="0,0,5,0"
+                            Click="OnAddFilesClicked"/>
+                    <Button x:Name="AddFolderBtn"
+                            Style="{DynamicResource NeutralButtonStyle}"
+                            Content="{DynamicResource AddFolder}"
+                            Padding="12,6" Margin="0,0,5,0"
+                            Click="OnAddFolderClicked"/>
+                    <Button x:Name="ClearBtn"
+                            Style="{DynamicResource DangerButtonStyle}"
+                            Content="{DynamicResource ClearList}"
+                            Padding="12,6"
+                            Click="OnClearClicked"/>
+                </StackPanel>
+
+                <!-- File Scroll Container with Drag & Drop Watermark -->
+                <Border Grid.Row="1"
+                        Background="{DynamicResource CardBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="4"
+                        Margin="0,5,0,5"
+                        AllowDrop="True"
+                        DragOver="OnFileListDragOver"
+                        Drop="OnFileListDrop">
+                    <Grid>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="8">
+                            <StackPanel x:Name="FileListPanel" Orientation="Vertical"/>
+                        </ScrollViewer>
+                        <TextBlock x:Name="DragDropWatermark"
+                                   Text="{DynamicResource DragDropPrompt}"
+                                   FontSize="14" Opacity="0.4"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   IsHitTestVisible="False"
+                                   Foreground="{DynamicResource TextGreyBrush}"/>
+                    </Grid>
+                </Border>
+
+                <!-- File Stats Count -->
+                <TextBlock x:Name="FilesCountText" Grid.Row="2"
+                           FontSize="12" Margin="2,2,0,0"
+                           Foreground="{DynamicResource TextGreyBrush}"/>
+            </Grid>
+
+            <!-- Right: Settings Panel -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- Card 1: Format Selector -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource FormatHeader}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,8"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <ComboBox x:Name="FormatComboBox"
+                                      Padding="8,6" FontWeight="SemiBold"
+                                      Background="{DynamicResource InputBgBrush}"
+                                      Foreground="{DynamicResource TextWhiteBrush}"
+                                      BorderBrush="{DynamicResource BorderBrush}"
+                                      SelectedIndex="0">
+                                <ComboBoxItem Content="JPG"/>
+                                <ComboBoxItem Content="PNG"/>
+                                <ComboBoxItem Content="WebP"/>
+                                <ComboBoxItem Content="HEIC"/>
+                                <ComboBoxItem Content="BMP"/>
+                                <ComboBoxItem Content="GIF"/>
+                                <ComboBoxItem Content="TIFF"/>
+                                <ComboBoxItem Content="ICO"/>
+                                <ComboBoxItem Content="PDF"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 2: Destination Selection -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource DestHeader}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,8"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <RadioButton x:Name="SameDirRadio"
+                                         Content="{DynamicResource SaveSource}"
+                                         IsChecked="True" Margin="0,5"
+                                         Foreground="{DynamicResource TextWhiteBrush}"
+                                         Checked="OnDestinationRadioChanged"/>
+                            <RadioButton x:Name="CustomDirRadio"
+                                         Content="{DynamicResource SaveCustom}"
+                                         Margin="0,5"
+                                         Foreground="{DynamicResource TextWhiteBrush}"
+                                         Checked="OnDestinationRadioChanged"/>
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="DestTextBox" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button x:Name="BrowseBtn" Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="10,6" Margin="6,0,0,0"
+                                        IsEnabled="False"
+                                        Click="OnBrowseFolderClicked"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Card 3: Convert Action & Overall Progress -->
+                    <Border Background="{DynamicResource CardBgBrush}"
+                            BorderBrush="{DynamicResource BorderBrush}"
+                            BorderThickness="1" CornerRadius="4" Padding="12">
+                        <StackPanel>
+                            <Button x:Name="ConvertBtn"
+                                    Style="{DynamicResource PrimaryActionButtonStyle}"
+                                    Content="{DynamicResource ConvertBtn}"
+                                    Height="42" Margin="0,5"
+                                    IsEnabled="False"
+                                    Click="OnConvertClicked"/>
+                            <Button x:Name="OpenLogBtn"
+                                    Style="{DynamicResource NeutralButtonStyle}"
+                                    Content="{DynamicResource OpenLog}"
+                                    Height="28" Margin="0,5"
+                                    Visibility="Collapsed"
+                                    Click="OnOpenLogClicked"/>
+                            <TextBlock x:Name="OverallProgressText"
+                                       Text="{DynamicResource ProgressIdle}"
+                                       FontSize="11" Margin="0,10,0,2"
+                                       Foreground="{DynamicResource TextGreyBrush}"/>
+                            <ProgressBar x:Name="OverallProgressBar"
+                                         Height="12" Minimum="0" Maximum="100" Value="0"
+                                         Background="{DynamicResource InputBgBrush}"
+                                         Foreground="{DynamicResource AccentBrush}"
+                                         BorderBrush="{DynamicResource BorderBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>
