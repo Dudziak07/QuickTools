@@ -1,7 +1,10 @@
 using System.Globalization;
+using System.IO.Compression;
+using System.Threading.RateLimiting;
 using ImageMagick;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Common;
 using QuickTools.Core.Extensions;
@@ -25,10 +28,24 @@ builder.Services.Configure<FormOptions>(options =>
 // Register QuickTools Core engines
 builder.Services.AddQuickToolsCore();
 
+// Standard ProblemDetails and Rate Limiter
+builder.Services.AddProblemDetails();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(_ =>
+        RateLimitPartition.GetConcurrencyLimiter("global", _ => new ConcurrencyLimiterOptions
+        {
+            PermitLimit = 16,
+            QueueLimit = 10,
+            QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+        }));
+});
+
 // Register background cleaner for temporary processing files
 builder.Services.AddHostedService<TempFileJanitorService>();
 
-// Configure CORS for local development
+// Configure CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
@@ -42,6 +59,24 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseExceptionHandler(handlerApp =>
+{
+    handlerApp.Run(async context =>
+    {
+        var feature = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerPathFeature>();
+        var ex = feature?.Error;
+        if (ex is BadHttpRequestException or InvalidDataException or ArgumentException)
+        {
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsJsonAsync(new { error = ex.Message });
+            return;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+        await context.Response.WriteAsJsonAsync(new { error = "An internal server error occurred." });
+    });
+});
+app.UseRateLimiter();
 app.UseCors("AllowAll");
 app.UseDefaultFiles();
 app.UseStaticFiles();
@@ -61,9 +96,9 @@ app.MapGet("/api/health", ([FromServices] IVideoService videoService) => Results
     timestamp = DateTime.UtcNow
 }));
 
-// File compression endpoint
+// Single file compression endpoint
 app.MapPost("/api/compress", async (
-    [FromForm] IFormFile file,
+    [FromForm] IFormFile? file,
     [FromForm] int? ratio,
     [FromForm] bool? stripMetadata,
     [FromServices] IFileCompressionService compressionService,
@@ -114,10 +149,90 @@ app.MapPost("/api/compress", async (
     }
 }).DisableAntiforgery();
 
-// Image format conversion endpoint
+// Batch file compression endpoint
+app.MapPost("/api/compress/batch", async (
+    [FromForm] IFormFileCollection? files,
+    [FromForm] int? ratio,
+    [FromForm] bool? stripMetadata,
+    [FromServices] IFileCompressionService compressionService,
+    CancellationToken ct) =>
+{
+    if (files == null || files.Count == 0)
+    {
+        return Results.BadRequest(new { error = "No files uploaded." });
+    }
+
+    var options = new CompressionOptions
+    {
+        CompressionRatio = Math.Clamp(ratio ?? 1, 1, 100),
+        StripMetadata = stripMetadata ?? true
+    };
+
+    var tempInputs = new List<(string TempInput, string TempOutput, string FileName)>();
+
+    try
+    {
+        foreach (var file in files)
+        {
+            if (!compressionService.CanCompress(file.FileName)) continue;
+
+            string ext = Path.GetExtension(file.FileName);
+            string tempIn = TempFileManager.CreateTempFilePath(ext);
+            string tempOut = TempFileManager.CreateTempFilePath(ext);
+
+            await using (var stream = File.Create(tempIn))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+
+            tempInputs.Add((tempIn, tempOut, file.FileName));
+        }
+
+        if (tempInputs.Count == 0)
+        {
+            return Results.BadRequest(new { error = "None of the uploaded files are supported for compression." });
+        }
+
+        var compressedItems = new List<(string FilePath, string EntryName)>();
+        foreach (var (tempIn, tempOut, originalName) in tempInputs)
+        {
+            await compressionService.CompressAsync(tempIn, tempOut, options, cancellationToken: ct);
+            string ext = Path.GetExtension(originalName);
+            string entryName = $"{Path.GetFileNameWithoutExtension(originalName)}_compressed{ext}";
+            compressedItems.Add((tempOut, entryName));
+        }
+
+        if (compressedItems.Count == 1)
+        {
+            byte[] singleBytes = await File.ReadAllBytesAsync(compressedItems[0].FilePath, ct);
+            return Results.File(singleBytes, "application/octet-stream", compressedItems[0].EntryName);
+        }
+
+        using var memoryStream = new MemoryStream();
+        using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (filePath, entryName) in compressedItems)
+            {
+                archive.CreateEntryFromFile(filePath, entryName, CompressionLevel.Optimal);
+            }
+        }
+        memoryStream.Position = 0;
+        return Results.File(memoryStream.ToArray(), "application/zip", "compressed_files.zip");
+    }
+    finally
+    {
+        foreach (var (tempIn, tempOut, _) in tempInputs)
+        {
+            TempFileManager.SafeDelete(tempIn);
+            TempFileManager.SafeDelete(tempOut);
+        }
+    }
+}).DisableAntiforgery();
+
+// Single image format conversion endpoint
 app.MapPost("/api/convert", async (
-    [FromForm] IFormFile file,
-    [FromForm] string targetFormat,
+    [FromForm] IFormFile? file,
+    [FromForm] string? targetFormat,
     [FromServices] IImageService imageService,
     CancellationToken ct) =>
 {
@@ -126,15 +241,15 @@ app.MapPost("/api/convert", async (
         return Results.BadRequest(new { error = "No file uploaded." });
     }
 
+    if (string.IsNullOrWhiteSpace(targetFormat) || !Enum.TryParse<MagickFormat>(targetFormat, true, out var format))
+    {
+        return Results.BadRequest(new { error = $"Target format '{targetFormat}' is invalid." });
+    }
+
     string ext = Path.GetExtension(file.FileName);
     if (!imageService.SupportedExtensions.Contains(ext))
     {
         return Results.BadRequest(new { error = $"Image format '{ext}' is not supported." });
-    }
-
-    if (!Enum.TryParse<MagickFormat>(targetFormat, true, out var format))
-    {
-        return Results.BadRequest(new { error = $"Target format '{targetFormat}' is invalid." });
     }
 
     string tempInput = TempFileManager.CreateTempFilePath(ext);
@@ -176,13 +291,89 @@ app.MapPost("/api/convert", async (
     }
 }).DisableAntiforgery();
 
+// Batch image format conversion endpoint
+app.MapPost("/api/convert/batch", async (
+    [FromForm] IFormFileCollection? files,
+    [FromForm] string? targetFormat,
+    [FromServices] IImageService imageService,
+    CancellationToken ct) =>
+{
+    if (files == null || files.Count == 0)
+    {
+        return Results.BadRequest(new { error = "No files uploaded." });
+    }
+
+    if (string.IsNullOrWhiteSpace(targetFormat) || !Enum.TryParse<MagickFormat>(targetFormat, true, out var format))
+    {
+        return Results.BadRequest(new { error = $"Target format '{targetFormat}' is invalid." });
+    }
+
+    var tempInputs = new List<string>();
+    string tempDir = Path.Combine(TempFileManager.GetTempDirectory(), $"img_batch_{Guid.NewGuid():N}");
+    Directory.CreateDirectory(tempDir);
+
+    try
+    {
+        foreach (var file in files)
+        {
+            string ext = Path.GetExtension(file.FileName);
+            if (!imageService.SupportedExtensions.Contains(ext)) continue;
+
+            string tempIn = TempFileManager.CreateTempFilePath(ext);
+            await using (var stream = File.Create(tempIn))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+            tempInputs.Add(tempIn);
+        }
+
+        if (tempInputs.Count == 0)
+        {
+            return Results.BadRequest(new { error = "None of the uploaded images are supported." });
+        }
+
+        await imageService.ConvertBatchAsync(tempInputs, tempDir, format, cancellationToken: ct);
+
+        var convertedFiles = Directory.GetFiles(tempDir);
+        if (convertedFiles.Length == 0)
+        {
+            return Results.Problem("Conversion yielded no output files.");
+        }
+
+        if (convertedFiles.Length == 1)
+        {
+            byte[] singleBytes = await File.ReadAllBytesAsync(convertedFiles[0], ct);
+            return Results.File(singleBytes, "application/octet-stream", Path.GetFileName(convertedFiles[0]));
+        }
+
+        using var memoryStream = new MemoryStream();
+        using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var file in convertedFiles)
+            {
+                archive.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Optimal);
+            }
+        }
+        memoryStream.Position = 0;
+        return Results.File(memoryStream.ToArray(), "application/zip", "converted_images.zip");
+    }
+    finally
+    {
+        foreach (var f in tempInputs) TempFileManager.SafeDelete(f);
+        if (Directory.Exists(tempDir))
+        {
+            try { Directory.Delete(tempDir, true); } catch { }
+        }
+    }
+}).DisableAntiforgery();
+
 // PDF merge endpoint
 app.MapPost("/api/pdf/merge", async (
-    [FromForm] IFormFileCollection files,
+    [FromForm] IFormFileCollection? files,
     [FromServices] IPdfService pdfService,
     CancellationToken ct) =>
 {
-    if (files.Count < 2)
+    if (files == null || files.Count < 2)
     {
         return Results.BadRequest(new { error = "At least two PDF files are required for merging." });
     }
@@ -216,8 +407,8 @@ app.MapPost("/api/pdf/merge", async (
 
 // PDF extract endpoint
 app.MapPost("/api/pdf/extract", async (
-    [FromForm] IFormFile file,
-    [FromForm] string pageRange,
+    [FromForm] IFormFile? file,
+    [FromForm] string? pageRange,
     [FromServices] IPdfService pdfService,
     CancellationToken ct) =>
 {
@@ -253,10 +444,49 @@ app.MapPost("/api/pdf/extract", async (
     }
 }).DisableAntiforgery();
 
+// PDF insert blank page endpoint
+app.MapPost("/api/pdf/insert", async (
+    [FromForm] IFormFile? file,
+    [FromForm] int? afterPage,
+    [FromServices] IPdfService pdfService,
+    CancellationToken ct) =>
+{
+    if (file == null || file.Length == 0)
+    {
+        return Results.BadRequest(new { error = "No PDF file uploaded." });
+    }
+
+    if (afterPage == null || afterPage < 0)
+    {
+        return Results.BadRequest(new { error = "Page number must be 0 or greater." });
+    }
+
+    string tempInput = TempFileManager.CreateTempFilePath(".pdf");
+    string tempOutput = TempFileManager.CreateTempFilePath(".pdf");
+
+    try
+    {
+        await using (var stream = File.Create(tempInput))
+        {
+            await file.CopyToAsync(stream, ct);
+        }
+
+        await pdfService.InsertBlankPageAsync(tempInput, tempOutput, afterPage.Value, ct);
+
+        byte[] outputBytes = await File.ReadAllBytesAsync(tempOutput, ct);
+        return Results.File(outputBytes, "application/pdf", $"{Path.GetFileNameWithoutExtension(file.FileName)}_modified.pdf");
+    }
+    finally
+    {
+        TempFileManager.SafeDelete(tempInput);
+        TempFileManager.SafeDelete(tempOutput);
+    }
+}).DisableAntiforgery();
+
 // PDF rotate endpoint
 app.MapPost("/api/pdf/rotate", async (
-    [FromForm] IFormFile file,
-    [FromForm] int angle,
+    [FromForm] IFormFile? file,
+    [FromForm] int? angle,
     [FromForm] string? pageRange,
     [FromServices] IPdfService pdfService,
     CancellationToken ct) =>
@@ -281,7 +511,7 @@ app.MapPost("/api/pdf/rotate", async (
             await file.CopyToAsync(stream, ct);
         }
 
-        await pdfService.RotatePagesAsync(tempInput, tempOutput, (PdfRotationAngle)angle, pageRange ?? "all", ct);
+        await pdfService.RotatePagesAsync(tempInput, tempOutput, (PdfRotationAngle)angle.Value, pageRange ?? "all", ct);
 
         byte[] outputBytes = await File.ReadAllBytesAsync(tempOutput, ct);
         return Results.File(outputBytes, "application/pdf", $"{Path.GetFileNameWithoutExtension(file.FileName)}_rotated.pdf");
@@ -289,6 +519,120 @@ app.MapPost("/api/pdf/rotate", async (
     finally
     {
         TempFileManager.SafeDelete(tempInput);
+        TempFileManager.SafeDelete(tempOutput);
+    }
+}).DisableAntiforgery();
+
+// PDF encrypt endpoint
+app.MapPost("/api/pdf/encrypt", async (
+    [FromForm] IFormFileCollection? files,
+    [FromForm] string? password,
+    [FromServices] IPdfService pdfService,
+    CancellationToken ct) =>
+{
+    if (files == null || files.Count == 0)
+    {
+        return Results.BadRequest(new { error = "No PDF files uploaded." });
+    }
+
+    if (string.IsNullOrEmpty(password))
+    {
+        return Results.BadRequest(new { error = "Password cannot be empty." });
+    }
+
+    var tempFiles = new List<(string InPath, string OutPath, string OriginalName)>();
+
+    try
+    {
+        foreach (var file in files)
+        {
+            if (!file.FileName.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase)) continue;
+
+            string tempIn = TempFileManager.CreateTempFilePath(".pdf");
+            string tempOut = TempFileManager.CreateTempFilePath(".pdf");
+
+            await using (var stream = File.Create(tempIn))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+
+            tempFiles.Add((tempIn, tempOut, file.FileName));
+        }
+
+        if (tempFiles.Count == 0)
+        {
+            return Results.BadRequest(new { error = "No valid PDF documents uploaded." });
+        }
+
+        foreach (var (inPath, outPath, _) in tempFiles)
+        {
+            await pdfService.EncryptAsync(inPath, outPath, password, ct);
+        }
+
+        if (tempFiles.Count == 1)
+        {
+            byte[] singleBytes = await File.ReadAllBytesAsync(tempFiles[0].OutPath, ct);
+            string name = $"{Path.GetFileNameWithoutExtension(tempFiles[0].OriginalName)}_encrypted.pdf";
+            return Results.File(singleBytes, "application/pdf", name);
+        }
+
+        using var memoryStream = new MemoryStream();
+        using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach (var (_, outPath, originalName) in tempFiles)
+            {
+                string entryName = $"{Path.GetFileNameWithoutExtension(originalName)}_encrypted.pdf";
+                archive.CreateEntryFromFile(outPath, entryName, CompressionLevel.Optimal);
+            }
+        }
+        memoryStream.Position = 0;
+        return Results.File(memoryStream.ToArray(), "application/zip", "encrypted_pdfs.zip");
+    }
+    finally
+    {
+        foreach (var (inPath, outPath, _) in tempFiles)
+        {
+            TempFileManager.SafeDelete(inPath);
+            TempFileManager.SafeDelete(outPath);
+        }
+    }
+}).DisableAntiforgery();
+
+// Images to PDF conversion endpoint
+app.MapPost("/api/pdf/images-to-pdf", async (
+    [FromForm] IFormFileCollection? files,
+    [FromServices] IPdfService pdfService,
+    CancellationToken ct) =>
+{
+    if (files == null || files.Count == 0)
+    {
+        return Results.BadRequest(new { error = "At least one image file is required." });
+    }
+
+    var tempInputs = new List<string>();
+    string tempOutput = TempFileManager.CreateTempFilePath(".pdf");
+
+    try
+    {
+        foreach (var file in files)
+        {
+            string ext = Path.GetExtension(file.FileName);
+            string tempIn = TempFileManager.CreateTempFilePath(ext);
+            await using (var stream = File.Create(tempIn))
+            {
+                await file.CopyToAsync(stream, ct);
+            }
+            tempInputs.Add(tempIn);
+        }
+
+        await pdfService.ConvertImagesToPdfAsync(tempInputs, tempOutput, ct);
+
+        byte[] outputBytes = await File.ReadAllBytesAsync(tempOutput, ct);
+        return Results.File(outputBytes, "application/pdf", "images_converted.pdf");
+    }
+    finally
+    {
+        foreach (var f in tempInputs) TempFileManager.SafeDelete(f);
         TempFileManager.SafeDelete(tempOutput);
     }
 }).DisableAntiforgery();
@@ -365,3 +709,6 @@ public class TempFileJanitorService : BackgroundService
         }
     }
 }
+
+// Enable WebApplicationFactory referencing for integration test projects
+public partial class Program { }
