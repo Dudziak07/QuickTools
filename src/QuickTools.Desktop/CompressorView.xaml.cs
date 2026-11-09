@@ -7,13 +7,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
-using Microsoft.Win32;
-
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Win32;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Models;
 
@@ -22,10 +20,11 @@ namespace QuickTools.Desktop;
 /// <summary>
 /// A graphical WPF UserControl providing a unified, single-screen interface for mixed lossless compression of images and PDFs.
 /// </summary>
-public class CompressorView : UserControl
+public partial class CompressorView : UserControl
 {
     private readonly IFileCompressionService _compressionService;
     private readonly IVideoService _videoService;
+
     private static readonly HashSet<string> SupportedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga", ".heic"
@@ -51,28 +50,11 @@ public class CompressorView : UserControl
         ".mp4"
     };
 
-    private ListBox _fileListBox = null!;
     private readonly List<string> _files = new();
     private readonly Dictionary<string, CompressionRowState> _states = new();
-    
-    private TextBox _destDirTxt = null!;
-    private CheckBox _stripMetadataCheck = null!;
-    private Slider _compRatioSlider = null!;
-    private TextBlock _compRatioLabel = null!;
-    private TextBlock _dragDropWatermark = null!;
-    private ProgressBar _overallBar = null!;
-    private TextBlock _overallText = null!;
-    private Button _compressBtn = null!;
-    private Button _addBtn = null!;
-    private Button _addFolderBtn = null!;
-    private Button _clearBtn = null!;
-
-    private TextBlock _titleText = null!;
-    private TextBlock _subtitleText = null!;
-
     private bool _isProcessing;
 
-    private class CompressionRowState
+    private sealed class CompressionRowState
     {
         public Grid RowGrid { get; set; } = null!;
         public TextBlock ResultSizeText { get; set; } = null!;
@@ -83,242 +65,36 @@ public class CompressorView : UserControl
 
     public CompressorView()
     {
+        InitializeComponent();
+
         _compressionService = App.Services.GetRequiredService<IFileCompressionService>();
         _videoService = App.Services.GetRequiredService<IVideoService>();
 
-        SetResourceReference(BackgroundProperty, "WindowBgBrush");
-        SetResourceReference(ForegroundProperty, "TextWhiteBrush");
+        StyleListBox(FileListBox);
 
-        CreateMainLayout();
+        DestDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
 
         ThemeAndLocaleManager.ResourceChanged += RefreshLocalization;
         RefreshLocalization();
     }
 
-    private void CreateMainLayout()
-    {
-        var rootGrid = new Grid { Margin = new Thickness(10) };
-        rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Header
-        rootGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // Workspace
-        rootGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // Compress button
-
-        // Header Panel
-        var headerPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 15) };
-        _titleText = new TextBlock
-        {
-            FontSize = 24,
-            FontWeight = FontWeights.Bold
-        };
-        _titleText.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-
-        _subtitleText = new TextBlock
-        {
-            FontSize = 11,
-            Margin = new Thickness(2, 2, 0, 0)
-        };
-        _subtitleText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
-
-        headerPanel.Children.Add(_titleText);
-        headerPanel.Children.Add(_subtitleText);
-        Grid.SetRow(headerPanel, 0);
-        rootGrid.Children.Add(headerPanel);
-
-        // Workspace Split Grid (Left / Right)
-        var workspaceGrid = new Grid();
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(15, GridUnitType.Pixel) });
-        workspaceGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(280, GridUnitType.Pixel) });
-
-        // Left side: File List Panel
-        var fileListGrid = new Grid();
-        fileListGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); // File Toolbar
-        fileListGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) }); // List
-        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        fileListGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(80, GridUnitType.Pixel) });
-
-        // File Toolbar
-        var fileToolbar = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 5) };
-        _addBtn = new Button { Margin = new Thickness(0, 0, 5, 0) };
-        StyleButton(_addBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
-        _addBtn.Click += OnAddFilesClicked;
-
-        _addFolderBtn = new Button { Margin = new Thickness(0, 0, 5, 0) };
-        StyleButton(_addFolderBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
-        _addFolderBtn.Click += OnAddFolderClicked;
-
-        _clearBtn = new Button();
-        StyleButton(_clearBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
-        _clearBtn.Click += (s, e) => { _files.Clear(); _states.Clear(); UpdateFileList(); };
-
-        fileToolbar.Children.Add(_addBtn);
-        fileToolbar.Children.Add(_addFolderBtn);
-        fileToolbar.Children.Add(_clearBtn);
-        Grid.SetRow(fileToolbar, 0);
-        Grid.SetColumn(fileToolbar, 0);
-        fileListGrid.Children.Add(fileToolbar);
-
-        // ListBox Wrapper (to overlay Watermark text)
-        var listWrapper = new Grid { Margin = new Thickness(0, 5, 10, 5) };
-        _fileListBox = new ListBox { AllowDrop = true };
-        StyleListBox(_fileListBox);
-        _fileListBox.DragOver += OnDragOverCheck;
-        _fileListBox.Drop += OnFileListDrop;
-        listWrapper.Children.Add(_fileListBox);
-
-        _dragDropWatermark = new TextBlock
-        {
-            FontSize = 14,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Opacity = 0.4,
-            IsHitTestVisible = false
-        };
-        _dragDropWatermark.SetResourceReference(TextBlock.TextProperty, "DragDropPrompt");
-        _dragDropWatermark.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
-        listWrapper.Children.Add(_dragDropWatermark);
-        Grid.SetRow(listWrapper, 1);
-        Grid.SetColumn(listWrapper, 0);
-        fileListGrid.Children.Add(listWrapper);
-
-        // Side Action Buttons (Remove)
-        var removePanel = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(5, 5, 5, 0) };
-        var removeBtn = new Button { Margin = new Thickness(0, 0, 0, 5) };
-        StyleButton(removeBtn, "ButtonRedBgBrush", "ButtonRedTextBrush", "ButtonRedHoverBgBrush");
-        removeBtn.SetResourceReference(ContentControl.ContentProperty, "PdfMergeRemove");
-        removeBtn.Click += OnRemoveClicked;
-        removePanel.Children.Add(removeBtn);
-        Grid.SetRow(removePanel, 1);
-        Grid.SetColumn(removePanel, 1);
-        fileListGrid.Children.Add(removePanel);
-
-        Grid.SetColumn(fileListGrid, 0);
-        workspaceGrid.Children.Add(fileListGrid);
-
-        // Right side: Options and overall progress ScrollViewer
-        var rightScrollView = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        var rightPanel = new StackPanel();
-
-        // 1. Options Card
-        var optionsPanel = new StackPanel();
-        var optHeader = new TextBlock { FontSize = 10, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) };
-        optHeader.SetResourceReference(TextBlock.TextProperty, "CompHeaderOptions");
-        optHeader.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-        optionsPanel.Children.Add(optHeader);
-
-        var infoText = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 11, Margin = new Thickness(0, 5, 0, 5), Opacity = 0.7 };
-        infoText.SetResourceReference(TextBlock.TextProperty, "CompInfoLossless");
-        infoText.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
-        optionsPanel.Children.Add(infoText);
-
-        _stripMetadataCheck = new CheckBox { IsChecked = true, Margin = new Thickness(0, 8, 0, 2) };
-        _stripMetadataCheck.SetResourceReference(CheckBox.ContentProperty, "CompLabelStrip");
-        _stripMetadataCheck.SetResourceReference(CheckBox.ForegroundProperty, "TextWhiteBrush");
-        optionsPanel.Children.Add(_stripMetadataCheck);
-
-        // Compression Ratio Slider
-        _compRatioLabel = new TextBlock { FontSize = 11, Margin = new Thickness(0, 10, 0, 2) };
-        _compRatioLabel.SetResourceReference(TextBlock.ForegroundProperty, "TextWhiteBrush");
-        optionsPanel.Children.Add(_compRatioLabel);
-
-        _compRatioSlider = new Slider
-        {
-            Minimum = 1,
-            Maximum = 100,
-            Value = 50,
-            IsSnapToTickEnabled = true,
-            TickFrequency = 1,
-            Margin = new Thickness(0, 2, 0, 8)
-        };
-        _compRatioSlider.ValueChanged += (s, e) => UpdateRatioLabelText();
-        optionsPanel.Children.Add(_compRatioSlider);
-
-        var optionsCard = CreateControlContainer(optionsPanel);
-        optionsCard.Margin = new Thickness(0, 0, 0, 10);
-        rightPanel.Children.Add(optionsCard);
-
-        // 2. Destination Directory Card
-        var destPanel = new StackPanel();
-        var destHeader = new TextBlock { FontSize = 10, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 8) };
-        destHeader.SetResourceReference(TextBlock.TextProperty, "CompHeaderDest");
-        destHeader.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
-        destPanel.Children.Add(destHeader);
-
-        var destGrid = new Grid();
-        destGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        destGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        _destDirTxt = new TextBox { Text = ThemeAndLocaleManager.DefaultOutputDir, Padding = new Thickness(5), VerticalAlignment = VerticalAlignment.Center };
-        _destDirTxt.SetResourceReference(TextBox.BackgroundProperty, "InputBgBrush");
-        _destDirTxt.SetResourceReference(TextBox.ForegroundProperty, "TextWhiteBrush");
-        _destDirTxt.SetResourceReference(TextBox.BorderBrushProperty, "BorderBrush");
-        Grid.SetColumn(_destDirTxt, 0);
-        destGrid.Children.Add(_destDirTxt);
-
-        var browseBtn = new Button { Margin = new Thickness(5, 0, 0, 0), Width = 40 };
-        StyleButton(browseBtn, "ButtonBgBrush", "ButtonTextBrush", "ButtonHoverBgBrush");
-        browseBtn.SetResourceReference(ContentControl.ContentProperty, "BrowseFolder");
-        browseBtn.Click += (s, e) => {
-            var dlg = new OpenFolderDialog { InitialDirectory = _destDirTxt.Text };
-            if (dlg.ShowDialog() == true) _destDirTxt.Text = dlg.FolderName;
-        };
-        Grid.SetColumn(browseBtn, 1);
-        destGrid.Children.Add(browseBtn);
-        destPanel.Children.Add(destGrid);
-
-        var destCard = CreateControlContainer(destPanel);
-        destCard.Margin = new Thickness(0, 0, 0, 10);
-        rightPanel.Children.Add(destCard);
-
-        // 3. Overall Progress Card
-        var progressPanel = new StackPanel { Margin = new Thickness(5, 5, 5, 0) };
-        _overallText = new TextBlock { FontSize = 11, Margin = new Thickness(0, 0, 0, 5) };
-        _overallText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
-        _overallText.SetResourceReference(TextBlock.TextProperty, "ProgressIdle");
-        progressPanel.Children.Add(_overallText);
-
-        _overallBar = new ProgressBar { Height = 10, Minimum = 0, Maximum = 100, Value = 0 };
-        _overallBar.SetResourceReference(ProgressBar.BackgroundProperty, "InputBgBrush");
-        _overallBar.SetResourceReference(ProgressBar.ForegroundProperty, "AccentBrush");
-        _overallBar.SetResourceReference(ProgressBar.BorderBrushProperty, "BorderBrush");
-        progressPanel.Children.Add(_overallBar);
-        rightPanel.Children.Add(progressPanel);
-
-        rightScrollView.Content = rightPanel;
-        Grid.SetColumn(rightScrollView, 2);
-        workspaceGrid.Children.Add(rightScrollView);
-
-        Grid.SetRow(workspaceGrid, 1);
-        rootGrid.Children.Add(workspaceGrid);
-
-        // Action Button
-        _compressBtn = new Button { Height = 45, FontSize = 14, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 10, 0, 0) };
-        StyleButton(_compressBtn, "AccentBrush", "TextWhiteBrush", "AccentHoverBrush");
-        _compressBtn.SetResourceReference(ContentControl.ContentProperty, "CompBtn");
-        _compressBtn.Click += OnCompressClicked;
-        Grid.SetRow(_compressBtn, 2);
-        rootGrid.Children.Add(_compressBtn);
-
-        Content = rootGrid;
-    }
-
     private void RefreshLocalization()
     {
-        _titleText.Text = TryFindResource("CompTitle") as string ?? "FILE COMPRESSOR";
-        _subtitleText.Text = TryFindResource("CompSubtitle") as string ?? "Lossless compression for images and PDF documents to reduce file size.";
+        TitleText.Text = TryFindResource("CompTitle") as string ?? "FILE COMPRESSOR";
+        SubtitleText.Text = TryFindResource("CompSubtitle") as string ?? "Lossless compression for images and PDF documents to reduce file size.";
 
-        _addBtn.Content = TryFindResource("AddFiles") as string ?? "Add Files...";
-        _addFolderBtn.Content = TryFindResource("AddFolder") as string ?? "Add Folder...";
-        _clearBtn.Content = TryFindResource("ClearList") as string ?? "Clear List";
+        AddBtn.Content = TryFindResource("AddFiles") as string ?? "Add Files...";
+        AddFolderBtn.Content = TryFindResource("AddFolder") as string ?? "Add Folder...";
+        ClearBtn.Content = TryFindResource("ClearList") as string ?? "Clear List";
 
         if (!_isProcessing)
         {
-            _overallText.Text = TryFindResource("ProgressIdle") as string ?? "Overall Progress: Idle";
+            OverallText.Text = TryFindResource("ProgressIdle") as string ?? "Overall Progress: Idle";
         }
 
-        // Repopulate default destination folder if appropriate
-        if (string.IsNullOrWhiteSpace(_destDirTxt?.Text) || _destDirTxt.Text == Environment.GetFolderPath(Environment.SpecialFolder.Desktop))
+        if (string.IsNullOrWhiteSpace(DestDirTxt?.Text) || DestDirTxt.Text == Environment.GetFolderPath(Environment.SpecialFolder.Desktop))
         {
-            if (_destDirTxt != null) _destDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
+            if (DestDirTxt != null) DestDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
         }
 
         UpdateRatioLabelText();
@@ -327,12 +103,12 @@ public class CompressorView : UserControl
 
     private void UpdateFileList()
     {
-        _fileListBox.Items.Clear();
+        FileListBox.Items.Clear();
         foreach (var file in _files)
         {
-            _fileListBox.Items.Add(_states[file].RowGrid);
+            FileListBox.Items.Add(_states[file].RowGrid);
         }
-        _dragDropWatermark.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DragDropWatermark.Visibility = _files.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private static string FormatSize(long bytes)
@@ -341,7 +117,6 @@ public class CompressorView : UserControl
         return len > 1024 * 1024 ? $"{(len / (1024 * 1024)):F1} MB" : $"{(len / 1024):F0} KB";
     }
 
-    // LIST POPULATION HANDLERS
     private void OnAddFilesClicked(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
@@ -364,7 +139,7 @@ public class CompressorView : UserControl
             try
             {
                 var files = Directory.GetFiles(dlg.FolderName, "*.*", SearchOption.AllDirectories)
-                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                    .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ||
                                 SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
                                 SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
                                 SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
@@ -439,7 +214,6 @@ public class CompressorView : UserControl
             ProgressBar = pBar
         };
 
-        // Construct grid row layout once
         var rowGrid = new Grid { Margin = new Thickness(0, 2, 0, 2) };
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) }); // Name
         rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(75, GridUnitType.Pixel) });  // Original
@@ -507,7 +281,7 @@ public class CompressorView : UserControl
 
     private void OnRemoveClicked(object sender, RoutedEventArgs e)
     {
-        int idx = _fileListBox.SelectedIndex;
+        int idx = FileListBox.SelectedIndex;
         if (idx >= 0 && idx < _files.Count)
         {
             string path = _files[idx];
@@ -516,12 +290,32 @@ public class CompressorView : UserControl
             UpdateFileList();
             if (_files.Count > 0)
             {
-                _fileListBox.SelectedIndex = Math.Min(idx, _files.Count - 1);
+                FileListBox.SelectedIndex = Math.Min(idx, _files.Count - 1);
             }
         }
     }
 
-    // BATCH COMPRESSION COORDINATOR
+    private void OnClearClicked(object sender, RoutedEventArgs e)
+    {
+        _files.Clear();
+        _states.Clear();
+        UpdateFileList();
+    }
+
+    private void OnBrowseDestClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { InitialDirectory = DestDirTxt.Text };
+        if (dlg.ShowDialog() == true)
+        {
+            DestDirTxt.Text = dlg.FolderName;
+        }
+    }
+
+    private void OnCompRatioSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        UpdateRatioLabelText();
+    }
+
     private async void OnCompressClicked(object sender, RoutedEventArgs e)
     {
         if (_files.Count == 0)
@@ -531,7 +325,7 @@ public class CompressorView : UserControl
             return;
         }
 
-        string destDir = _destDirTxt.Text;
+        string destDir = DestDirTxt.Text;
         if (string.IsNullOrWhiteSpace(destDir))
         {
             MessageBox.Show(TryFindResource("MsgSelectDest") as string ?? "Please select a destination path.",
@@ -545,13 +339,12 @@ public class CompressorView : UserControl
         int completed = 0;
         var errors = new ConcurrentBag<(string File, string Error)>();
 
-        _overallBar.Value = 0;
-        _overallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", 0, 0, total);
+        OverallBar.Value = 0;
+        OverallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", 0, 0, total);
 
-        bool stripMetadata = _stripMetadataCheck.IsChecked == true;
-        int compressionRatio = (int)_compRatioSlider.Value;
+        bool stripMetadata = StripMetadataCheck.IsChecked == true;
+        int compressionRatio = (int)CompRatioSlider.Value;
 
-        // If there are MP4 files, check if FFmpeg is available
         bool hasVideos = _files.Any(f => f.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
         if (hasVideos && !_videoService.IsAvailable())
         {
@@ -651,8 +444,8 @@ public class CompressorView : UserControl
                     Dispatcher.Invoke(() =>
                     {
                         double overallPct = (double)completed / total * 100;
-                        _overallBar.Value = overallPct;
-                        _overallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", (int)overallPct, completed, total);
+                        OverallBar.Value = overallPct;
+                        OverallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", (int)overallPct, completed, total);
                     });
                 }
             });
@@ -681,7 +474,6 @@ public class CompressorView : UserControl
         }
     }
 
-    // DRAG AND DROP DETECTION
     private void OnDragOverCheck(object sender, DragEventArgs e)
     {
         if (e.Data.GetDataPresent(DataFormats.FileDrop)) e.Effects = DragDropEffects.Copy;
@@ -700,7 +492,7 @@ public class CompressorView : UserControl
                     try
                     {
                         var dirFiles = Directory.GetFiles(path, "*.*", SearchOption.AllDirectories)
-                            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                            .Where(f => f.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ||
                                         SupportedImageExtensions.Contains(Path.GetExtension(f)) ||
                                         SupportedOfficeExtensions.Contains(Path.GetExtension(f)) ||
                                         SupportedCodeExtensions.Contains(Path.GetExtension(f)) ||
@@ -710,7 +502,7 @@ public class CompressorView : UserControl
                     }
                     catch { }
                 }
-                else if (File.Exists(path) && (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) || 
+                else if (File.Exists(path) && (path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) ||
                                               SupportedImageExtensions.Contains(Path.GetExtension(path)) ||
                                               SupportedOfficeExtensions.Contains(Path.GetExtension(path)) ||
                                               SupportedCodeExtensions.Contains(Path.GetExtension(path)) ||
@@ -724,24 +516,16 @@ public class CompressorView : UserControl
         }
     }
 
-    // COMPONENT LOCKING & STYLING HELPERS
     private void LockUi(bool locked)
     {
         _isProcessing = locked;
-        _compressBtn.IsEnabled = !locked;
-        _addBtn.IsEnabled = !locked;
-        _addFolderBtn.IsEnabled = !locked;
-        _clearBtn.IsEnabled = !locked;
-        _destDirTxt.IsEnabled = !locked;
-        _stripMetadataCheck.IsEnabled = !locked;
-        _compRatioSlider.IsEnabled = !locked;
-    }
-
-    private static Border CreateControlContainer(UIElement content)
-    {
-        var border = new Border { Padding = new Thickness(15), Child = content };
-        border.SetResourceReference(Border.BackgroundProperty, "CardBgBrush");
-        return border;
+        CompressBtn.IsEnabled = !locked;
+        AddBtn.IsEnabled = !locked;
+        AddFolderBtn.IsEnabled = !locked;
+        ClearBtn.IsEnabled = !locked;
+        DestDirTxt.IsEnabled = !locked;
+        StripMetadataCheck.IsEnabled = !locked;
+        CompRatioSlider.IsEnabled = !locked;
     }
 
     private static void StyleListBox(ListBox listBox)
@@ -781,41 +565,12 @@ public class CompressorView : UserControl
         listBox.ItemContainerStyle = style;
     }
 
-    private static void StyleButton(Button btn, string bgKey, string fgKey, string hoverBgKey)
-    {
-        btn.SetResourceReference(Button.BackgroundProperty, bgKey);
-        btn.SetResourceReference(Button.ForegroundProperty, fgKey);
-        btn.BorderThickness = new Thickness(0);
-        btn.Padding = new Thickness(15, 6, 15, 6);
-        btn.FontWeight = FontWeights.Bold;
-        btn.Cursor = Cursors.Hand;
-
-        var template = new ControlTemplate(typeof(Button));
-        var borderFactory = new FrameworkElementFactory(typeof(Border)) { Name = "ButtonBorder" };
-        borderFactory.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-
-        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenterFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenterFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-        presenterFactory.SetValue(ContentPresenter.MarginProperty, new TemplateBindingExtension(Button.PaddingProperty));
-
-        borderFactory.AppendChild(presenterFactory);
-        template.VisualTree = borderFactory;
-
-        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension(hoverBgKey), "ButtonBorder"));
-        template.Triggers.Add(hoverTrigger);
-
-        btn.Template = template;
-    }
-
     private void UpdateRatioLabelText()
     {
-        if (_compRatioLabel != null && _compRatioSlider != null)
+        if (CompRatioLabel != null && CompRatioSlider != null)
         {
             string template = TryFindResource("CompRatioLabel") as string ?? "Compression Ratio: {0}%";
-            _compRatioLabel.Text = string.Format(template, (int)_compRatioSlider.Value);
+            CompRatioLabel.Text = string.Format(template, (int)CompRatioSlider.Value);
         }
     }
 }
