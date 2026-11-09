@@ -1,7 +1,7 @@
 # ------------------------------------------------------------
 # 1. Frontend Build Stage (React + Vite)
 # ------------------------------------------------------------
-FROM node:22-alpine AS client-build
+FROM node:24-alpine AS client-build
 WORKDIR /app/src/QuickTools.Web/client
 
 # Install pnpm and dependencies
