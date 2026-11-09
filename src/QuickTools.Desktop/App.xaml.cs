@@ -7,28 +7,32 @@ using QuickTools.Core.Extensions;
 namespace QuickTools.Desktop;
 
 /// <summary>
-/// Main application entry point for the WPF Desktop UI with Dependency Injection.
+/// Interaction logic for App.xaml and main WPF application lifecycle.
 /// </summary>
-public class App : Application
+public partial class App : Application
 {
     public static IServiceProvider Services { get; private set; } = null!;
 
-    [STAThread]
-    public static void Main()
+    protected override void OnStartup(StartupEventArgs e)
     {
-        // Purge any temporary files left from previously terminated sessions
+        base.OnStartup(e);
+
         TempFileManager.CleanupOrphanedFiles();
 
         var serviceCollection = new ServiceCollection();
         ConfigureServices(serviceCollection);
         Services = serviceCollection.BuildServiceProvider();
 
-        var app = new App();
-        app.Exit += (_, _) => TempFileManager.CleanupOrphanedFiles();
-        AppDomain.CurrentDomain.ProcessExit += (_, _) => TempFileManager.CleanupOrphanedFiles();
-
         ThemeAndLocaleManager.Initialize();
-        app.Run(new MainWindow());
+
+        var mainWindow = new MainWindow();
+        mainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        TempFileManager.CleanupOrphanedFiles();
+        base.OnExit(e);
     }
 
     private static void ConfigureServices(IServiceCollection services)
@@ -36,4 +40,3 @@ public class App : Application
         services.AddQuickToolsCore();
     }
 }
-

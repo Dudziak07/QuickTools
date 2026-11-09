@@ -1,6 +1,6 @@
 using System.Windows.Controls;
 
-namespace QuickTools.Desktop;
+namespace QuickTools.Desktop.Views;
 
 /// <summary>
 /// Holds references to the visual controls within a single file row in the GUI scrollable list.

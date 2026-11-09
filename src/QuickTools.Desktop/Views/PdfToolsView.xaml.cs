@@ -11,7 +11,7 @@ using Microsoft.Win32;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Models;
 
-namespace QuickTools.Desktop;
+namespace QuickTools.Desktop.Views;
 
 /// <summary>
 /// A graphical WPF user control providing an interface for all PDF-related operations.

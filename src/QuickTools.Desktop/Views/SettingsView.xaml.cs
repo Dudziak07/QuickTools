@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
 
-namespace QuickTools.Desktop;
+namespace QuickTools.Desktop.Views;
 
 /// <summary>
 /// Code-behind for the declarative XAML settings interface.

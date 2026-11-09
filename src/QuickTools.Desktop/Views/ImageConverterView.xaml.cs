@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
 using QuickTools.Core.Abstractions;
 
-namespace QuickTools.Desktop;
+namespace QuickTools.Desktop.Views;
 
 /// <summary>
 /// A graphical WPF UserControl providing the interface for bulk image format conversions.

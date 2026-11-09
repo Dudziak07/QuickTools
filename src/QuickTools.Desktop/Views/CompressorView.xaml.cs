@@ -15,7 +15,7 @@ using Microsoft.Win32;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Models;
 
-namespace QuickTools.Desktop;
+namespace QuickTools.Desktop.Views;
 
 /// <summary>
 /// A graphical WPF UserControl providing a unified, single-screen interface for mixed lossless compression of images and PDFs.

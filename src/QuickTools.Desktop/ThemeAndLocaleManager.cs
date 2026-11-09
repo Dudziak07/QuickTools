@@ -145,9 +145,21 @@ public static class ThemeAndLocaleManager
             // Ensure Control Styles dictionary is loaded
             if (_stylesDictionary == null)
             {
-                var stylesUri = new Uri("pack://application:,,,/QuickTools;component/Themes/Styles.xaml", UriKind.Absolute);
-                _stylesDictionary = new ResourceDictionary { Source = stylesUri };
-                merged.Add(_stylesDictionary);
+                foreach (var dict in merged)
+                {
+                    if (dict.Source != null && dict.Source.ToString().EndsWith("Themes/Styles.xaml", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _stylesDictionary = dict;
+                        break;
+                    }
+                }
+
+                if (_stylesDictionary == null)
+                {
+                    var stylesUri = new Uri("pack://application:,,,/QuickTools;component/Themes/Styles.xaml", UriKind.Absolute);
+                    _stylesDictionary = new ResourceDictionary { Source = stylesUri };
+                    merged.Add(_stylesDictionary);
+                }
             }
         }
 
