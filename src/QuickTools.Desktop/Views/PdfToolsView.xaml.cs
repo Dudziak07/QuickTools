@@ -11,6 +11,7 @@ using Microsoft.Win32;
 using MagickFormat = ImageMagick.MagickFormat;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Models;
+using QuickTools.Desktop.ViewModels;
 
 namespace QuickTools.Desktop.Views;
 
@@ -19,6 +20,8 @@ namespace QuickTools.Desktop.Views;
 /// </summary>
 public partial class PdfToolsView : UserControl
 {
+    public PdfToolsViewModel ViewModel { get; }
+
     private readonly IPdfService _pdfService;
 
     private readonly List<string> _mergeFiles = new();
@@ -35,6 +38,8 @@ public partial class PdfToolsView : UserControl
         InitializeComponent();
 
         _pdfService = App.Services.GetRequiredService<IPdfService>();
+        ViewModel = App.Services.GetRequiredService<PdfToolsViewModel>();
+        DataContext = ViewModel;
 
         StyleListBox(MergeListBox);
         StyleListBox(EncryptListBox);

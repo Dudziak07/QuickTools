@@ -3,6 +3,7 @@ using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using QuickTools.Core.Common;
 using QuickTools.Core.Extensions;
+using QuickTools.Desktop.ViewModels;
 
 namespace QuickTools.Desktop;
 
@@ -38,5 +39,11 @@ public partial class App : Application
     private static void ConfigureServices(IServiceCollection services)
     {
         services.AddQuickToolsCore();
+
+        // Register ViewModels for MVVM views
+        services.AddTransient<SettingsViewModel>();
+        services.AddTransient<CompressorViewModel>();
+        services.AddTransient<ImageConverterViewModel>();
+        services.AddTransient<PdfToolsViewModel>();
     }
 }

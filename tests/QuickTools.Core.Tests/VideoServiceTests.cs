@@ -38,4 +38,21 @@ public class VideoServiceTests
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _videoService.CompressVideoAsync(source, dest, new CompressionOptions()));
     }
+
+    [Fact]
+    public async Task CompressVideoAsync_ThrowsOnNullOptions()
+    {
+        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            _videoService.CompressVideoAsync("source.mp4", "dest.mp4", null!));
+    }
+
+    [Fact]
+    public void GetExecutablePath_ReturnsPathOrNullWithoutException()
+    {
+        string? path = _videoService.GetExecutablePath();
+        if (path != null)
+        {
+            Assert.True(File.Exists(path));
+        }
+    }
 }

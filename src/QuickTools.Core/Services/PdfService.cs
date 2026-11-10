@@ -738,7 +738,7 @@ public class PdfService : IPdfService
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
-        ArgumentNullException.ThrowIfNull(password);
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
 
         if (!File.Exists(sourceFile))
         {

@@ -303,4 +303,105 @@ public class PdfServiceTests : IDisposable
         Assert.NotEmpty(resultImages);
         Assert.True(File.Exists(resultImages[0]));
     }
+
+    [Fact]
+    public async Task MergeAsync_LessThanTwoFiles_ThrowsArgumentException()
+    {
+        string p1 = CreateSamplePdf("single_for_merge.pdf", 1);
+        string output = Path.Combine(_tempDir, "merged_fail.pdf");
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _sut.MergeAsync(new[] { p1 }, output));
+    }
+
+    [Fact]
+    public async Task MergeAsync_NonExistentFile_ThrowsFileNotFoundException()
+    {
+        string p1 = CreateSamplePdf("merge_valid.pdf", 1);
+        string missing = Path.Combine(_tempDir, "missing.pdf");
+        string output = Path.Combine(_tempDir, "merged_fail2.pdf");
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            _sut.MergeAsync(new[] { p1, missing }, output));
+    }
+
+    [Fact]
+    public async Task ExtractPagesAsync_NonExistentFile_ThrowsFileNotFoundException()
+    {
+        string missing = Path.Combine(_tempDir, "missing.pdf");
+        string output = Path.Combine(_tempDir, "extracted_fail.pdf");
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            _sut.ExtractPagesAsync(missing, output, "1-2"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("invalid_range")]
+    public async Task ExtractPagesAsync_InvalidOrEmptyRange_ThrowsArgumentException(string range)
+    {
+        string input = CreateSamplePdf("to_extract_fail.pdf", 2);
+        string output = Path.Combine(_tempDir, "extracted_fail_range.pdf");
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _sut.ExtractPagesAsync(input, output, range));
+    }
+
+    [Fact]
+    public async Task InsertBlankPageAsync_NegativePage_ThrowsArgumentOutOfRangeException()
+    {
+        string input = CreateSamplePdf("to_insert_fail.pdf", 2);
+        string output = Path.Combine(_tempDir, "inserted_fail.pdf");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _sut.InsertBlankPageAsync(input, output, -1));
+    }
+
+    [Fact]
+    public async Task DecryptAsync_WrongPassword_ThrowsException()
+    {
+        string input = CreateSamplePdf("to_encrypt_fail.pdf", 2);
+        string encrypted = Path.Combine(_tempDir, "encrypted_fail.pdf");
+        await _sut.EncryptAsync(input, encrypted, "CorrectPassword123");
+
+        string decrypted = Path.Combine(_tempDir, "decrypted_fail.pdf");
+
+        await Assert.ThrowsAnyAsync<Exception>(() =>
+            _sut.DecryptAsync(encrypted, decrypted, "WrongPassword"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("  ")]
+    public async Task DecryptAsync_EmptyPassword_ThrowsArgumentException(string pwd)
+    {
+        string encrypted = CreateSamplePdf("to_decrypt_empty_pwd.pdf", 1);
+        string decrypted = Path.Combine(_tempDir, "dec.pdf");
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _sut.DecryptAsync(encrypted, decrypted, pwd));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public async Task SplitPdfAsync_InvalidPagesPerSplit_ThrowsArgumentOutOfRangeException(int splitCount)
+    {
+        string input = CreateSamplePdf("to_split_invalid.pdf", 3);
+        string splitDir = Path.Combine(_tempDir, "split_invalid");
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
+            _sut.SplitPdfAsync(input, splitDir, splitCount));
+    }
+
+    [Fact]
+    public async Task ConvertPdfToImagesAsync_NonExistentFile_ThrowsFileNotFoundException()
+    {
+        string missing = Path.Combine(_tempDir, "missing.pdf");
+        string outDir = Path.Combine(_tempDir, "missing_images");
+
+        await Assert.ThrowsAsync<FileNotFoundException>(() =>
+            _sut.ConvertPdfToImagesAsync(missing, outDir, MagickFormat.Png));
+    }
 }

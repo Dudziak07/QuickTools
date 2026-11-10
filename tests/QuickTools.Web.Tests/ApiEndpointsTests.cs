@@ -331,4 +331,169 @@ public class ApiEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
             }
         }
     }
+
+    [Fact]
+    public async Task Compress_EmptyFileContent_ReturnsBadRequest()
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(Array.Empty<byte>()), "file", "empty.svg");
+
+        var response = await _client.PostAsync("/api/compress", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Compress_UnsupportedFormat_ReturnsBadRequest()
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(new byte[] { 1, 2, 3 }), "file", "archive.xyz");
+
+        var response = await _client.PostAsync("/api/compress", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CompressBatch_NoFiles_ReturnsBadRequest()
+    {
+        using var content = new MultipartFormDataContent();
+        var response = await _client.PostAsync("/api/compress/batch", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CompressBatch_OnlyUnsupportedFiles_ReturnsBadRequest()
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(new byte[] { 1, 2 }), "files", "app.exe");
+        content.Add(new ByteArrayContent(new byte[] { 3, 4 }), "files", "dump.bin");
+
+        var response = await _client.PostAsync("/api/compress/batch", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Convert_InvalidTargetFormat_ReturnsBadRequest()
+    {
+        byte[] png = CreateSampleImageBytes(MagickFormat.Png);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(png), "file", "photo.png");
+        content.Add(new StringContent("InvalidFormatXYZ"), "targetFormat");
+
+        var response = await _client.PostAsync("/api/convert", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Convert_UnsupportedSourceFormat_ReturnsBadRequest()
+    {
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(new byte[] { 1, 2, 3 }), "file", "document.docx");
+        content.Add(new StringContent("WebP"), "targetFormat");
+
+        var response = await _client.PostAsync("/api/convert", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PdfMerge_FewerThanTwoFiles_ReturnsBadRequest()
+    {
+        byte[] pdf = CreateSamplePdfBytes(1);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "files", "single.pdf");
+
+        var response = await _client.PostAsync("/api/pdf/merge", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PdfExtract_MissingPageRange_ReturnsBadRequest()
+    {
+        byte[] pdf = CreateSamplePdfBytes(2);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "file", "doc.pdf");
+
+        var response = await _client.PostAsync("/api/pdf/extract", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task PdfInsert_InvalidPageNumber_ReturnsBadRequest()
+    {
+        byte[] pdf = CreateSamplePdfBytes(2);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "file", "doc.pdf");
+        content.Add(new StringContent("-1"), "afterPage");
+
+        var response = await _client.PostAsync("/api/pdf/insert", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(45)]
+    [InlineData(120)]
+    [InlineData(0)]
+    public async Task PdfRotate_InvalidAngle_ReturnsBadRequest(int angle)
+    {
+        byte[] pdf = CreateSamplePdfBytes(1);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "file", "doc.pdf");
+        content.Add(new StringContent(angle.ToString()), "angle");
+
+        var response = await _client.PostAsync("/api/pdf/rotate", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task PdfEncrypt_EmptyPassword_ReturnsBadRequest(string pwd)
+    {
+        byte[] pdf = CreateSamplePdfBytes(1);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "files", "doc.pdf");
+        content.Add(new StringContent(pwd), "password");
+
+        var response = await _client.PostAsync("/api/pdf/encrypt", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-5)]
+    public async Task PdfSplit_InvalidPagesPerSplit_ReturnsBadRequest(int pages)
+    {
+        byte[] pdf = CreateSamplePdfBytes(2);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "file", "doc.pdf");
+        content.Add(new StringContent(pages.ToString()), "pagesPerSplit");
+
+        var response = await _client.PostAsync("/api/pdf/split", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task PdfDecrypt_EmptyPassword_ReturnsBadRequest(string pwd)
+    {
+        byte[] pdf = CreateSamplePdfBytes(1);
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "files", "doc.pdf");
+        content.Add(new StringContent(pwd), "password");
+
+        var response = await _client.PostAsync("/api/pdf/decrypt", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ConcurrentRequests_ProcessedGracefully()
+    {
+        var tasks = Enumerable.Range(0, 10).Select(_ => _client.GetAsync("/api/health")).ToList();
+        var responses = await Task.WhenAll(tasks);
+
+        foreach (var resp in responses)
+        {
+            Assert.True(resp.StatusCode == HttpStatusCode.OK || resp.StatusCode == HttpStatusCode.TooManyRequests);
+        }
+    }
 }

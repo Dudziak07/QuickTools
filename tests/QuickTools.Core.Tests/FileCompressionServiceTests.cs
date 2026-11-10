@@ -167,5 +167,102 @@ public class FileCompressionServiceTests : IDisposable
         await Assert.ThrowsAsync<FileNotFoundException>(() =>
             _sut.CompressAsync(nonExistent, dest, new CompressionOptions()));
     }
+
+    [Theory]
+    [InlineData(null, "out.png")]
+    [InlineData("", "out.png")]
+    [InlineData("in.png", null)]
+    [InlineData("in.png", "")]
+    public async Task CompressAsync_InvalidPaths_ThrowsArgumentException(string? src, string? dst)
+    {
+        await Assert.ThrowsAnyAsync<ArgumentException>(() =>
+            _sut.CompressAsync(src!, dst!, new CompressionOptions()));
+    }
+
+    [Fact]
+    public async Task CompressAsync_NullOptions_ThrowsArgumentNullException()
+    {
+        string src = Path.Combine(_tempDir, "sample.json");
+        await File.WriteAllTextAsync(src, "{}");
+        string dst = Path.Combine(_tempDir, "out.json");
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            _sut.CompressAsync(src, dst, null!));
+    }
+
+    [Fact]
+    public async Task CompressAsync_UnsupportedExtension_ThrowsNotSupportedException()
+    {
+        string unsupported = Path.Combine(_tempDir, "payload.bin");
+        await File.WriteAllBytesAsync(unsupported, new byte[] { 1, 2, 3, 4 });
+        string dest = Path.Combine(_tempDir, "out.bin");
+
+        await Assert.ThrowsAsync<NotSupportedException>(() =>
+            _sut.CompressAsync(unsupported, dest, new CompressionOptions()));
+    }
+
+    [Fact]
+    public async Task CompressAsync_XmlFile_MinifiesAndRemovesComments()
+    {
+        string source = Path.Combine(_tempDir, "data.xml");
+        string dest = Path.Combine(_tempDir, "out.xml");
+
+        string rawXml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <!-- This is a comment to remove -->
+            <root>
+                <item id="1">
+                    <value>Hello World</value>
+                </item>
+            </root>
+            """;
+        await File.WriteAllTextAsync(source, rawXml);
+
+        var result = await _sut.CompressAsync(source, dest, new CompressionOptions { StripMetadata = true });
+
+        Assert.True(result.IsSuccess);
+        Assert.True(File.Exists(dest));
+        string compressedContent = await File.ReadAllTextAsync(dest);
+        Assert.DoesNotContain("This is a comment", compressedContent);
+        Assert.True(result.CompressedSizeBytes < result.OriginalSizeBytes);
+    }
+
+    [Fact]
+    public async Task CompressAsync_CssFile_ProcessesSafelyWithoutCorruption()
+    {
+        string source = Path.Combine(_tempDir, "style.css");
+        string dest = Path.Combine(_tempDir, "out.css");
+
+        string rawCss = """
+            /* Navigation styles */
+            .navbar {
+                display: flex;
+                padding: 10px 20px;
+            }
+            """;
+        await File.WriteAllTextAsync(source, rawCss);
+
+        var result = await _sut.CompressAsync(source, dest, new CompressionOptions());
+
+        Assert.True(result.IsSuccess);
+        Assert.True(File.Exists(dest));
+        string compressedContent = await File.ReadAllTextAsync(dest);
+        Assert.Contains(".navbar", compressedContent);
+        Assert.True(result.CompressedSizeBytes <= result.OriginalSizeBytes);
+    }
+
+    [Fact]
+    public async Task CompressAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        string source = Path.Combine(_tempDir, "cancel.json");
+        await File.WriteAllTextAsync(source, "{\"hello\": \"world\"}");
+        string dest = Path.Combine(_tempDir, "out_cancel.json");
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _sut.CompressAsync(source, dest, new CompressionOptions(), cancellationToken: cts.Token));
+    }
 }
 

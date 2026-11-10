@@ -32,12 +32,15 @@
                                Foreground="{DynamicResource AccentBrush}"/>
                     <RadioButton x:Name="ThemeSystemRadio" GroupName="ThemeGroup" Margin="0,5"
                                  Content="{DynamicResource ThemeSystem}"
+                                 IsChecked="{Binding IsThemeSystem, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                     <RadioButton x:Name="ThemeDarkRadio" GroupName="ThemeGroup" Margin="0,5"
                                  Content="{DynamicResource ThemeDark}"
+                                 IsChecked="{Binding IsThemeDark, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                     <RadioButton x:Name="ThemeLightRadio" GroupName="ThemeGroup" Margin="0,5"
                                  Content="{DynamicResource ThemeLight}"
+                                 IsChecked="{Binding IsThemeLight, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                 </StackPanel>
             </Border>
@@ -52,12 +55,15 @@
                                Foreground="{DynamicResource AccentBrush}"/>
                     <RadioButton x:Name="LangSystemRadio" GroupName="LangGroup" Margin="0,5"
                                  Content="{DynamicResource LangSystem}"
+                                 IsChecked="{Binding IsLangSystem, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                     <RadioButton x:Name="LangPolishRadio" GroupName="LangGroup" Margin="0,5"
                                  Content="{DynamicResource LangPolish}"
+                                 IsChecked="{Binding IsLangPolish, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                     <RadioButton x:Name="LangEnglishRadio" GroupName="LangGroup" Margin="0,5"
                                  Content="{DynamicResource LangEnglish}"
+                                 IsChecked="{Binding IsLangEnglish, Mode=TwoWay}"
                                  Foreground="{DynamicResource TextWhiteBrush}"/>
                 </StackPanel>
             </Border>
@@ -77,12 +83,13 @@
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="DirTextBox" Grid.Column="0"
                                  Style="{DynamicResource ModernTextBoxStyle}"
+                                 Text="{Binding DefaultOutputDir, Mode=TwoWay}"
                                  IsReadOnly="True" VerticalAlignment="Center"/>
                         <Button x:Name="BrowseDirButton" Grid.Column="1"
                                 Style="{DynamicResource NeutralButtonStyle}"
                                 Content="{DynamicResource BrowseFolder}"
-                                Padding="12,6" Margin="8,0,0,0"
-                                Click="OnBrowseDirClicked"/>
+                                Command="{Binding BrowseOutputDirCommand}"
+                                Padding="12,6" Margin="8,0,0,0"/>
                     </Grid>
                 </StackPanel>
             </Border>
@@ -92,7 +99,7 @@
         <Button x:Name="SaveButton" Grid.Row="2"
                 Style="{DynamicResource PrimaryActionButtonStyle}"
                 Content="{DynamicResource SettingsSaveBtn}"
-                Height="40" Margin="0,10,0,0"
-                Click="OnSaveClicked"/>
+                Command="{Binding SaveCommand}"
+                Height="40" Margin="0,10,0,0"/>
     </Grid>
 </UserControl>

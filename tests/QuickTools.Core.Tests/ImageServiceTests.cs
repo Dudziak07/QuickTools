@@ -119,4 +119,79 @@ public class ImageServiceTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() =>
             _imageService.ConvertBatchAsync(Array.Empty<string>(), _testDir, MagickFormat.Png));
     }
+
+    [Fact]
+    public async Task CompressImageAsync_ThrowsOnNullOptions()
+    {
+        string inputPng = Path.Combine(_testDir, "test_null_opt.png");
+        using (var image = new MagickImage(MagickColors.Crimson, 10, 10))
+        {
+            image.Write(inputPng, MagickFormat.Png);
+        }
+
+        await Assert.ThrowsAsync<ArgumentNullException>(() =>
+            _imageService.CompressImageAsync(inputPng, Path.Combine(_testDir, "out.png"), null!));
+    }
+
+    [Theory]
+    [InlineData("", "dest.png")]
+    [InlineData("source.png", "")]
+    [InlineData("   ", "dest.png")]
+    public async Task CompressImageAsync_ThrowsOnInvalidPaths(string source, string dest)
+    {
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _imageService.CompressImageAsync(source, dest, new CompressionOptions()));
+    }
+
+    [Fact]
+    public async Task ConvertBatchAsync_WithProgress_ReportsProgressCorrectly()
+    {
+        string img1 = Path.Combine(_testDir, "p1.png");
+        string img2 = Path.Combine(_testDir, "p2.png");
+        using (var image = new MagickImage(MagickColors.Navy, 16, 16))
+        {
+            image.Write(img1, MagickFormat.Png);
+            image.Write(img2, MagickFormat.Png);
+        }
+
+        string outDir = Path.Combine(_testDir, "progress_out");
+        Directory.CreateDirectory(outDir);
+
+        var reportedProgress = new System.Collections.Concurrent.ConcurrentBag<int>();
+        var startedFiles = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var completedFiles = new System.Collections.Concurrent.ConcurrentBag<string>();
+
+        await _imageService.ConvertBatchAsync(
+            new[] { img1, img2 },
+            outDir,
+            MagickFormat.WebP,
+            onFileStart: f => { startedFiles.Add(f); return Task.CompletedTask; },
+            onFileProgress: (f, p) => reportedProgress.Add(p),
+            onFileComplete: f => { completedFiles.Add(f); return Task.CompletedTask; });
+
+        Assert.Equal(2, startedFiles.Count);
+        Assert.Equal(2, completedFiles.Count);
+        Assert.NotEmpty(reportedProgress);
+        Assert.True(File.Exists(Path.Combine(outDir, "p1.webp")));
+        Assert.True(File.Exists(Path.Combine(outDir, "p2.webp")));
+    }
+
+    [Fact]
+    public async Task ConvertBatchAsync_WhenCancelled_ThrowsOperationCanceledException()
+    {
+        string img = Path.Combine(_testDir, "to_cancel.png");
+        using (var image = new MagickImage(MagickColors.Coral, 16, 16))
+        {
+            image.Write(img, MagickFormat.Png);
+        }
+
+        string outDir = Path.Combine(_testDir, "cancelled_out");
+        Directory.CreateDirectory(outDir);
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _imageService.ConvertBatchAsync(new[] { img }, outDir, MagickFormat.WebP, cancellationToken: cts.Token));
+    }
 }
