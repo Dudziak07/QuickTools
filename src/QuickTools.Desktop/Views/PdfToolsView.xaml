@@ -885,10 +885,7 @@
                                            FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
                                            Foreground="{DynamicResource AccentBrush}"/>
                                 <ComboBox x:Name="RotateAngleCombo"
-                                          Padding="8,6"
-                                          Background="{DynamicResource InputBgBrush}"
-                                          Foreground="{DynamicResource TextWhiteBrush}"
-                                          BorderBrush="{DynamicResource BorderBrush}"
+                                          Style="{DynamicResource ModernComboBoxStyle}"
                                           SelectedIndex="0">
                                     <ComboBoxItem Content="{DynamicResource PdfAngle90}" Tag="90"/>
                                     <ComboBoxItem Content="{DynamicResource PdfAngle180}" Tag="180"/>

@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly PdfToolsView _pdfToolsView;
     private readonly CompressorView _compressorView;
     private readonly SettingsView _settingsView;
-    private string _currentView = "Images";
+    private string _currentView = "Compress";
 
     public MainWindow()
     {
@@ -27,7 +27,7 @@ public partial class MainWindow : Window
         _settingsView = new SettingsView();
 
         ThemeAndLocaleManager.ResourceChanged += OnResourcesChanged;
-        SwitchToView("Images");
+        SwitchToView("Compress");
     }
 
     private void OnNavImagesClicked(object sender, RoutedEventArgs e) => SwitchToView("Images");
@@ -79,7 +79,7 @@ public partial class MainWindow : Window
 
     private static void StyleSidebarButton(Button btn, bool isActive)
     {
-        btn.SetResourceReference(ForegroundProperty, isActive ? "TextWhiteBrush" : "TextGreyBrush");
+        btn.SetResourceReference(ForegroundProperty, isActive ? "AccentBrush" : "TextGreyBrush");
         btn.SetResourceReference(BackgroundProperty, isActive ? "CardBgBrush" : "SidebarBgBrush");
         if (!isActive)
         {
@@ -87,6 +87,6 @@ public partial class MainWindow : Window
         }
         btn.BorderThickness = new Thickness(isActive ? 3 : 0, 0, 0, 0);
         btn.SetResourceReference(BorderBrushProperty, "AccentBrush");
-        btn.FontWeight = isActive ? FontWeights.Bold : FontWeights.Normal;
+        btn.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal;
     }
 }

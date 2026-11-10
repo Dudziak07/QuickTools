@@ -37,27 +37,54 @@
                 </StackPanel>
 
                 <!-- Navigation Buttons -->
-                <StackPanel Grid.Row="1" Margin="10,5,10,5">
-                    <Button x:Name="BtnImages"
-                            Style="{DynamicResource SidebarNavButtonStyle}"
-                            Content="{DynamicResource NavImages}"
-                            Margin="0,0,0,8"
-                            Click="OnNavImagesClicked"/>
-                    <Button x:Name="BtnPdf"
-                            Style="{DynamicResource SidebarNavButtonStyle}"
-                            Content="{DynamicResource NavPdf}"
-                            Margin="0,0,0,8"
-                            Click="OnNavPdfClicked"/>
+                <StackPanel Grid.Row="1" Margin="12,5,12,5">
                     <Button x:Name="BtnCompress"
                             Style="{DynamicResource SidebarNavButtonStyle}"
-                            Content="{DynamicResource NavCompress}"
-                            Margin="0,0,0,8"
-                            Click="OnNavCompressClicked"/>
+                            Margin="0,0,0,6"
+                            Click="OnNavCompressClicked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zM4 5h16a1 1 0 0 0 0-2H4a1 1 0 0 0 0 2zm6 7h4v2h-4z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="18" Height="18" Stretch="Uniform" Margin="0,0,12,0"/>
+                            <TextBlock Text="{DynamicResource NavCompress}" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnImages"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Margin="0,0,0,6"
+                            Click="OnNavImagesClicked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-1 16H6l4-5 3 3.5 3-4 2 5.5zM8.5 9.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="18" Height="18" Stretch="Uniform" Margin="0,0,12,0"/>
+                            <TextBlock Text="{DynamicResource NavImages}" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="BtnPdf"
+                            Style="{DynamicResource SidebarNavButtonStyle}"
+                            Margin="0,0,0,6"
+                            Click="OnNavPdfClicked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="18" Height="18" Stretch="Uniform" Margin="0,0,12,0"/>
+                            <TextBlock Text="{DynamicResource NavPdf}" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+
+                    <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="6,10,6,14"/>
+
                     <Button x:Name="BtnSettings"
                             Style="{DynamicResource SidebarNavButtonStyle}"
-                            Content="{DynamicResource NavSettings}"
-                            Margin="0,0,0,8"
-                            Click="OnNavSettingsClicked"/>
+                            Margin="0,0,0,6"
+                            Click="OnNavSettingsClicked">
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54A.48.48 0 0 0 13.9 2h-3.8c-.24 0-.45.17-.49.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.73 8.47c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.8c.24 0 .44-.17.49-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"
+                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                  Width="18" Height="18" Stretch="Uniform" Margin="0,0,12,0"/>
+                            <TextBlock Text="{DynamicResource NavSettings}" VerticalAlignment="Center" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
 
                 <!-- Footer Info -->
