@@ -27,6 +27,7 @@ public partial class App : Application
         ThemeAndLocaleManager.Initialize();
 
         var mainWindow = new MainWindow();
+        MainWindow = mainWindow;
         mainWindow.Show();
     }
 
