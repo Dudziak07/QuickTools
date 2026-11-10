@@ -221,4 +221,86 @@ public class PdfServiceTests : IDisposable
         Assert.True(result.IsSuccess);
         Assert.True(File.Exists(output));
     }
+
+    [Fact]
+    public async Task SplitPdfAsync_PagesPerSplit1_CreatesIndividualPdfs()
+    {
+        string input = CreateSamplePdf("to_split.pdf", 3);
+        string splitDir = Path.Combine(_tempDir, "split_out_1");
+
+        var files = await _sut.SplitPdfAsync(input, splitDir, 1);
+
+        Assert.Equal(3, files.Count);
+        Assert.All(files, f => Assert.True(File.Exists(f)));
+        using var part1 = PdfReader.Open(files[0], PdfDocumentOpenMode.Import);
+        Assert.Equal(1, part1.PageCount);
+    }
+
+    [Fact]
+    public async Task SplitPdfAsync_PagesPerSplit2_CreatesChunkedPdfs()
+    {
+        string input = CreateSamplePdf("to_split_2.pdf", 5);
+        string splitDir = Path.Combine(_tempDir, "split_out_2");
+
+        var files = await _sut.SplitPdfAsync(input, splitDir, 2);
+
+        Assert.Equal(3, files.Count);
+        using var part1 = PdfReader.Open(files[0], PdfDocumentOpenMode.Import);
+        Assert.Equal(2, part1.PageCount);
+        using var part3 = PdfReader.Open(files[2], PdfDocumentOpenMode.Import);
+        Assert.Equal(1, part3.PageCount);
+    }
+
+    [Fact]
+    public async Task DecryptAsync_ValidPassword_RemovesEncryption()
+    {
+        string input = CreateSamplePdf("to_encrypt_then_decrypt.pdf", 2);
+        string encrypted = Path.Combine(_tempDir, "encrypted.pdf");
+        await _sut.EncryptAsync(input, encrypted, "Secret123");
+
+        string decrypted = Path.Combine(_tempDir, "decrypted.pdf");
+        await _sut.DecryptAsync(encrypted, decrypted, "Secret123");
+
+        Assert.True(File.Exists(decrypted));
+        using var resultDoc = PdfReader.Open(decrypted, PdfDocumentOpenMode.Import);
+        Assert.Equal(2, resultDoc.PageCount);
+    }
+
+    [Fact]
+    public async Task ConvertPdfToImagesAsync_PdfWithEmbeddedImage_ExtractsSuccessfully()
+    {
+        string imgPath = Path.Combine(_tempDir, "sample_embed.png");
+        using (var image = new MagickImage(MagickColors.Crimson, 60, 60))
+        {
+            image.Write(imgPath, MagickFormat.Png);
+        }
+
+        string pdfWithImg = Path.Combine(_tempDir, "pdf_with_image.pdf");
+        await _sut.ConvertImagesToPdfAsync(new[] { imgPath }, pdfWithImg);
+
+        string imagesOutDir = Path.Combine(_tempDir, "extracted_images");
+        var resultImages = await _sut.ConvertPdfToImagesAsync(pdfWithImg, imagesOutDir, MagickFormat.Png);
+
+        Assert.NotEmpty(resultImages);
+        Assert.True(File.Exists(resultImages[0]));
+    }
+
+    [Fact]
+    public async Task ConvertPdfToImagesAsync_PdfWithJpegImage_ExtractsSuccessfully()
+    {
+        string imgPath = Path.Combine(_tempDir, "sample_embed.jpg");
+        using (var image = new MagickImage(MagickColors.ForestGreen, 80, 80))
+        {
+            image.Write(imgPath, MagickFormat.Jpg);
+        }
+
+        string pdfWithImg = Path.Combine(_tempDir, "pdf_with_jpeg.pdf");
+        await _sut.ConvertImagesToPdfAsync(new[] { imgPath }, pdfWithImg);
+
+        string imagesOutDir = Path.Combine(_tempDir, "extracted_jpegs");
+        var resultImages = await _sut.ConvertPdfToImagesAsync(pdfWithImg, imagesOutDir, MagickFormat.Jpg);
+
+        Assert.NotEmpty(resultImages);
+        Assert.True(File.Exists(resultImages[0]));
+    }
 }

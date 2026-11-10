@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { Loader2, Download, AlertCircle, CheckCircle2, Copy, Sparkles } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Loader2, Download, AlertCircle, CheckCircle2, Copy, Sparkles, FolderCheck } from 'lucide-react';
 import { DropZone, FileEntry } from '../DropZone';
+import { DirectSaveControl } from '../DirectSaveControl';
 import { Language, translations } from '../../i18n/translations';
 
-type PdfAction = 'merge' | 'extract' | 'insert' | 'encrypt' | 'imagesToPdf' | 'rotate';
+type PdfAction = 'merge' | 'split' | 'extract' | 'insert' | 'encrypt' | 'decrypt' | 'toImages' | 'imagesToPdf' | 'rotate';
 
 interface PdfTabProps {
   language: Language;
@@ -15,6 +16,19 @@ export function PdfTab({ language }: PdfTabProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [directSaveResult, setDirectSaveResult] = useState<{ count: number; dir: string } | null>(null);
+  const [directSaveConfig, setDirectSaveConfig] = useState({ enabled: false, destinationDir: '' });
+
+  const handleConfigChange = useCallback((cfg: { enabled: boolean; destinationDir: string }) => {
+    setDirectSaveConfig(cfg);
+  }, []);
+
+  // Split parameters
+  const [pagesPerSplit, setPagesPerSplit] = useState(1);
+
+  // PDF to Images parameters
+  const [toImagesFormat, setToImagesFormat] = useState('png');
+  const [toImagesDpi, setToImagesDpi] = useState(150);
 
   // Extract / Rotate / Insert parameters
   const [pageRange, setPageRange] = useState('1-3');
@@ -38,6 +52,7 @@ export function PdfTab({ language }: PdfTabProps) {
     setFiles([]);
     setError(null);
     setResult(null);
+    setDirectSaveResult(null);
   };
 
   const generatePassword = () => {
@@ -70,11 +85,16 @@ export function PdfTab({ language }: PdfTabProps) {
     setIsProcessing(true);
     setError(null);
     setResult(null);
+    setDirectSaveResult(null);
 
     try {
       const formData = new FormData();
       let endpoint = '';
       let defaultName = 'output.pdf';
+
+      if (directSaveConfig.enabled && directSaveConfig.destinationDir.trim()) {
+        formData.append('destinationDir', directSaveConfig.destinationDir.trim());
+      }
 
       if (action === 'merge') {
         if (files.length < 2) {
@@ -83,6 +103,11 @@ export function PdfTab({ language }: PdfTabProps) {
         endpoint = '/api/pdf/merge';
         files.forEach((f) => formData.append('files', f.file));
         defaultName = 'merged_document.pdf';
+      } else if (action === 'split') {
+        endpoint = '/api/pdf/split';
+        formData.append('file', files[0].file);
+        formData.append('pagesPerSplit', pagesPerSplit.toString());
+        defaultName = `${files[0].file.name.replace(/\.[^/.]+$/, '')}_split.zip`;
       } else if (action === 'extract') {
         endpoint = '/api/pdf/extract';
         formData.append('file', files[0].file);
@@ -107,6 +132,20 @@ export function PdfTab({ language }: PdfTabProps) {
         files.forEach((f) => formData.append('files', f.file));
         formData.append('password', password);
         defaultName = files.length > 1 ? 'encrypted_pdfs.zip' : `${files[0].file.name.replace(/\.[^/.]+$/, '')}_encrypted.pdf`;
+      } else if (action === 'decrypt') {
+        if (!password.trim()) {
+          throw new Error(t.pdf.decrypt.passwordPlaceholder);
+        }
+        endpoint = '/api/pdf/decrypt';
+        files.forEach((f) => formData.append('files', f.file));
+        formData.append('password', password);
+        defaultName = files.length > 1 ? 'decrypted_pdfs.zip' : `${files[0].file.name.replace(/\.[^/.]+$/, '')}_decrypted.pdf`;
+      } else if (action === 'toImages') {
+        endpoint = '/api/pdf/to-images';
+        formData.append('file', files[0].file);
+        formData.append('targetFormat', toImagesFormat);
+        formData.append('dpi', toImagesDpi.toString());
+        defaultName = `${files[0].file.name.replace(/\.[^/.]+$/, '')}_images.zip`;
       } else if (action === 'imagesToPdf') {
         endpoint = '/api/pdf/images-to-pdf';
         files.forEach((f) => formData.append('files', f.file));
@@ -117,6 +156,15 @@ export function PdfTab({ language }: PdfTabProps) {
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.error || 'Operation failed.');
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const json = await res.json();
+        if (json.savedDirectly) {
+          setDirectSaveResult({ count: json.fileCount, dir: json.destinationDir });
+          return;
+        }
       }
 
       const blob = await res.blob();
@@ -141,9 +189,12 @@ export function PdfTab({ language }: PdfTabProps) {
         {(
           [
             ['merge', t.pdf.actions.merge],
+            ['split', t.pdf.actions.split],
             ['extract', t.pdf.actions.extract],
             ['insert', t.pdf.actions.insert],
             ['encrypt', t.pdf.actions.encrypt],
+            ['decrypt', t.pdf.actions.decrypt],
+            ['toImages', t.pdf.actions.toImages],
             ['imagesToPdf', t.pdf.actions.imagesToPdf],
             ['rotate', t.pdf.actions.rotate],
           ] as const
@@ -178,7 +229,7 @@ export function PdfTab({ language }: PdfTabProps) {
           multiple={true}
           allowReorder={true}
         />
-      ) : action === 'encrypt' ? (
+      ) : action === 'encrypt' || action === 'decrypt' ? (
         <DropZone
           language={language}
           files={files}
@@ -197,6 +248,21 @@ export function PdfTab({ language }: PdfTabProps) {
       )}
 
       {/* Action Specific Settings */}
+      {action === 'split' && (
+        <div className="settings-grid">
+          <div className="form-group">
+            <label>{t.pdf.split.pagesPerSplitLabel}</label>
+            <input
+              type="number"
+              min="1"
+              className="form-control"
+              value={pagesPerSplit}
+              onChange={(e) => setPagesPerSplit(Math.max(1, Number(e.target.value)))}
+            />
+          </div>
+        </div>
+      )}
+
       {action === 'extract' && (
         <div className="settings-grid">
           <div className="form-group">
@@ -250,6 +316,51 @@ export function PdfTab({ language }: PdfTabProps) {
               value={pageRange}
               onChange={(e) => setPageRange(e.target.value)}
               placeholder={t.pdf.rotate.rangePlaceholder}
+            />
+          </div>
+        </div>
+      )}
+
+      {action === 'decrypt' && (
+        <div className="settings-grid">
+          <div className="form-group">
+            <label>{t.pdf.decrypt.passwordLabel}</label>
+            <input
+              type="password"
+              className="form-control"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder={t.pdf.decrypt.passwordPlaceholder}
+            />
+          </div>
+        </div>
+      )}
+
+      {action === 'toImages' && (
+        <div className="settings-grid">
+          <div className="form-group">
+            <label>{t.pdf.toImages.formatLabel}</label>
+            <select
+              className="form-control"
+              value={toImagesFormat}
+              onChange={(e) => setToImagesFormat(e.target.value)}
+            >
+              <option value="png">PNG</option>
+              <option value="jpg">JPG (JPEG)</option>
+              <option value="webp">WebP</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label>{t.pdf.toImages.dpiLabel.replace('{dpi}', toImagesDpi.toString())}</label>
+            <input
+              type="range"
+              min="72"
+              max="600"
+              step="10"
+              value={toImagesDpi}
+              onChange={(e) => setToImagesDpi(Number(e.target.value))}
+              style={{ width: '100%', accentColor: 'var(--accent)' }}
             />
           </div>
         </div>
@@ -419,6 +530,8 @@ export function PdfTab({ language }: PdfTabProps) {
         </div>
       )}
 
+      <DirectSaveControl language={language} onConfigChange={handleConfigChange} />
+
       {/* Action Execution Button */}
       <button className="btn-primary" onClick={handleExecute} disabled={files.length === 0 || isProcessing}>
         {isProcessing ? (
@@ -427,12 +540,18 @@ export function PdfTab({ language }: PdfTabProps) {
           </>
         ) : action === 'merge' ? (
           t.pdf.merge.submitBtn
+        ) : action === 'split' ? (
+          t.pdf.split.submitBtn
         ) : action === 'extract' ? (
           t.pdf.extract.submitBtn
         ) : action === 'insert' ? (
           t.pdf.insert.submitBtn
         ) : action === 'encrypt' ? (
           t.pdf.encrypt.submitBtn
+        ) : action === 'decrypt' ? (
+          t.pdf.decrypt.submitBtn
+        ) : action === 'toImages' ? (
+          t.pdf.toImages.submitBtn
         ) : action === 'imagesToPdf' ? (
           t.pdf.imagesToPdf.submitBtn
         ) : (
@@ -458,6 +577,19 @@ export function PdfTab({ language }: PdfTabProps) {
           <span>
             {t.common.error} {error}
           </span>
+        </div>
+      )}
+
+      {directSaveResult && (
+        <div className="result-banner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)' }}>
+            <FolderCheck size={20} />
+            <span style={{ fontWeight: 600 }}>
+              {t.common.savedDirectlyMsg
+                .replace('{count}', directSaveResult.count.toString())
+                .replace('{path}', directSaveResult.dir)}
+            </span>
+          </div>
         </div>
       )}
 

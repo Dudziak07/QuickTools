@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Loader2, Download, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { Loader2, Download, AlertCircle, CheckCircle2, FolderCheck } from 'lucide-react';
 import { DropZone, FileEntry } from '../DropZone';
+import { DirectSaveControl } from '../DirectSaveControl';
 import { Language, translations } from '../../i18n/translations';
 
 interface ConverterTabProps {
@@ -15,6 +16,12 @@ export function ConverterTab({ language }: ConverterTabProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [directSaveResult, setDirectSaveResult] = useState<{ count: number; dir: string } | null>(null);
+  const [directSaveConfig, setDirectSaveConfig] = useState({ enabled: false, destinationDir: '' });
+
+  const handleConfigChange = useCallback((cfg: { enabled: boolean; destinationDir: string }) => {
+    setDirectSaveConfig(cfg);
+  }, []);
 
   const t = translations[language];
 
@@ -23,10 +30,15 @@ export function ConverterTab({ language }: ConverterTabProps) {
     setIsProcessing(true);
     setError(null);
     setResult(null);
+    setDirectSaveResult(null);
 
     try {
       const formData = new FormData();
       formData.append('targetFormat', targetFormat);
+
+      if (directSaveConfig.enabled && directSaveConfig.destinationDir.trim()) {
+        formData.append('destinationDir', directSaveConfig.destinationDir.trim());
+      }
 
       let endpoint = '/api/convert/batch';
       if (files.length === 1) {
@@ -40,6 +52,15 @@ export function ConverterTab({ language }: ConverterTabProps) {
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
         throw new Error(errJson.error || 'Conversion failed.');
+      }
+
+      const contentType = res.headers.get('content-type') || '';
+      if (contentType.includes('application/json')) {
+        const json = await res.json();
+        if (json.savedDirectly) {
+          setDirectSaveResult({ count: json.fileCount, dir: json.destinationDir });
+          return;
+        }
       }
 
       const blob = await res.blob();
@@ -90,6 +111,8 @@ export function ConverterTab({ language }: ConverterTabProps) {
         </div>
       </div>
 
+      <DirectSaveControl language={language} onConfigChange={handleConfigChange} />
+
       <button className="btn-primary" onClick={handleConvert} disabled={files.length === 0 || isProcessing}>
         {isProcessing ? (
           <>
@@ -118,6 +141,19 @@ export function ConverterTab({ language }: ConverterTabProps) {
           <span>
             {t.common.error} {error}
           </span>
+        </div>
+      )}
+
+      {directSaveResult && (
+        <div className="result-banner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)' }}>
+            <FolderCheck size={20} />
+            <span style={{ fontWeight: 600 }}>
+              {t.common.savedDirectlyMsg
+                .replace('{count}', directSaveResult.count.toString())
+                .replace('{path}', directSaveResult.dir)}
+            </span>
+          </div>
         </div>
       )}
 

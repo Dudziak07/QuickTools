@@ -26,7 +26,7 @@ QuickTools is architected as a modular system with two distinct user interfaces 
    * Native Windows Drag & Drop, batch cancellation support, system dark/light theme detection, and Polish/English localization.
 2. **QuickTools Web (Self-Hosted Docker Service)**:
    * ASP.NET Core Minimal API + responsive React 19 / TypeScript 7 SPA with Polish and English localization and Light/Dark/System theme switcher.
-   * Full feature parity with Desktop for images, file compression, and all 6 PDF tools (including multi-file batch uploads with instant ZIP download).
+   * Full feature parity with Desktop for images, file compression, and all 9 PDF tools (including multi-file batch uploads with instant ZIP download or direct local/server disk output).
    * Interactive OpenAPI reference and Scalar UI (`/scalar/v1`) for developer exploration and automation.
    * Concurrency Rate Limiter and RFC 7807 Problem Details for self-hosted stability.
    * Perfect for home servers (**Proxmox, Mini PC, Raspberry Pi, Unraid, TrueNAS**).
@@ -39,13 +39,17 @@ QuickTools is architected as a modular system with two distinct user interfaces 
 ### 1. 🖼️ Bulk Image Converter
 * **Parallel Processing**: Powered by `Parallel.ForEachAsync`, scaling across all CPU cores for maximum throughput.
 * **Format Support**: Apple HEIC, WebP, PNG, JPEG, BMP, TIFF, GIF, ICO, and TGA (via ImageMagick).
+* **Direct Server Output**: Optional server/local folder path destination to skip downloading large ZIP files when running locally.
 * **Real-Time Monitoring**: Per-file progress tracking, size calculation, and error logging.
 
 ### 2. 📄 PDF Utilities
 * **Merge PDFs**: Combine multiple PDF documents in custom order with Drag & Drop reordering.
+* **Split PDFs**: Split documents into individual single-page files or fixed-size multi-page chunks.
 * **Extract Pages**: Extract specific pages or ranges (e.g. `1-4, 6, 8-10`) into a new PDF.
 * **Insert Blank Pages**: Add blank pages after specific page numbers or at the beginning.
 * **Encrypt PDFs**: Protect documents with 128-bit/256-bit password security and permission controls.
+* **Decrypt PDFs**: Remove password encryption from protected PDF files with password verification.
+* **PDF to Images**: Render/extract PDF pages into high-resolution PNG, JPG, or WebP images with configurable DPI.
 * **Images to PDF**: Create multi-page PDFs from arbitrary image sequences with automated page dimension matching.
 * **Rotate Pages**: Rotate whole documents or selected ranges by 90°, 180°, or 270° clockwise.
 

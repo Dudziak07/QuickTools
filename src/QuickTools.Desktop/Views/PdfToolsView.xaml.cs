@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Win32;
+using MagickFormat = ImageMagick.MagickFormat;
 using QuickTools.Core.Abstractions;
 using QuickTools.Core.Models;
 
@@ -46,6 +47,10 @@ public partial class PdfToolsView : UserControl
         EncryptDestDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
         ImagesDestTextBox.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "images_converted.pdf");
         RotateDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "rotated.pdf");
+
+        SplitDestDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
+        DecryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, "decrypted.pdf");
+        PdfToImagesDestDirTxt.Text = ThemeAndLocaleManager.DefaultOutputDir;
 
         UpdateGenLengthLabel((int)GenLengthSlider.Value);
     }
@@ -1037,6 +1042,244 @@ public partial class PdfToolsView : UserControl
                 UpdateEncryptList();
             }
             e.Handled = true;
+        }
+    }
+
+    #endregion
+
+    #region Tab: Split PDF
+
+    private void OnSplitDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            var pdf = files?.FirstOrDefault(f => Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+            if (pdf != null)
+            {
+                SplitSourceTxt.Text = pdf;
+                SplitDestDirTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_split");
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnSplitSourceBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
+        if (dlg.ShowDialog() == true)
+        {
+            SplitSourceTxt.Text = dlg.FileName;
+            SplitDestDirTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_split");
+        }
+    }
+
+    private void OnSplitDestDirBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select Destination Directory", InitialDirectory = SplitDestDirTxt.Text };
+        if (dlg.ShowDialog() == true)
+        {
+            SplitDestDirTxt.Text = dlg.FolderName;
+        }
+    }
+
+    private async void OnSplitExecuteClicked(object sender, RoutedEventArgs e)
+    {
+        string src = SplitSourceTxt.Text;
+        string destDir = SplitDestDirTxt.Text;
+
+        if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
+        {
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!int.TryParse(SplitPagesTxt.Text, out int pagesPerSplit) || pagesPerSplit < 1)
+        {
+            string invalidPages = TryFindResource("PdfMsgInvalidSplitPages") as string ?? "Please enter a valid page chunk size (1 or greater).";
+            MessageBox.Show(invalidPages, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(destDir))
+        {
+            destDir = ThemeAndLocaleManager.DefaultOutputDir;
+        }
+
+        try
+        {
+            var splitFiles = await _pdfService.SplitPdfAsync(src, destDir, pagesPerSplit);
+            string okMsg = TryFindResource("PdfMsgSplitSuccess") as string ?? "PDF document split successfully! Created parts: {0}";
+            MessageBox.Show(string.Format(okMsg, splitFiles.Count), TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            string failMsg = TryFindResource("PdfMsgSplitFailed") as string ?? "Failed to split PDF file: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
+    #region Tab: Decrypt PDF
+
+    private void OnDecryptDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            var pdf = files?.FirstOrDefault(f => Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+            if (pdf != null)
+            {
+                DecryptSourceTxt.Text = pdf;
+                DecryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_decrypted.pdf");
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnDecryptSourceBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
+        if (dlg.ShowDialog() == true)
+        {
+            DecryptSourceTxt.Text = dlg.FileName;
+            DecryptDestTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_decrypted.pdf");
+        }
+    }
+
+    private void OnDecryptDestBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog { Filter = "PDF Documents|*.pdf", DefaultExt = "pdf" };
+        if (dlg.ShowDialog() == true)
+        {
+            DecryptDestTxt.Text = dlg.FileName;
+        }
+    }
+
+    private async void OnDecryptExecuteClicked(object sender, RoutedEventArgs e)
+    {
+        string src = DecryptSourceTxt.Text;
+        string dest = DecryptDestTxt.Text;
+        string password = DecryptPasswordTxt.Text;
+
+        if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
+        {
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.IsNullOrEmpty(password))
+        {
+            string failPass = TryFindResource("PdfMsgSelectPassword") as string ?? "Please enter a security password.";
+            MessageBox.Show(failPass, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(dest))
+        {
+            string failDest = TryFindResource("PdfMsgSelectDest") as string ?? "Please select a destination path.";
+            MessageBox.Show(failDest, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        try
+        {
+            await _pdfService.DecryptAsync(src, dest, password);
+            string okMsg = TryFindResource("PdfMsgDecryptSuccess") as string ?? "PDF document decrypted successfully!";
+            MessageBox.Show(okMsg, TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            string failMsg = TryFindResource("PdfMsgDecryptFailed") as string ?? "Failed to decrypt PDF (incorrect password?): {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    #endregion
+
+    #region Tab: PDF to Images
+
+    private void OnPdfToImagesDrop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+            var pdf = files?.FirstOrDefault(f => Path.GetExtension(f).Equals(".pdf", StringComparison.OrdinalIgnoreCase));
+            if (pdf != null)
+            {
+                PdfToImagesSourceTxt.Text = pdf;
+                PdfToImagesDestDirTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(pdf)}_images");
+            }
+            e.Handled = true;
+        }
+    }
+
+    private void OnPdfToImagesSourceBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
+        if (dlg.ShowDialog() == true)
+        {
+            PdfToImagesSourceTxt.Text = dlg.FileName;
+            PdfToImagesDestDirTxt.Text = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_images");
+        }
+    }
+
+    private void OnPdfToImagesDestDirBrowseClicked(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFolderDialog { Title = "Select Destination Directory", InitialDirectory = PdfToImagesDestDirTxt.Text };
+        if (dlg.ShowDialog() == true)
+        {
+            PdfToImagesDestDirTxt.Text = dlg.FolderName;
+        }
+    }
+
+    private async void OnPdfToImagesExecuteClicked(object sender, RoutedEventArgs e)
+    {
+        string src = PdfToImagesSourceTxt.Text;
+        string destDir = PdfToImagesDestDirTxt.Text;
+
+        if (string.IsNullOrWhiteSpace(src) || !File.Exists(src))
+        {
+            string failSrc = TryFindResource("PdfMsgSelectSource") as string ?? "Please select a valid source PDF file.";
+            MessageBox.Show(failSrc, TryFindResource("SidebarTitle") as string ?? "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(destDir))
+        {
+            destDir = ThemeAndLocaleManager.DefaultOutputDir;
+        }
+
+        var format = PdfToImagesFormatCmb.SelectedIndex switch
+        {
+            1 => MagickFormat.Jpg,
+            2 => MagickFormat.WebP,
+            _ => MagickFormat.Png
+        };
+
+        int dpi = PdfToImagesDpiCmb.SelectedIndex switch
+        {
+            0 => 72,
+            1 => 96,
+            2 => 150,
+            3 => 300,
+            4 => 600,
+            _ => 150
+        };
+
+        try
+        {
+            var images = await _pdfService.ConvertPdfToImagesAsync(src, destDir, format, dpi);
+            string okMsg = TryFindResource("PdfMsgToImagesSuccess") as string ?? "Images generated from PDF successfully! File count: {0}";
+            MessageBox.Show(string.Format(okMsg, images.Count), TryFindResource("SidebarTitle") as string ?? "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            string failMsg = TryFindResource("PdfMsgToImagesFailed") as string ?? "Failed to convert PDF to images: {0}";
+            MessageBox.Show(string.Format(failMsg, ex.Message), TryFindResource("SidebarTitle") as string ?? "Error", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 

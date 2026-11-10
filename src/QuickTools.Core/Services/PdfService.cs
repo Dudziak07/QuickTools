@@ -666,5 +666,422 @@ public class PdfService : IPdfService
         }
         return output;
     }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> SplitPdfAsync(
+        string sourceFile,
+        string destinationDir,
+        int pagesPerSplit = 1,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDir);
+
+        if (!File.Exists(sourceFile))
+        {
+            throw new FileNotFoundException("Source PDF file does not exist.", sourceFile);
+        }
+
+        if (pagesPerSplit < 1)
+        {
+            throw new ArgumentOutOfRangeException(nameof(pagesPerSplit), "Pages per split must be at least 1.");
+        }
+
+        return Task.Run(() =>
+        {
+            if (!Directory.Exists(destinationDir))
+            {
+                Directory.CreateDirectory(destinationDir);
+            }
+
+            using var inputDocument = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import);
+            int totalPages = inputDocument.PageCount;
+            if (totalPages == 0)
+            {
+                throw new InvalidOperationException("PDF file contains no pages.");
+            }
+
+            var generatedFiles = new List<string>();
+            string baseName = Path.GetFileNameWithoutExtension(sourceFile);
+
+            int partIndex = 1;
+            for (int i = 0; i < totalPages; i += pagesPerSplit)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var outputDoc = new PdfDocument();
+                int end = Math.Min(i + pagesPerSplit, totalPages);
+                for (int p = i; p < end; p++)
+                {
+                    outputDoc.AddPage(inputDocument.Pages[p]);
+                }
+
+                string fileName = pagesPerSplit == 1
+                    ? $"{baseName}_page_{partIndex:D3}.pdf"
+                    : $"{baseName}_part_{partIndex:D3}.pdf";
+
+                string outPath = Path.Combine(destinationDir, fileName);
+                outputDoc.Save(outPath);
+                generatedFiles.Add(outPath);
+                partIndex++;
+            }
+
+            return (IReadOnlyList<string>)generatedFiles;
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task DecryptAsync(
+        string sourceFile,
+        string destinationPath,
+        string password,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        ArgumentNullException.ThrowIfNull(password);
+
+        if (!File.Exists(sourceFile))
+        {
+            throw new FileNotFoundException("Source PDF file does not exist.", sourceFile);
+        }
+
+        return Task.Run(() =>
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            using var inputDocument = PdfReader.Open(sourceFile, password, PdfDocumentOpenMode.Import);
+            using var outputDocument = new PdfDocument();
+
+            int count = inputDocument.PageCount;
+            for (int i = 0; i < count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                outputDocument.AddPage(inputDocument.Pages[i]);
+            }
+
+            outputDocument.Save(destinationPath);
+        }, cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<IReadOnlyList<string>> ConvertPdfToImagesAsync(
+        string sourceFile,
+        string destinationDir,
+        MagickFormat format = MagickFormat.Png,
+        int dpi = 150,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sourceFile);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationDir);
+
+        if (!File.Exists(sourceFile))
+        {
+            throw new FileNotFoundException("Source PDF file does not exist.", sourceFile);
+        }
+
+        return Task.Run(() =>
+        {
+            if (!Directory.Exists(destinationDir))
+            {
+                Directory.CreateDirectory(destinationDir);
+            }
+
+            string baseName = Path.GetFileNameWithoutExtension(sourceFile);
+            string ext = format.ToString().ToLowerInvariant();
+            if (ext == "jpeg") ext = "jpg";
+
+            var generatedFiles = new List<string>();
+
+            // Attempt full page vector rasterization via ImageMagick (uses Ghostscript when available)
+            bool rasterizedSuccessfully = false;
+            try
+            {
+                var settings = new MagickReadSettings
+                {
+                    Density = new Density(dpi, dpi)
+                };
+
+                using var collection = new MagickImageCollection();
+                collection.Read(sourceFile, settings);
+
+                int pageNum = 1;
+                foreach (var image in collection)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    string outPath = Path.Combine(destinationDir, $"{baseName}_page_{pageNum:D3}.{ext}");
+                    image.Write(outPath, format);
+                    generatedFiles.Add(outPath);
+                    pageNum++;
+                }
+
+                if (generatedFiles.Count > 0)
+                {
+                    rasterizedSuccessfully = true;
+                }
+            }
+            catch (Exception ex) when (ex is MagickDelegateErrorException || ex is MagickMissingDelegateErrorException || ex is MagickException)
+            {
+                _logger.LogWarning("Ghostscript rasterization failed or unavailable ({Message}). Falling back to embedded image extraction.", ex.Message);
+            }
+
+            if (!rasterizedSuccessfully)
+            {
+                // Fallback: extract embedded images directly from PDF streams via PDFsharp
+                using var doc = PdfReader.Open(sourceFile, PdfDocumentOpenMode.Import);
+                int imageIndex = 1;
+
+                foreach (var page in doc.Pages)
+                {
+                    var resources = page.Resources;
+                    if (resources == null) continue;
+
+                    var elements = resources.Elements;
+                    var xObjects = elements.GetDictionary("/XObject");
+                    if (xObjects == null) continue;
+
+                    foreach (var key in xObjects.Elements.Keys)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        var item = xObjects.Elements.GetDictionary(key);
+                        if (item != null && item.Elements.GetName("/Subtype") == "/Image")
+                        {
+                            string outPath = Path.Combine(destinationDir, $"{baseName}_img_{imageIndex:D3}.{ext}");
+                            if (TryExtractEmbeddedImage(item, format, outPath))
+                            {
+                                generatedFiles.Add(outPath);
+                                imageIndex++;
+                            }
+                        }
+                    }
+                }
+
+                if (generatedFiles.Count == 0)
+                {
+                    throw new InvalidOperationException("No renderable pages (Ghostscript required) or embedded images found in the PDF.");
+                }
+            }
+
+            return (IReadOnlyList<string>)generatedFiles;
+        }, cancellationToken);
+    }
+
+    private static bool TryExtractEmbeddedImage(PdfDictionary item, MagickFormat format, string outPath)
+    {
+        try
+        {
+            var filter = item.Elements.GetName("/Filter");
+            var stream = item.Stream;
+            if (stream?.Value == null || stream.Value.Length == 0) return false;
+
+            if (filter == "/DCTDecode")
+            {
+                byte[] bytes = stream.Value;
+                if (format == MagickFormat.Jpg || format == MagickFormat.Jpeg)
+                {
+                    File.WriteAllBytes(outPath, bytes);
+                    return true;
+                }
+                using var img = new MagickImage(bytes);
+                img.Write(outPath, format);
+                return true;
+            }
+
+            if (filter == "/JPXDecode")
+            {
+                using var img = new MagickImage(stream.Value);
+                img.Write(outPath, format);
+                return true;
+            }
+
+            item.Stream.TryUnfilter();
+            byte[] rawBytes = item.Stream.Value;
+            if (rawBytes == null || rawBytes.Length == 0) return false;
+
+            int width = item.Elements.GetInteger("/Width");
+            int height = item.Elements.GetInteger("/Height");
+            if (width <= 0 || height <= 0) return false;
+
+            int bpc = 8;
+            if (item.Elements.ContainsKey("/BitsPerComponent") && item.Elements["/BitsPerComponent"] is PdfInteger pi)
+            {
+                bpc = pi.Value;
+            }
+
+            int predictor = 1;
+            int colors = 1;
+            var decodeParms = Dereference(item.Elements["/DecodeParms"]);
+            if (decodeParms is PdfDictionary dp)
+            {
+                if (dp.Elements.ContainsKey("/Predictor")) predictor = dp.Elements.GetInteger("/Predictor");
+                if (dp.Elements.ContainsKey("/BitsPerComponent")) bpc = dp.Elements.GetInteger("/BitsPerComponent");
+                if (dp.Elements.ContainsKey("/Colors")) colors = dp.Elements.GetInteger("/Colors");
+            }
+
+            var csObj = Dereference(item.Elements["/ColorSpace"]);
+            bool isIndexed = IsIndexedColorSpace(csObj);
+            if (!isIndexed && csObj != null)
+            {
+                colors = GetColorSpaceComponents(csObj);
+            }
+
+            byte[] decoded = predictor switch
+            {
+                2 => DecodeTiffPredictor(rawBytes, width, height, colors, bpc),
+                >= 10 => DecodePngPredictor(rawBytes, width, height, colors, bpc),
+                _ => rawBytes
+            };
+
+            if (isIndexed)
+            {
+                byte[] rgbData = DecodeIndexedPixels(decoded, width, height, bpc, csObj);
+                var readSettings = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, "RGB");
+                using var img = new MagickImage(rgbData, readSettings);
+                img.Write(outPath, format);
+                return true;
+            }
+
+            if (bpc == 8)
+            {
+                string mapping = colors switch
+                {
+                    1 => "I",
+                    4 => "CMYK",
+                    _ => "RGB"
+                };
+                var readSettings = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, mapping);
+                using var img = new MagickImage(decoded, readSettings);
+                if (mapping == "CMYK")
+                {
+                    img.ColorSpace = ColorSpace.sRGB;
+                }
+                img.Write(outPath, format);
+                return true;
+            }
+
+            if (bpc == 1 && colors == 1)
+            {
+                byte[] grayData = new byte[width * height];
+                int stride = (width + 7) / 8;
+                for (int y = 0; y < height; y++)
+                {
+                    int rowStart = y * stride;
+                    for (int x = 0; x < width; x++)
+                    {
+                        int byteIdx = rowStart + (x / 8);
+                        if (byteIdx < decoded.Length)
+                        {
+                            int bit = (decoded[byteIdx] >> (7 - (x % 8))) & 1;
+                            grayData[y * width + x] = bit == 1 ? (byte)255 : (byte)0;
+                        }
+                    }
+                }
+                var readSettings = new PixelReadSettings((uint)width, (uint)height, StorageType.Char, "I");
+                using var img = new MagickImage(grayData, readSettings);
+                img.Write(outPath, format);
+                return true;
+            }
+
+            using (var fallbackImg = new MagickImage(decoded))
+            {
+                fallbackImg.Write(outPath, format);
+            }
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static byte[] DecodeIndexedPixels(byte[] data, int width, int height, int bpc, PdfItem? csObj)
+    {
+        byte[] palette = Array.Empty<byte>();
+        int baseComponents = 3;
+
+        if (csObj is PdfArray arr && arr.Elements.Count >= 4)
+        {
+            var baseCs = Dereference(arr.Elements[1]);
+            if (baseCs is PdfName baseName)
+            {
+                if (MatchName(baseName.Value, "DeviceGray") || MatchName(baseName.Value, "G"))
+                    baseComponents = 1;
+                else if (MatchName(baseName.Value, "DeviceCMYK") || MatchName(baseName.Value, "CMYK"))
+                    baseComponents = 4;
+                else
+                    baseComponents = 3;
+            }
+
+            var lookupObj = Dereference(arr.Elements[3]);
+            if (lookupObj is PdfString str)
+            {
+                palette = System.Text.Encoding.Latin1.GetBytes(str.Value);
+            }
+            else if (lookupObj is PdfDictionary streamDict && streamDict.Stream != null)
+            {
+                streamDict.Stream.TryUnfilter();
+                palette = streamDict.Stream.Value ?? Array.Empty<byte>();
+            }
+        }
+
+        byte[] rgb = new byte[width * height * 3];
+        int pixelIdx = 0;
+        int stride = (width * bpc + 7) / 8;
+
+        for (int y = 0; y < height; y++)
+        {
+            int rowStart = y * stride;
+            for (int x = 0; x < width; x++)
+            {
+                int index = 0;
+                if (bpc == 8)
+                {
+                    int byteIdx = rowStart + x;
+                    if (byteIdx < data.Length) index = data[byteIdx];
+                }
+                else if (bpc == 4)
+                {
+                    int byteIdx = rowStart + (x / 2);
+                    if (byteIdx < data.Length)
+                    {
+                        index = (x % 2 == 0) ? (data[byteIdx] >> 4) : (data[byteIdx] & 0x0F);
+                    }
+                }
+                else if (bpc == 1)
+                {
+                    int byteIdx = rowStart + (x / 8);
+                    if (byteIdx < data.Length)
+                    {
+                        index = (data[byteIdx] >> (7 - (x % 8))) & 1;
+                    }
+                }
+
+                int palOffset = index * baseComponents;
+                if (baseComponents == 3 && palOffset + 2 < palette.Length)
+                {
+                    rgb[pixelIdx * 3 + 0] = palette[palOffset];
+                    rgb[pixelIdx * 3 + 1] = palette[palOffset + 1];
+                    rgb[pixelIdx * 3 + 2] = palette[palOffset + 2];
+                }
+                else if (baseComponents == 1 && palOffset < palette.Length)
+                {
+                    byte g = palette[palOffset];
+                    rgb[pixelIdx * 3 + 0] = g;
+                    rgb[pixelIdx * 3 + 1] = g;
+                    rgb[pixelIdx * 3 + 2] = g;
+                }
+                else
+                {
+                    byte g = (byte)(index * (255 / Math.Max(1, (1 << bpc) - 1)));
+                    rgb[pixelIdx * 3 + 0] = g;
+                    rgb[pixelIdx * 3 + 1] = g;
+                    rgb[pixelIdx * 3 + 2] = g;
+                }
+
+                pixelIdx++;
+            }
+        }
+
+        return rgb;
+    }
 }
 

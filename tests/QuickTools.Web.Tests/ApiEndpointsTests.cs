@@ -232,4 +232,103 @@ public class ApiEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("application/pdf", response.Content.Headers.ContentType?.MediaType);
     }
+
+    [Fact]
+    public async Task PdfSplit_ValidFile_ReturnsZipArchive()
+    {
+        byte[] pdf = CreateSamplePdfBytes(3);
+
+        using var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(pdf), "file", "multi.pdf");
+        content.Add(new StringContent("1"), "pagesPerSplit");
+
+        var response = await _client.PostAsync("/api/pdf/split", content);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("application/zip", response.Content.Headers.ContentType?.MediaType);
+
+        byte[] zipBytes = await response.Content.ReadAsByteArrayAsync();
+        using var ms = new MemoryStream(zipBytes);
+        using var archive = new ZipArchive(ms, ZipArchiveMode.Read);
+        Assert.Equal(3, archive.Entries.Count);
+    }
+
+    [Fact]
+    public async Task PdfDecrypt_ValidEncryptedPdf_ReturnsDecryptedPdf()
+    {
+        byte[] pdf = CreateSamplePdfBytes(2);
+
+        // First encrypt it
+        using var encContent = new MultipartFormDataContent();
+        encContent.Add(new ByteArrayContent(pdf), "files", "to_encrypt.pdf");
+        encContent.Add(new StringContent("MySecretPass!"), "password");
+        var encResponse = await _client.PostAsync("/api/pdf/encrypt", encContent);
+        Assert.Equal(HttpStatusCode.OK, encResponse.StatusCode);
+        byte[] encBytes = await encResponse.Content.ReadAsByteArrayAsync();
+
+        // Now decrypt it
+        using var decContent = new MultipartFormDataContent();
+        decContent.Add(new ByteArrayContent(encBytes), "files", "encrypted.pdf");
+        decContent.Add(new StringContent("MySecretPass!"), "password");
+        var decResponse = await _client.PostAsync("/api/pdf/decrypt", decContent);
+
+        Assert.Equal(HttpStatusCode.OK, decResponse.StatusCode);
+        Assert.Equal("application/pdf", decResponse.Content.Headers.ContentType?.MediaType);
+        byte[] decBytes = await decResponse.Content.ReadAsByteArrayAsync();
+        Assert.NotEmpty(decBytes);
+    }
+
+    [Fact]
+    public async Task PdfToImages_PdfWithEmbeddedImage_ReturnsImages()
+    {
+        // Generate a PDF with an image using images-to-pdf endpoint
+        byte[] img = CreateSampleImageBytes(MagickFormat.Png);
+        using var imgPdfContent = new MultipartFormDataContent();
+        imgPdfContent.Add(new ByteArrayContent(img), "files", "photo.png");
+        var imgPdfResponse = await _client.PostAsync("/api/pdf/images-to-pdf", imgPdfContent);
+        Assert.Equal(HttpStatusCode.OK, imgPdfResponse.StatusCode);
+        byte[] pdfBytes = await imgPdfResponse.Content.ReadAsByteArrayAsync();
+
+        // Convert back to images
+        using var toImgContent = new MultipartFormDataContent();
+        toImgContent.Add(new ByteArrayContent(pdfBytes), "file", "with_photo.pdf");
+        toImgContent.Add(new StringContent("Png"), "targetFormat");
+
+        var toImgResponse = await _client.PostAsync("/api/pdf/to-images", toImgContent);
+        Assert.Equal(HttpStatusCode.OK, toImgResponse.StatusCode);
+        byte[] resultBytes = await toImgResponse.Content.ReadAsByteArrayAsync();
+        Assert.NotEmpty(resultBytes);
+    }
+
+    [Fact]
+    public async Task DirectServerOutput_DestinationDirSpecified_SavesFilesLocallyAndReturnsJson()
+    {
+        string localDestDir = Path.Combine(Path.GetTempPath(), $"quicktools_direct_{Guid.NewGuid():N}");
+        try
+        {
+            string svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"40\"><rect width=\"40\" height=\"40\"/></svg>";
+            using var content = new MultipartFormDataContent();
+            content.Add(new ByteArrayContent(System.Text.Encoding.UTF8.GetBytes(svg)), "file", "direct.svg");
+            content.Add(new StringContent(localDestDir), "destinationDir");
+
+            var response = await _client.PostAsync("/api/compress", content);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+
+            string json = await response.Content.ReadAsStringAsync();
+            using var doc = JsonDocument.Parse(json);
+            Assert.True(doc.RootElement.GetProperty("success").GetBoolean());
+            Assert.True(doc.RootElement.GetProperty("savedDirectly").GetBoolean());
+            Assert.Equal(1, doc.RootElement.GetProperty("fileCount").GetInt32());
+
+            string savedPath = Path.Combine(localDestDir, "direct_compressed.svg");
+            Assert.True(File.Exists(savedPath));
+        }
+        finally
+        {
+            if (Directory.Exists(localDestDir))
+            {
+                try { Directory.Delete(localDestDir, true); } catch { }
+            }
+        }
+    }
 }

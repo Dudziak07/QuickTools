@@ -1,3 +1,4 @@
+using ImageMagick;
 using QuickTools.Core.Models;
 
 namespace QuickTools.Core.Abstractions;
@@ -18,6 +19,11 @@ public interface IPdfService
     Task ExtractPagesAsync(string sourceFile, string destinationPath, string pageRange, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Splits a PDF document into multiple documents of the specified page size (default: 1 page per file).
+    /// </summary>
+    Task<IReadOnlyList<string>> SplitPdfAsync(string sourceFile, string destinationDir, int pagesPerSplit = 1, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Inserts a blank page after the specified page number (0 inserts at the beginning).
     /// </summary>
     Task InsertBlankPageAsync(string sourceFile, string destinationPath, int afterPage, CancellationToken cancellationToken = default);
@@ -28,9 +34,19 @@ public interface IPdfService
     Task EncryptAsync(string sourceFile, string destinationPath, string password, CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Removes password encryption from an encrypted PDF document using the current password.
+    /// </summary>
+    Task DecryptAsync(string sourceFile, string destinationPath, string password, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Converts a sequence of image files into a single multi-page PDF document.
     /// </summary>
     Task ConvertImagesToPdfAsync(IReadOnlyList<string> imagePaths, string destinationPath, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Exports/renders pages of a PDF document into image files.
+    /// </summary>
+    Task<IReadOnlyList<string>> ConvertPdfToImagesAsync(string sourceFile, string destinationDir, MagickFormat format = MagickFormat.Png, int dpi = 150, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Rotates selected pages or all pages of a PDF document by 90, 180, or 270 degrees clockwise.

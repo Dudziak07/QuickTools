@@ -27,6 +27,9 @@ export const translations = {
       success: 'Operacja zakończona sukcesem!',
       error: 'Wystąpił błąd:',
       allFiles: 'Wszystkie pliki',
+      directServerOutput: 'Zapisz bezpośrednio w folderze serwera/lokalnym (bez pobierania ZIP)',
+      directServerPathPlaceholder: 'Ścieżka folderu na dysku (np. C:\\Wyniki lub ./output)',
+      savedDirectlyMsg: 'Zapisano bezpośrednio {count} plików w folderze: {path}',
     },
     compress: {
       title: 'Kompresor plików',
@@ -47,18 +50,26 @@ export const translations = {
     },
     pdf: {
       title: 'Narzędzia PDF',
-      subtitle: 'Kompleksowe operacje na dokumentach PDF: łączenie, wyodrębnianie, szyfrowanie i obracanie.',
+      subtitle: 'Kompleksowe operacje na dokumentach PDF: łączenie, dzielenie, wyodrębnianie, szyfrowanie, deszyfrowanie, konwersja do obrazów i obracanie.',
       actions: {
         merge: 'Łączenie',
+        split: 'Dzielenie',
         extract: 'Wyodrębnianie',
         insert: 'Wstaw stronę',
         encrypt: 'Szyfrowanie hasłem',
+        decrypt: 'Usuń hasło',
+        toImages: 'PDF do obrazów',
         imagesToPdf: 'Obrazy do PDF',
         rotate: 'Obracanie',
       },
       merge: {
         prompt: 'Dodaj co najmniej 2 dokumenty PDF, aby je połączyć.',
         submitBtn: 'POŁĄCZ DOKUMENTY PDF',
+      },
+      split: {
+        prompt: 'Wybierz dokument PDF i podaj co ile stron podzielić plik (np. 1 dla pojedynczych stron).',
+        pagesPerSplitLabel: 'Liczba stron na część:',
+        submitBtn: 'PODZIEL DOKUMENT PDF',
       },
       extract: {
         prompt: 'Wybierz dokument PDF i podaj zakres stron do wyodrębnienia.',
@@ -86,6 +97,18 @@ export const translations = {
         copied: 'Skopiowano!',
         applyBtn: 'Użyj wygenerowanego hasła',
         submitBtn: 'ZASZYFRUJ DOKUMENTY PDF',
+      },
+      decrypt: {
+        prompt: 'Usuń zabezpieczenie hasłem z zaszyfrowanych dokumentów PDF.',
+        passwordLabel: 'Hasło do odblokowania dokumentu:',
+        passwordPlaceholder: 'Wpisz hasło do odszyfrowania...',
+        submitBtn: 'ODSZYFRUJ DOKUMENTY PDF',
+      },
+      toImages: {
+        prompt: 'Wyrenderuj lub wyodrębnij strony dokumentu PDF jako obrazy wysokiej jakości.',
+        formatLabel: 'Format docelowy obrazów:',
+        dpiLabel: 'Rozdzielczość (DPI): {dpi}',
+        submitBtn: 'KONWERTUJ PDF DO OBRAZÓW',
       },
       imagesToPdf: {
         prompt: 'Dodaj obrazy w żądanej kolejności, aby utworzyć jeden wielostronicowy dokument PDF.',
@@ -129,6 +152,9 @@ export const translations = {
       success: 'Operation completed successfully!',
       error: 'An error occurred:',
       allFiles: 'All Files',
+      directServerOutput: 'Save directly to server/local folder (skip ZIP download)',
+      directServerPathPlaceholder: 'Disk directory path (e.g. C:\\Results or ./output)',
+      savedDirectlyMsg: 'Successfully saved {count} files directly to: {path}',
     },
     compress: {
       title: 'File Compressor',
@@ -149,18 +175,26 @@ export const translations = {
     },
     pdf: {
       title: 'PDF Utilities',
-      subtitle: 'Comprehensive PDF manipulation: merge, extract, blank page insert, encrypt, and rotate.',
+      subtitle: 'Comprehensive PDF manipulation: merge, split, extract, blank page insert, encrypt, decrypt, images conversion, and rotate.',
       actions: {
         merge: 'Merge',
+        split: 'Split',
         extract: 'Extract',
         insert: 'Insert Page',
         encrypt: 'Password Security',
+        decrypt: 'Remove Password',
+        toImages: 'PDF to Images',
         imagesToPdf: 'Images to PDF',
         rotate: 'Rotate',
       },
       merge: {
         prompt: 'Add at least 2 PDF documents to merge them.',
         submitBtn: 'MERGE PDF DOCUMENTS',
+      },
+      split: {
+        prompt: 'Select a PDF document and specify page chunk size (e.g. 1 for single pages).',
+        pagesPerSplitLabel: 'Pages per split chunk:',
+        submitBtn: 'SPLIT PDF DOCUMENT',
       },
       extract: {
         prompt: 'Select a PDF document and specify page range to extract.',
@@ -188,6 +222,18 @@ export const translations = {
         copied: 'Copied!',
         applyBtn: 'Use Generated Password',
         submitBtn: 'ENCRYPT PDF DOCUMENTS',
+      },
+      decrypt: {
+        prompt: 'Remove password protection from encrypted PDF documents.',
+        passwordLabel: 'Document Password to Unlock:',
+        passwordPlaceholder: 'Enter decryption password...',
+        submitBtn: 'DECRYPT PDF DOCUMENTS',
+      },
+      toImages: {
+        prompt: 'Render or extract PDF document pages into high-quality images.',
+        formatLabel: 'Target Image Format:',
+        dpiLabel: 'Resolution (DPI): {dpi}',
+        submitBtn: 'CONVERT PDF TO IMAGES',
       },
       imagesToPdf: {
         prompt: 'Add images in desired order to create a single multi-page PDF document.',

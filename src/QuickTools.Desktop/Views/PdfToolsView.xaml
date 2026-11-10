@@ -202,6 +202,85 @@
                 </Border>
             </TabItem>
 
+            <!-- Tab: Split PDF -->
+            <TabItem Header="{DynamicResource TabSplit}">
+                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
+                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnSplitDrop">
+                    <StackPanel>
+                        <!-- Source File -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfSplitSource}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="SplitSourceTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnSplitSourceBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Pages per split -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfSplitPagesPer}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBox x:Name="SplitPagesTxt" Grid.Row="1"
+                                     Text="1"
+                                     Style="{DynamicResource ModernTextBoxStyle}"/>
+                        </Grid>
+
+                        <!-- Destination Folder -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfSplitDestDir}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="SplitDestDirTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnSplitDestDirBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Action Button -->
+                        <Button x:Name="SplitExecuteBtn"
+                                Style="{DynamicResource PrimaryActionButtonStyle}"
+                                Content="{DynamicResource PdfSplitBtn}"
+                                Height="40" Margin="0,10,0,0"
+                                Click="OnSplitExecuteClicked"/>
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
             <!-- Tab 3: Insert Blank Page -->
             <TabItem Header="{DynamicResource TabInsert}">
                 <Border Background="{DynamicResource CardBgBrush}" Padding="15"
@@ -488,6 +567,84 @@
                 </Border>
             </TabItem>
 
+            <!-- Tab: Decrypt PDF -->
+            <TabItem Header="{DynamicResource TabDecrypt}">
+                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
+                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnDecryptDrop">
+                    <StackPanel>
+                        <!-- Source File -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfDecryptSource}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="DecryptSourceTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnDecryptSourceBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Password -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfDecryptPassword}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <TextBox x:Name="DecryptPasswordTxt" Grid.Row="1"
+                                     Style="{DynamicResource ModernTextBoxStyle}"/>
+                        </Grid>
+
+                        <!-- Destination File -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfDecryptDest}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="DecryptDestTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource PdfMergeSaveAs}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnDecryptDestBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Action Button -->
+                        <Button x:Name="DecryptExecuteBtn"
+                                Style="{DynamicResource PrimaryActionButtonStyle}"
+                                Content="{DynamicResource PdfDecryptBtn}"
+                                Height="40" Margin="0,10,0,0"
+                                Click="OnDecryptExecuteClicked"/>
+                    </StackPanel>
+                </Border>
+            </TabItem>
+
             <!-- Tab 5: Images to PDF -->
             <TabItem Header="{DynamicResource TabImagesToPdf}">
                 <Border Background="{DynamicResource CardBgBrush}" Padding="15">
@@ -581,6 +738,107 @@
                                 Height="40"
                                 Click="OnImagesExecuteClicked"/>
                     </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- Tab: PDF to Images -->
+            <TabItem Header="{DynamicResource TabPdfToImages}">
+                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
+                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnPdfToImagesDrop">
+                    <StackPanel>
+                        <!-- Source File -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfToImagesSource}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="PdfToImagesSourceTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnPdfToImagesSourceBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Options: Format & DPI -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                <TextBlock Text="{DynamicResource PdfToImagesFormat}"
+                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                           Foreground="{DynamicResource AccentBrush}"/>
+                                <ComboBox x:Name="PdfToImagesFormatCmb"
+                                          Style="{DynamicResource ModernComboBoxStyle}"
+                                          SelectedIndex="0">
+                                    <ComboBoxItem Content="PNG"/>
+                                    <ComboBoxItem Content="JPG"/>
+                                    <ComboBoxItem Content="WebP"/>
+                                </ComboBox>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                <TextBlock Text="{DynamicResource PdfToImagesDpi}"
+                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                           Foreground="{DynamicResource AccentBrush}"/>
+                                <ComboBox x:Name="PdfToImagesDpiCmb"
+                                          Style="{DynamicResource ModernComboBoxStyle}"
+                                          SelectedIndex="2">
+                                    <ComboBoxItem Content="72 DPI"/>
+                                    <ComboBoxItem Content="96 DPI"/>
+                                    <ComboBoxItem Content="150 DPI"/>
+                                    <ComboBoxItem Content="300 DPI"/>
+                                    <ComboBoxItem Content="600 DPI"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Destination Folder -->
+                        <Grid Margin="0,5,0,15">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="{DynamicResource PdfToImagesDestDir}"
+                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource AccentBrush}"/>
+                            <Grid Grid.Row="1">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="PdfToImagesDestDirTxt" Grid.Column="0"
+                                         Style="{DynamicResource ModernTextBoxStyle}"
+                                         IsReadOnly="True" VerticalAlignment="Center"/>
+                                <Button Grid.Column="1"
+                                        Style="{DynamicResource NeutralButtonStyle}"
+                                        Content="{DynamicResource BrowseFolder}"
+                                        Padding="12,6" Margin="6,0,0,0"
+                                        Click="OnPdfToImagesDestDirBrowseClicked"/>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Action Button -->
+                        <Button x:Name="PdfToImagesExecuteBtn"
+                                Style="{DynamicResource PrimaryActionButtonStyle}"
+                                Content="{DynamicResource PdfToImagesBtn}"
+                                Height="40" Margin="0,10,0,0"
+                                Click="OnPdfToImagesExecuteClicked"/>
+                    </StackPanel>
                 </Border>
             </TabItem>
 

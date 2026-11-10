@@ -129,6 +129,33 @@
     <sys:String x:Key="PdfMsgNoFilesEncrypt">Please add PDF files to encrypt.</sys:String>
     <sys:String x:Key="PdfMsgCopied">Password copied to clipboard!</sys:String>
 
+    <!-- PDF Split, Decrypt & PDF to Images -->
+    <sys:String x:Key="TabSplit">Split PDF</sys:String>
+    <sys:String x:Key="PdfSplitSource">SOURCE PDF DOCUMENT</sys:String>
+    <sys:String x:Key="PdfSplitPagesPer">PAGES PER SPLIT (e.g. 1 for single pages)</sys:String>
+    <sys:String x:Key="PdfSplitDestDir">TARGET DESTINATION DIRECTORY</sys:String>
+    <sys:String x:Key="PdfSplitBtn">SPLIT PDF DOCUMENT</sys:String>
+    <sys:String x:Key="PdfMsgSplitSuccess">PDF document split successfully! Created parts: {0}</sys:String>
+    <sys:String x:Key="PdfMsgSplitFailed">Failed to split PDF file: {0}</sys:String>
+    <sys:String x:Key="PdfMsgInvalidSplitPages">Please enter a valid page chunk size (1 or greater).</sys:String>
+
+    <sys:String x:Key="TabDecrypt">Decrypt PDF</sys:String>
+    <sys:String x:Key="PdfDecryptSource">SOURCE PDF DOCUMENT</sys:String>
+    <sys:String x:Key="PdfDecryptPassword">PASSWORD TO UNLOCK DOCUMENT</sys:String>
+    <sys:String x:Key="PdfDecryptDest">SAVE DECRYPTED PDF TO</sys:String>
+    <sys:String x:Key="PdfDecryptBtn">DECRYPT PDF FILE</sys:String>
+    <sys:String x:Key="PdfMsgDecryptSuccess">PDF document decrypted successfully!</sys:String>
+    <sys:String x:Key="PdfMsgDecryptFailed">Failed to decrypt PDF (incorrect password?): {0}</sys:String>
+
+    <sys:String x:Key="TabPdfToImages">PDF to Images</sys:String>
+    <sys:String x:Key="PdfToImagesSource">SOURCE PDF DOCUMENT</sys:String>
+    <sys:String x:Key="PdfToImagesFormat">TARGET IMAGE FORMAT</sys:String>
+    <sys:String x:Key="PdfToImagesDpi">RENDERING RESOLUTION (DPI)</sys:String>
+    <sys:String x:Key="PdfToImagesDestDir">TARGET DESTINATION DIRECTORY</sys:String>
+    <sys:String x:Key="PdfToImagesBtn">EXTRACT / RENDER IMAGES FROM PDF</sys:String>
+    <sys:String x:Key="PdfMsgToImagesSuccess">Images generated from PDF successfully! File count: {0}</sys:String>
+    <sys:String x:Key="PdfMsgToImagesFailed">Failed to convert PDF to images: {0}</sys:String>
+
     <!-- Settings View -->
     <sys:String x:Key="SettingsTitle">SETTINGS</sys:String>
     <sys:String x:Key="SettingsSubtitle">Configure application theme color scheme and user interface language.</sys:String>

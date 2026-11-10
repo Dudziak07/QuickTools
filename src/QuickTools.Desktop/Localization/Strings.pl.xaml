@@ -129,6 +129,33 @@
     <sys:String x:Key="PdfMsgNoFilesEncrypt">Proszę dodać pliki PDF do zaszyfrowania.</sys:String>
     <sys:String x:Key="PdfMsgCopied">Hasło zostało skopiowane do schowka!</sys:String>
 
+    <!-- PDF Split, Decrypt & PDF to Images -->
+    <sys:String x:Key="TabSplit">Podziel PDF</sys:String>
+    <sys:String x:Key="PdfSplitSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfSplitPagesPer">LICZBA STRON NA CZĘŚĆ (np. 1 dla pojedynczych stron)</sys:String>
+    <sys:String x:Key="PdfSplitDestDir">KATALOG DOCELOWY ZAPISU</sys:String>
+    <sys:String x:Key="PdfSplitBtn">PODZIEL DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfMsgSplitSuccess">Pomyślnie podzielono dokument PDF! Utworzono części: {0}</sys:String>
+    <sys:String x:Key="PdfMsgSplitFailed">Błąd dzielenia pliku PDF: {0}</sys:String>
+    <sys:String x:Key="PdfMsgInvalidSplitPages">Proszę podać poprawną liczbę stron na część (1 lub więcej).</sys:String>
+
+    <sys:String x:Key="TabDecrypt">Odszyfruj PDF</sys:String>
+    <sys:String x:Key="PdfDecryptSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfDecryptPassword">HASŁO DO ODBLOKOWANIA DOKUMENTU</sys:String>
+    <sys:String x:Key="PdfDecryptDest">ZAPISZ ODSZYFROWANY PDF DO</sys:String>
+    <sys:String x:Key="PdfDecryptBtn">ODSZYFRUJ PLIK PDF</sys:String>
+    <sys:String x:Key="PdfMsgDecryptSuccess">Pomyślnie odszyfrowano dokument PDF!</sys:String>
+    <sys:String x:Key="PdfMsgDecryptFailed">Błąd odszyfrowywania pliku PDF (niepoprawne hasło?): {0}</sys:String>
+
+    <sys:String x:Key="TabPdfToImages">PDF na Obrazy</sys:String>
+    <sys:String x:Key="PdfToImagesSource">ŹRÓDŁOWY DOKUMENT PDF</sys:String>
+    <sys:String x:Key="PdfToImagesFormat">FORMAT DOCELOWY OBRAZÓW</sys:String>
+    <sys:String x:Key="PdfToImagesDpi">ROZDZIELCZOŚĆ RENDEROWANIA (DPI)</sys:String>
+    <sys:String x:Key="PdfToImagesDestDir">KATALOG DOCELOWY ZAPISU</sys:String>
+    <sys:String x:Key="PdfToImagesBtn">WYGENERUJ OBRAZY Z PDF</sys:String>
+    <sys:String x:Key="PdfMsgToImagesSuccess">Pomyślnie wygenerowano obrazy z PDF! Liczba plików: {0}</sys:String>
+    <sys:String x:Key="PdfMsgToImagesFailed">Błąd generowania obrazów z PDF: {0}</sys:String>
+
     <!-- Settings View -->
     <sys:String x:Key="SettingsTitle">USTAWIENIA</sys:String>
     <sys:String x:Key="SettingsSubtitle">Skonfiguruj motyw kolorystyczny oraz język interfejsu aplikacji.</sys:String>

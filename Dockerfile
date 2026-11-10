@@ -38,9 +38,9 @@ RUN dotnet publish src/QuickTools.Web/QuickTools.Web.csproj -c Release -o /app/p
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-# Install FFmpeg for video processing
+# Install FFmpeg for video processing and Ghostscript for high-fidelity PDF rasterization
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg \
+    && apt-get install -y --no-install-recommends ffmpeg ghostscript \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=dotnet-build /app/publish .
