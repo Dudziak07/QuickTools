@@ -371,6 +371,5 @@ node_modules/
 dist/
 *.tsbuildinfo
 src/QuickTools.Web/client/dist/
-src/QuickTools.Web/wwwroot/assets/
-src/QuickTools.Web/wwwroot/index.html
+src/QuickTools.Web/wwwroot/
 

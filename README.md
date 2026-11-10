@@ -23,10 +23,11 @@ QuickTools is architected as a modular system with two distinct user interfaces 
 1. **QuickTools Desktop (Windows WPF)**:
    * Compiled as a **Self-Contained Single-File Executable (`.exe`)**.
    * Runs natively on Windows 10/11 without requiring the .NET Runtime or SDK to be installed.
-   * Native Windows Drag & Drop, system dark/light theme detection, and Polish/English localization.
+   * Native Windows Drag & Drop, batch cancellation support, system dark/light theme detection, and Polish/English localization.
 2. **QuickTools Web (Self-Hosted Docker Service)**:
-   * ASP.NET Core Minimal API + responsive React 19 / TypeScript 7 SPA with Polish and English localization.
+   * ASP.NET Core Minimal API + responsive React 19 / TypeScript 7 SPA with Polish and English localization and Light/Dark/System theme switcher.
    * Full feature parity with Desktop for images, file compression, and all 6 PDF tools (including multi-file batch uploads with instant ZIP download).
+   * Interactive OpenAPI reference and Scalar UI (`/scalar/v1`) for developer exploration and automation.
    * Concurrency Rate Limiter and RFC 7807 Problem Details for self-hosted stability.
    * Perfect for home servers (**Proxmox, Mini PC, Raspberry Pi, Unraid, TrueNAS**).
    * Mobile-friendly interface — convert and compress photos directly from your smartphone browser over your home LAN or VPN without draining phone battery.

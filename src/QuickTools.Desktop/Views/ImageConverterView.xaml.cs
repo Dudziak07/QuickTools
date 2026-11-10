@@ -28,6 +28,7 @@ public partial class ImageConverterView : UserControl
     private readonly List<string> _files = new();
     private readonly Dictionary<string, FileRowControls> _fileRows = new();
     private readonly ConcurrentBag<(string FilePath, string ErrorMessage)> _errors = new();
+    private CancellationTokenSource? _cts;
 
     private string? _customDestDir;
     private int _completedCount;
@@ -295,6 +296,7 @@ public partial class ImageConverterView : UserControl
         SetControlsEnabledState(false);
         OpenLogBtn.Visibility = Visibility.Collapsed;
         _errors.Clear();
+        _cts = new CancellationTokenSource();
 
         foreach (var file in _files)
         {
@@ -337,74 +339,104 @@ public partial class ImageConverterView : UserControl
         };
 
         var engine = App.Services.GetRequiredService<IImageService>();
+        bool wasCancelled = false;
 
-        await Task.Run(async () =>
+        try
         {
-            Func<string, Task> onFileStart = filePath =>
+            await Task.Run(async () =>
             {
-                Dispatcher.BeginInvoke(() =>
+                Func<string, Task> onFileStart = filePath =>
                 {
-                    if (_fileRows.TryGetValue(filePath, out var controls))
+                    Dispatcher.BeginInvoke(() =>
                     {
-                        controls.StatusLabel.Text = TryFindResource("StatusProcessing") as string ?? "Processing";
-                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
-                    }
-                });
-                return Task.CompletedTask;
-            };
+                        if (_fileRows.TryGetValue(filePath, out var controls))
+                        {
+                            controls.StatusLabel.Text = TryFindResource("StatusProcessing") as string ?? "Processing";
+                            controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
+                        }
+                    });
+                    return Task.CompletedTask;
+                };
 
-            Action<string, int> onFileProgress = (filePath, percent) =>
+                Action<string, int> onFileProgress = (filePath, percent) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (_fileRows.TryGetValue(filePath, out var controls))
+                        {
+                            controls.ProgressBar.Value = percent;
+                        }
+                    });
+                };
+
+                Func<string, Task> onFileComplete = filePath =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (_fileRows.TryGetValue(filePath, out var controls))
+                        {
+                            controls.StatusLabel.Text = TryFindResource("StatusCompleted") as string ?? "Completed";
+                            controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
+                            controls.ProgressBar.Value = 100;
+                        }
+                        _completedCount++;
+                        UpdateOverallProgress();
+                    });
+                    return Task.CompletedTask;
+                };
+
+                Action<string, Exception> onFileError = (filePath, ex) =>
+                {
+                    Dispatcher.BeginInvoke(() =>
+                    {
+                        if (_fileRows.TryGetValue(filePath, out var controls))
+                        {
+                            controls.StatusLabel.Text = TryFindResource("StatusFailed") as string ?? "Failed";
+                            controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
+                            controls.ProgressBar.Value = 100;
+                        }
+                        _errors.Add((filePath, ex.Message));
+                        _completedCount++;
+                        UpdateOverallProgress();
+                    });
+                };
+
+                await engine.ConvertBatchAsync(
+                    _files,
+                    destinationDir,
+                    targetFormat,
+                    onFileStart,
+                    onFileProgress,
+                    onFileComplete,
+                    onFileError,
+                    _cts.Token);
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            wasCancelled = true;
+        }
+
+        if (wasCancelled)
+        {
+            Dispatcher.Invoke(() =>
             {
-                Dispatcher.BeginInvoke(() =>
+                foreach (var file in _files)
                 {
-                    if (_fileRows.TryGetValue(filePath, out var controls))
+                    if (_fileRows.TryGetValue(file, out var controls))
                     {
-                        controls.ProgressBar.Value = percent;
+                        if (controls.StatusLabel.Text == (TryFindResource("StatusProcessing") as string ?? "Processing") ||
+                            controls.StatusLabel.Text == (TryFindResource("StatusPending") as string ?? "Pending"))
+                        {
+                            controls.StatusLabel.Text = TryFindResource("StatusCancelled") as string ?? "Cancelled";
+                            controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
+                        }
                     }
-                });
-            };
-
-            Func<string, Task> onFileComplete = filePath =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (_fileRows.TryGetValue(filePath, out var controls))
-                    {
-                        controls.StatusLabel.Text = TryFindResource("StatusCompleted") as string ?? "Completed";
-                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
-                        controls.ProgressBar.Value = 100;
-                    }
-                    _completedCount++;
-                    UpdateOverallProgress();
-                });
-                return Task.CompletedTask;
-            };
-
-            Action<string, Exception> onFileError = (filePath, ex) =>
-            {
-                Dispatcher.BeginInvoke(() =>
-                {
-                    if (_fileRows.TryGetValue(filePath, out var controls))
-                    {
-                        controls.StatusLabel.Text = TryFindResource("StatusFailed") as string ?? "Failed";
-                        controls.StatusLabel.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
-                        controls.ProgressBar.Value = 100;
-                    }
-                    _errors.Add((filePath, ex.Message));
-                    _completedCount++;
-                    UpdateOverallProgress();
-                });
-            };
-
-            await engine.ConvertBatchAsync(
-                _files,
-                destinationDir,
-                targetFormat,
-                onFileStart,
-                onFileProgress,
-                onFileComplete,
-                onFileError);
-        });
+                }
+                OverallProgressText.Text = TryFindResource("ProgressCancelled") as string ?? "Operation cancelled by user";
+                SetControlsEnabledState(true);
+            });
+        }
     }
 
     private void UpdateOverallProgress()
@@ -413,7 +445,7 @@ public partial class ImageConverterView : UserControl
         OverallProgressBar.Value = percent;
         UpdateOverallProgressText();
 
-        if (_completedCount == _totalCount)
+        if (_completedCount == _totalCount && (_cts == null || !_cts.IsCancellationRequested))
         {
             OnBatchFinished();
         }
@@ -489,6 +521,15 @@ public partial class ImageConverterView : UserControl
         }
     }
 
+    private void OnCancelClicked(object sender, RoutedEventArgs e)
+    {
+        if (_cts != null && !_cts.IsCancellationRequested)
+        {
+            _cts.Cancel();
+            CancelBtn.IsEnabled = false;
+        }
+    }
+
     private void SetControlsEnabledState(bool isEnabled)
     {
         AddFilesBtn.IsEnabled = isEnabled;
@@ -506,6 +547,8 @@ public partial class ImageConverterView : UserControl
             BrowseBtn.IsEnabled = false;
         }
         ConvertBtn.IsEnabled = isEnabled && _files.Count > 0;
+        CancelBtn.Visibility = isEnabled ? Visibility.Collapsed : Visibility.Visible;
+        CancelBtn.IsEnabled = !isEnabled;
     }
 
     private void OnFileListDragOver(object sender, DragEventArgs e)

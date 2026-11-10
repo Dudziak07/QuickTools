@@ -9,6 +9,7 @@ using QuickTools.Core.Abstractions;
 using QuickTools.Core.Common;
 using QuickTools.Core.Extensions;
 using QuickTools.Core.Models;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -28,8 +29,9 @@ builder.Services.Configure<FormOptions>(options =>
 // Register QuickTools Core engines
 builder.Services.AddQuickToolsCore();
 
-// Standard ProblemDetails and Rate Limiter
+// Standard ProblemDetails, OpenAPI and Rate Limiter
 builder.Services.AddProblemDetails();
+builder.Services.AddOpenApi();
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -80,6 +82,14 @@ app.UseRateLimiter();
 app.UseCors("AllowAll");
 app.UseDefaultFiles();
 app.UseStaticFiles();
+
+// OpenAPI spec & Interactive Scalar UI
+app.MapOpenApi();
+app.MapScalarApiReference(options =>
+{
+    options.WithTitle("QuickTools API Reference");
+    options.WithTheme(ScalarTheme.Moon);
+});
 
 // Clean any leftover temp files on startup
 TempFileManager.CleanupOrphanedFiles();

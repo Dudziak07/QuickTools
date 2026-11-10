@@ -23,13 +23,16 @@
     <sys:String x:Key="SaveCustom">Zapisz w wybranym katalogu...</sys:String>
     <sys:String x:Key="BrowseFolder">...</sys:String>
     <sys:String x:Key="ConvertBtn">KONWERTUJ OBRAZY</sys:String>
+    <sys:String x:Key="BtnCancel">Anuluj</sys:String>
     <sys:String x:Key="OpenLog">Otwórz dziennik błędów</sys:String>
     <sys:String x:Key="ProgressIdle">Postęp całkowity: Oczekiwanie</sys:String>
     <sys:String x:Key="ProgressOverall">Postęp całkowity: {0}% ({1}/{2})</sys:String>
+    <sys:String x:Key="ProgressCancelled">Operacja została anulowana</sys:String>
     <sys:String x:Key="StatusPending">Oczekuje</sys:String>
     <sys:String x:Key="StatusProcessing">Konwersja</sys:String>
     <sys:String x:Key="StatusCompleted">Ukończono</sys:String>
     <sys:String x:Key="StatusFailed">Błąd</sys:String>
+    <sys:String x:Key="StatusCancelled">Anulowano</sys:String>
     <sys:String x:Key="MsgSuccess">Konwersja ukończona pomyślnie!</sys:String>
     <sys:String x:Key="MsgFailed">Wystąpiły błędy podczas konwersji.</sys:String>
     <sys:String x:Key="MsgWarning">Ostrzeżenie</sys:String>

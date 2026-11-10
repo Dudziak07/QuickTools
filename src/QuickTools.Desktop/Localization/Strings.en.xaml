@@ -23,13 +23,16 @@
     <sys:String x:Key="SaveCustom">Save in custom directory...</sys:String>
     <sys:String x:Key="BrowseFolder">...</sys:String>
     <sys:String x:Key="ConvertBtn">CONVERT IMAGES</sys:String>
+    <sys:String x:Key="BtnCancel">Cancel</sys:String>
     <sys:String x:Key="OpenLog">Open Error Log</sys:String>
     <sys:String x:Key="ProgressIdle">Overall Progress: Idle</sys:String>
     <sys:String x:Key="ProgressOverall">Overall Progress: {0}% ({1}/{2})</sys:String>
+    <sys:String x:Key="ProgressCancelled">Operation cancelled by user</sys:String>
     <sys:String x:Key="StatusPending">Pending</sys:String>
     <sys:String x:Key="StatusProcessing">Processing</sys:String>
     <sys:String x:Key="StatusCompleted">Completed</sys:String>
     <sys:String x:Key="StatusFailed">Failed</sys:String>
+    <sys:String x:Key="StatusCancelled">Cancelled</sys:String>
     <sys:String x:Key="MsgSuccess">Conversion batch completed successfully!</sys:String>
     <sys:String x:Key="MsgFailed">Conversion batch completed with errors.</sys:String>
     <sys:String x:Key="MsgWarning">Warning</sys:String>

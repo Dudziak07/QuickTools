@@ -9,6 +9,11 @@ export const translations = {
       convert: 'Konwerter obrazów',
       pdf: 'Narzędzia PDF',
     },
+    theme: {
+      dark: 'Ciemny',
+      light: 'Jasny',
+      system: 'Systemowy',
+    },
     common: {
       addFiles: 'Dodaj pliki...',
       clearList: 'Wyczyść listę',
@@ -105,6 +110,11 @@ export const translations = {
       compress: 'File Compressor',
       convert: 'Image Converter',
       pdf: 'PDF Tools',
+    },
+    theme: {
+      dark: 'Dark',
+      light: 'Light',
+      system: 'System',
     },
     common: {
       addFiles: 'Add Files...',

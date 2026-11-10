@@ -155,12 +155,24 @@
                             BorderBrush="{DynamicResource BorderBrush}"
                             BorderThickness="1" CornerRadius="4" Padding="12">
                         <StackPanel>
-                            <Button x:Name="ConvertBtn"
-                                    Style="{DynamicResource PrimaryActionButtonStyle}"
-                                    Content="{DynamicResource ConvertBtn}"
-                                    Height="42" Margin="0,5"
-                                    IsEnabled="False"
-                                    Click="OnConvertClicked"/>
+                            <Grid Margin="0,5">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="ConvertBtn" Grid.Column="0"
+                                        Style="{DynamicResource PrimaryActionButtonStyle}"
+                                        Content="{DynamicResource ConvertBtn}"
+                                        Height="42"
+                                        IsEnabled="False"
+                                        Click="OnConvertClicked"/>
+                                <Button x:Name="CancelBtn" Grid.Column="1"
+                                        Style="{DynamicResource DangerButtonStyle}"
+                                        Content="{DynamicResource BtnCancel}"
+                                        Height="42" Padding="16,0" Margin="8,0,0,0"
+                                        Visibility="Collapsed"
+                                        Click="OnCancelClicked"/>
+                            </Grid>
                             <Button x:Name="OpenLogBtn"
                                     Style="{DynamicResource NeutralButtonStyle}"
                                     Content="{DynamicResource OpenLog}"

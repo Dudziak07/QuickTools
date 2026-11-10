@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { FileArchive, Image as ImageIcon, FileText } from 'lucide-react';
 import { Language, translations } from './i18n/translations';
-import { Header } from './components/Header';
+import { Header, Theme } from './components/Header';
 import { CompressorTab } from './components/tabs/CompressorTab';
 import { ConverterTab } from './components/tabs/ConverterTab';
 import { PdfTab } from './components/tabs/PdfTab';
@@ -15,6 +15,12 @@ export default function App() {
     return navigator.language.startsWith('pl') ? 'pl' : 'en';
   });
 
+  const [theme, setTheme] = useState<Theme>(() => {
+    const saved = localStorage.getItem('quicktools_theme');
+    if (saved === 'dark' || saved === 'light' || saved === 'system') return saved;
+    return 'system';
+  });
+
   const [activeTab, setActiveTab] = useState<Tab>('compress');
   const t = translations[language];
 
@@ -22,9 +28,28 @@ export default function App() {
     localStorage.setItem('quicktools_lang', language);
   }, [language]);
 
+  useEffect(() => {
+    localStorage.setItem('quicktools_theme', theme);
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const applyTheme = () => {
+      const resolved = theme === 'system' ? (media.matches ? 'dark' : 'light') : theme;
+      document.documentElement.setAttribute('data-theme', resolved);
+    };
+
+    applyTheme();
+    media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
+  }, [theme]);
+
   return (
     <div className="container">
-      <Header language={language} onLanguageChange={setLanguage} />
+      <Header
+        language={language}
+        onLanguageChange={setLanguage}
+        theme={theme}
+        onThemeChange={setTheme}
+      />
 
       {/* Main Tab Navigation */}
       <nav className="tabs">

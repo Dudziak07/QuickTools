@@ -53,6 +53,17 @@ public class ApiEndpointsTests : IClassFixture<WebApplicationFactory<Program>>
     }
 
     [Fact]
+    public async Task OpenApiAndScalarEndpoints_ReturnSuccess()
+    {
+        var openApiResponse = await _client.GetAsync("/openapi/v1.json");
+        Assert.Equal(HttpStatusCode.OK, openApiResponse.StatusCode);
+        Assert.Equal("application/json", openApiResponse.Content.Headers.ContentType?.MediaType);
+
+        var scalarResponse = await _client.GetAsync("/scalar/v1");
+        Assert.Equal(HttpStatusCode.OK, scalarResponse.StatusCode);
+    }
+
+    [Fact]
     public async Task Compress_NoFile_ReturnsBadRequest()
     {
         using var content = new MultipartFormDataContent();

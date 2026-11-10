@@ -1,4 +1,4 @@
-:root {
+:root, [data-theme="dark"] {
   --bg-primary: #0f172a;
   --bg-secondary: #1e293b;
   --bg-card: #1e293b;
@@ -10,6 +10,28 @@
   --success: #22c55e;
   --warning: #f59e0b;
   --danger: #ef4444;
+  --dropzone-bg: rgba(15, 23, 42, 0.5);
+  --dropzone-hover: rgba(56, 189, 248, 0.05);
+  --file-item-bg: rgba(15, 23, 42, 0.4);
+  --btn-primary-text: #0f172a;
+}
+
+[data-theme="light"] {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #ffffff;
+  --bg-card: #ffffff;
+  --border: #cbd5e1;
+  --accent: #0284c7;
+  --accent-hover: #0369a1;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --dropzone-bg: #f8fafc;
+  --dropzone-hover: rgba(2, 132, 199, 0.05);
+  --file-item-bg: #f1f5f9;
+  --btn-primary-text: #ffffff;
 }
 
 * {
@@ -82,7 +104,7 @@ body {
 
 .tab-btn.active {
   background: var(--accent);
-  color: #0f172a;
+  color: var(--btn-primary-text);
   border-color: var(--accent);
 }
 
@@ -102,13 +124,13 @@ body {
   text-align: center;
   cursor: pointer;
   transition: all 0.2s;
-  background: rgba(15, 23, 42, 0.5);
+  background: var(--dropzone-bg);
   margin-bottom: 1.5rem;
 }
 
 .dropzone:hover, .dropzone.drag-active {
   border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.05);
+  background: var(--dropzone-hover);
 }
 
 .dropzone-icon {
@@ -118,7 +140,7 @@ body {
 
 .btn-primary {
   background: var(--accent);
-  color: #0f172a;
+  color: var(--btn-primary-text);
   font-weight: 700;
   padding: 0.75rem 1.5rem;
   border-radius: 0.5rem;
@@ -147,7 +169,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: rgba(15, 23, 42, 0.4);
+  background: var(--file-item-bg);
   padding: 0.75rem 1rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border);

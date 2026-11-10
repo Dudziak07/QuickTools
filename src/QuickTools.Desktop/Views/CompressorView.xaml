@@ -164,10 +164,22 @@
         </Grid>
 
         <!-- Compress Action Button -->
-        <Button x:Name="CompressBtn" Grid.Row="2"
-                Style="{DynamicResource PrimaryActionButtonStyle}"
-                Content="{DynamicResource CompBtn}"
-                Height="45" FontSize="14" FontWeight="Bold" Margin="0,10,0,0"
-                Click="OnCompressClicked"/>
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="CompressBtn" Grid.Column="0"
+                    Style="{DynamicResource PrimaryActionButtonStyle}"
+                    Content="{DynamicResource CompBtn}"
+                    Height="45" FontSize="14" FontWeight="Bold"
+                    Click="OnCompressClicked"/>
+            <Button x:Name="CancelBtn" Grid.Column="1"
+                    Style="{DynamicResource DangerButtonStyle}"
+                    Content="{DynamicResource BtnCancel}"
+                    Height="45" FontSize="14" FontWeight="Bold" Margin="10,0,0,0" Padding="20,0"
+                    Visibility="Collapsed"
+                    Click="OnCancelClicked"/>
+        </Grid>
     </Grid>
 </UserControl>

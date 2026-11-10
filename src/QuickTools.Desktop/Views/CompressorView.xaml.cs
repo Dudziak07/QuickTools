@@ -53,6 +53,7 @@ public partial class CompressorView : UserControl
     private readonly List<string> _files = new();
     private readonly Dictionary<string, CompressionRowState> _states = new();
     private bool _isProcessing;
+    private CancellationTokenSource? _cts;
 
     private sealed class CompressionRowState
     {
@@ -334,6 +335,7 @@ public partial class CompressorView : UserControl
         }
 
         LockUi(true);
+        _cts = new CancellationTokenSource();
 
         int total = _files.Count;
         int completed = 0;
@@ -366,92 +368,130 @@ public partial class CompressorView : UserControl
             state.ProgressBar.Visibility = Visibility.Collapsed;
         }
 
-        await Task.Run(async () =>
+        bool wasCancelled = false;
+
+        try
         {
-            var options = new CompressionOptions
+            await Task.Run(async () =>
             {
-                CompressionRatio = compressionRatio,
-                StripMetadata = stripMetadata
-            };
-
-            var parallelOptions = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
-            await Parallel.ForEachAsync(_files, parallelOptions, async (file, ct) =>
-            {
-                var state = _states[file];
-                long origSize = 0;
-                try { origSize = new FileInfo(file).Length; } catch { }
-
-                try
+                var options = new CompressionOptions
                 {
-                    string fileName = Path.GetFileName(file);
-                    string destPath = Path.Combine(destDir, fileName);
-                    string ext = Path.GetExtension(file);
+                    CompressionRatio = compressionRatio,
+                    StripMetadata = stripMetadata
+                };
 
-                    if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
+                var parallelOptions = new ParallelOptions
+                {
+                    MaxDegreeOfParallelism = Environment.ProcessorCount,
+                    CancellationToken = _cts.Token
+                };
+
+                await Parallel.ForEachAsync(_files, parallelOptions, async (file, ct) =>
+                {
+                    var state = _states[file];
+                    long origSize = 0;
+                    try { origSize = new FileInfo(file).Length; } catch { }
+
+                    try
                     {
-                        destPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
-                    }
+                        string fileName = Path.GetFileName(file);
+                        string destPath = Path.Combine(destDir, fileName);
+                        string ext = Path.GetExtension(file);
 
-                    IProgress<double>? progressReporter = ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
-                        ? new Progress<double>(p =>
+                        if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
                         {
-                            Dispatcher.Invoke(() =>
+                            destPath = Path.Combine(destDir, $"{Path.GetFileNameWithoutExtension(file)}_compressed.pdf");
+                        }
+
+                        IProgress<double>? progressReporter = ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+                            ? new Progress<double>(p =>
                             {
-                                state.StatusText.Visibility = Visibility.Collapsed;
-                                state.ProgressBar.Visibility = Visibility.Visible;
-                                state.ProgressBar.Value = p;
-                            });
-                        })
-                        : null;
+                                Dispatcher.Invoke(() =>
+                                {
+                                    state.StatusText.Visibility = Visibility.Collapsed;
+                                    state.ProgressBar.Visibility = Visibility.Visible;
+                                    state.ProgressBar.Value = p;
+                                });
+                            })
+                            : null;
 
-                    var compResult = await _compressionService.CompressAsync(file, destPath, options, progressReporter, ct);
-                    long finalCompSize = compResult.CompressedSizeBytes;
+                        var compResult = await _compressionService.CompressAsync(file, destPath, options, progressReporter, ct);
+                        long finalCompSize = compResult.CompressedSizeBytes;
 
-                    Dispatcher.Invoke(() =>
-                    {
-                        state.ProgressBar.Visibility = Visibility.Collapsed;
-                        state.StatusText.Visibility = Visibility.Visible;
-                        state.ResultSizeText.Text = FormatSize(finalCompSize);
-                        if (finalCompSize < origSize)
+                        Dispatcher.Invoke(() =>
                         {
-                            double savedPct = (origSize - finalCompSize) * 100.0 / origSize;
-                            state.SavedPercentText.Text = $"-{savedPct:F0}%";
-                            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressSuccess");
-                            state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
-                        }
-                        else
+                            state.ProgressBar.Visibility = Visibility.Collapsed;
+                            state.StatusText.Visibility = Visibility.Visible;
+                            state.ResultSizeText.Text = FormatSize(finalCompSize);
+                            if (finalCompSize < origSize)
+                            {
+                                double savedPct = (origSize - finalCompSize) * 100.0 / origSize;
+                                state.SavedPercentText.Text = $"-{savedPct:F0}%";
+                                state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressSuccess");
+                                state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "SuccessTextBrush");
+                            }
+                            else
+                            {
+                                state.SavedPercentText.Text = "0%";
+                                state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressAlreadyOpt");
+                                state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
+                            }
+                        });
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception ex)
+                    {
+                        errors.Add((file, ex.Message));
+                        Dispatcher.Invoke(() =>
                         {
-                            state.SavedPercentText.Text = "0%";
-                            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressAlreadyOpt");
-                            state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "TextGreyBrush");
-                        }
-                    });
-                }
-                catch (Exception ex)
-                {
-                    errors.Add((file, ex.Message));
-                    Dispatcher.Invoke(() =>
+                            state.ProgressBar.Visibility = Visibility.Collapsed;
+                            state.StatusText.Visibility = Visibility.Visible;
+                            state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressFailed");
+                            state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
+                        });
+                    }
+                    finally
                     {
-                        state.ProgressBar.Visibility = Visibility.Collapsed;
-                        state.StatusText.Visibility = Visibility.Visible;
-                        state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCompressFailed");
-                        state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "FailedTextBrush");
-                    });
-                }
-                finally
-                {
-                    Interlocked.Increment(ref completed);
-                    Dispatcher.Invoke(() =>
-                    {
-                        double overallPct = (double)completed / total * 100;
-                        OverallBar.Value = overallPct;
-                        OverallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", (int)overallPct, completed, total);
-                    });
-                }
+                        Interlocked.Increment(ref completed);
+                        Dispatcher.Invoke(() =>
+                        {
+                            double overallPct = (double)completed / total * 100;
+                            OverallBar.Value = overallPct;
+                            OverallText.Text = string.Format(TryFindResource("ProgressOverall") as string ?? "Overall Progress: {0}% ({1}/{2})", (int)overallPct, completed, total);
+                        });
+                    }
+                });
             });
-        });
+        }
+        catch (OperationCanceledException)
+        {
+            wasCancelled = true;
+        }
 
         LockUi(false);
+
+        if (wasCancelled)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                foreach (var file in _files)
+                {
+                    var state = _states[file];
+                    if (state.StatusText.Text == (TryFindResource("StatusCompressing") as string ?? "Compressing..."))
+                    {
+                        state.StatusText.SetResourceReference(TextBlock.TextProperty, "StatusCancelled");
+                        state.StatusText.SetResourceReference(TextBlock.ForegroundProperty, "WarningTextBrush");
+                        state.ProgressBar.Visibility = Visibility.Collapsed;
+                        state.StatusText.Visibility = Visibility.Visible;
+                    }
+                }
+                OverallText.Text = TryFindResource("ProgressCancelled") as string ?? "Operation cancelled by user";
+            });
+            return;
+        }
 
         if (errors.Count > 0)
         {
@@ -516,10 +556,21 @@ public partial class CompressorView : UserControl
         }
     }
 
+    private void OnCancelClicked(object sender, RoutedEventArgs e)
+    {
+        if (_cts != null && !_cts.IsCancellationRequested)
+        {
+            _cts.Cancel();
+            CancelBtn.IsEnabled = false;
+        }
+    }
+
     private void LockUi(bool locked)
     {
         _isProcessing = locked;
         CompressBtn.IsEnabled = !locked;
+        CancelBtn.Visibility = locked ? Visibility.Visible : Visibility.Collapsed;
+        CancelBtn.IsEnabled = locked;
         AddBtn.IsEnabled = !locked;
         AddFolderBtn.IsEnabled = !locked;
         ClearBtn.IsEnabled = !locked;
