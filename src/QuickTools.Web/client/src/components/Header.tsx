@@ -14,8 +14,8 @@ export function Header({ language, onLanguageChange, theme, onThemeChange }: Hea
   const t = translations[language];
 
   return (
-    <header className="header" style={{ position: 'relative' }}>
-      <div style={{ position: 'absolute', right: 0, top: 0, display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+    <header className="header">
+      <div className="header-controls">
         {/* Theme Switcher */}
         <div style={{ display: 'flex', gap: '0.15rem', background: 'var(--bg-secondary)', padding: '0.2rem', borderRadius: '9999px', border: '1px solid var(--border)' }}>
           <button

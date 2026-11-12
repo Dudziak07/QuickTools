@@ -3,6 +3,7 @@ import { Loader2, Download, AlertCircle, CheckCircle2, FolderCheck } from 'lucid
 import { DropZone, FileEntry } from '../DropZone';
 import { DirectSaveControl } from '../DirectSaveControl';
 import { Language, translations } from '../../i18n/translations';
+import { useDownloadResult } from '../../hooks/useDownloadResult';
 
 interface ConverterTabProps {
   language: Language;
@@ -15,7 +16,7 @@ export function ConverterTab({ language }: ConverterTabProps) {
   const [targetFormat, setTargetFormat] = useState('WebP');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [result, setResult] = useDownloadResult();
   const [directSaveResult, setDirectSaveResult] = useState<{ count: number; dir: string } | null>(null);
   const [directSaveConfig, setDirectSaveConfig] = useState({ enabled: false, destinationDir: '' });
 
@@ -124,19 +125,7 @@ export function ConverterTab({ language }: ConverterTabProps) {
       </button>
 
       {error && (
-        <div
-          style={{
-            marginTop: '1rem',
-            padding: '0.75rem',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid var(--danger)',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            color: '#fca5a5',
-          }}
-        >
+        <div className="error-banner">
           <AlertCircle size={18} />
           <span>
             {t.common.error} {error}
@@ -164,22 +153,7 @@ export function ConverterTab({ language }: ConverterTabProps) {
             <span style={{ fontWeight: 600 }}>{t.common.success}</span>
           </div>
 
-          <a
-            href={result.url}
-            download={result.name}
-            style={{
-              background: 'var(--accent)',
-              color: '#0f172a',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.4rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.9rem',
-            }}
-          >
+          <a href={result.url} download={result.name} className="download-btn">
             <Download size={16} /> {t.common.download}
           </a>
         </div>

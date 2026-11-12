@@ -117,6 +117,40 @@ public class ViewModelsTests
     }
 
     [Fact]
+    public void PdfToolsViewModel_CommandsAndBindings_WorkCorrectly()
+    {
+        var pdf = new PdfService();
+        var vm = new PdfToolsViewModel(pdf);
+
+        Assert.Equal(System.Windows.Visibility.Visible, vm.MergeWatermarkVisibility);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.EncryptWatermarkVisibility);
+        Assert.Equal(System.Windows.Visibility.Visible, vm.ImagesWatermarkVisibility);
+
+        vm.AddEncryptFile("C:\\a.pdf");
+        vm.AddEncryptFile("C:\\b.pdf");
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.EncryptWatermarkVisibility);
+        vm.SelectedEncryptFile = vm.EncryptFiles[1];
+        vm.MoveEncryptUpCommand.Execute(null);
+        Assert.Equal("b.pdf", vm.EncryptFiles[0].FileName);
+
+        vm.AddImage("C:\\img1.png");
+        vm.AddImage("C:\\img2.png");
+        Assert.Equal(System.Windows.Visibility.Collapsed, vm.ImagesWatermarkVisibility);
+        vm.SelectedImagesToPdfFile = vm.ImagesToPdfFiles[0];
+        vm.MoveImageDownCommand.Execute(null);
+        Assert.Equal("img1.png", vm.ImagesToPdfFiles[1].FileName);
+
+        vm.UseGeneratedPasswordCommand.Execute(null);
+        Assert.Equal(vm.GeneratedPassword, vm.EncryptPassword);
+
+        vm.RotateAngleTag = "180";
+        Assert.Equal(180, vm.RotateAngle);
+
+        vm.PdfToImagesDpiTag = "300";
+        Assert.Equal(300, vm.PdfToImagesDpi);
+    }
+
+    [Fact]
     public void SettingsViewModel_LoadsDefaults()
     {
         var vm = new SettingsViewModel();

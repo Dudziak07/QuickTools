@@ -57,8 +57,26 @@ body {
 }
 
 .header {
+  position: relative;
   text-align: center;
   margin-bottom: 2rem;
+}
+
+.header-controls {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+@media (max-width: 640px) {
+  .header-controls {
+    position: static;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+  }
 }
 
 .header h1 {
@@ -255,5 +273,38 @@ select.form-control option {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.error-banner {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid var(--danger);
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--danger);
+}
+
+.download-btn {
+  background: var(--accent);
+  color: var(--btn-primary-text);
+  padding: 0.5rem 1rem;
+  border-radius: 0.4rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  transition: background-color 0.2s;
+}
+
+.download-btn:hover {
+  background: var(--accent-hover);
+  color: #ffffff;
 }
 

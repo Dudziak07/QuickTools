@@ -3,6 +3,7 @@ import { Loader2, Download, AlertCircle, CheckCircle2, FolderCheck } from 'lucid
 import { DropZone, FileEntry } from '../DropZone';
 import { DirectSaveControl } from '../DirectSaveControl';
 import { Language, translations } from '../../i18n/translations';
+import { useDownloadResult } from '../../hooks/useDownloadResult';
 
 interface CompressorTabProps {
   language: Language;
@@ -14,7 +15,7 @@ export function CompressorTab({ language }: CompressorTabProps) {
   const [stripMetadata, setStripMetadata] = useState(true);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ url: string; name: string } | null>(null);
+  const [result, setResult] = useDownloadResult();
   const [directSaveResult, setDirectSaveResult] = useState<{ count: number; dir: string } | null>(null);
   const [directSaveConfig, setDirectSaveConfig] = useState({ enabled: false, destinationDir: '' });
 
@@ -68,8 +69,10 @@ export function CompressorTab({ language }: CompressorTabProps) {
       let downloadName = 'compressed_files.zip';
       if (files.length === 1) {
         const orig = files[0].file.name;
-        const ext = orig.substring(orig.lastIndexOf('.'));
-        downloadName = `${orig.replace(/\.[^/.]+$/, '')}_compressed${ext}`;
+        const dotIdx = orig.lastIndexOf('.');
+        const ext = dotIdx > 0 ? orig.substring(dotIdx) : '';
+        const base = dotIdx > 0 ? orig.slice(0, dotIdx) : orig;
+        downloadName = `${base}_compressed${ext}`;
       }
 
       setResult({ url, name: downloadName });
@@ -144,19 +147,7 @@ export function CompressorTab({ language }: CompressorTabProps) {
       </button>
 
       {error && (
-        <div
-          style={{
-            marginTop: '1rem',
-            padding: '0.75rem',
-            background: 'rgba(239, 68, 68, 0.15)',
-            border: '1px solid var(--danger)',
-            borderRadius: '0.5rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            color: '#fca5a5',
-          }}
-        >
+        <div className="error-banner">
           <AlertCircle size={18} />
           <span>
             {t.common.error} {error}
@@ -184,22 +175,7 @@ export function CompressorTab({ language }: CompressorTabProps) {
             <span style={{ fontWeight: 600 }}>{t.common.success}</span>
           </div>
 
-          <a
-            href={result.url}
-            download={result.name}
-            style={{
-              background: 'var(--accent)',
-              color: '#0f172a',
-              padding: '0.5rem 1rem',
-              borderRadius: '0.4rem',
-              fontWeight: 700,
-              textDecoration: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              fontSize: '0.9rem',
-            }}
-          >
+          <a href={result.url} download={result.name} className="download-btn">
             <Download size={16} /> {t.common.download}
           </a>
         </div>

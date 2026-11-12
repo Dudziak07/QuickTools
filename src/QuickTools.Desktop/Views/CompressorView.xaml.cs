@@ -22,8 +22,6 @@ public partial class CompressorView : UserControl
         ViewModel = App.Services.GetRequiredService<CompressorViewModel>();
         DataContext = ViewModel;
 
-        StyleListBox(FileListBox);
-
         ThemeAndLocaleManager.ResourceChanged += RefreshLocalization;
         RefreshLocalization();
     }
@@ -47,7 +45,7 @@ public partial class CompressorView : UserControl
     {
         if (CompRatioLabel != null && CompRatioSlider != null)
         {
-            string labelFormat = TryFindResource("CompRatioFormat") as string ?? "Compression Level: {0}";
+            string labelFormat = TryFindResource("CompRatioLabel") as string ?? "Compression Level: {0}";
             CompRatioLabel.Text = string.Format(labelFormat, (int)CompRatioSlider.Value);
         }
     }
@@ -95,40 +93,5 @@ public partial class CompressorView : UserControl
                 }
             }
         }
-    }
-
-    private static void StyleListBox(ListBox listBox)
-    {
-        listBox.SetResourceReference(ListBox.BackgroundProperty, "InputBgBrush");
-        listBox.SetResourceReference(ListBox.ForegroundProperty, "TextWhiteBrush");
-        listBox.SetResourceReference(ListBox.BorderBrushProperty, "BorderBrush");
-        listBox.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-
-        var itemStyle = new Style(typeof(ListBoxItem));
-        itemStyle.Setters.Add(new Setter(ListBoxItem.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));
-        itemStyle.Setters.Add(new Setter(ListBoxItem.BackgroundProperty, System.Windows.Media.Brushes.Transparent));
-
-        var template = new ControlTemplate(typeof(ListBoxItem));
-        var borderFactory = new FrameworkElementFactory(typeof(Border), "ItemBorder");
-        borderFactory.SetValue(Border.BorderThicknessProperty, new Thickness(0, 0, 0, 1));
-        borderFactory.SetResourceReference(Border.BorderBrushProperty, "BorderBrush");
-        borderFactory.SetValue(Border.PaddingProperty, new Thickness(8, 6, 8, 6));
-        borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(3));
-
-        var presenterFactory = new FrameworkElementFactory(typeof(ContentPresenter));
-        borderFactory.AppendChild(presenterFactory);
-        template.VisualTree = borderFactory;
-
-        var hoverTrigger = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hoverTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("ButtonHoverBgBrush"), "ItemBorder"));
-        template.Triggers.Add(hoverTrigger);
-
-        var selectedTrigger = new Trigger { Property = ListBoxItem.IsSelectedProperty, Value = true };
-        selectedTrigger.Setters.Add(new Setter(Border.BackgroundProperty, new DynamicResourceExtension("AccentBrush"), "ItemBorder"));
-        selectedTrigger.Setters.Add(new Setter(Control.ForegroundProperty, System.Windows.Media.Brushes.White));
-        template.Triggers.Add(selectedTrigger);
-
-        itemStyle.Setters.Add(new Setter(Control.TemplateProperty, template));
-        listBox.ItemContainerStyle = itemStyle;
     }
 }

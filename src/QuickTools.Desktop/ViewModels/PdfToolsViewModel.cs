@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
@@ -19,6 +20,11 @@ namespace QuickTools.Desktop.ViewModels;
 /// </summary>
 public class PdfToolsViewModel : ObservableObject
 {
+    private static readonly HashSet<string> SupportedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga"
+    };
+
     private readonly IPdfService _pdfService;
 
     // Merge
@@ -78,6 +84,10 @@ public class PdfToolsViewModel : ObservableObject
     public ObservableCollection<PdfItemViewModel> EncryptFiles { get; } = new();
     public ObservableCollection<PdfItemViewModel> ImagesToPdfFiles { get; } = new();
 
+    public Visibility MergeWatermarkVisibility => MergeFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility EncryptWatermarkVisibility => EncryptFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ImagesWatermarkVisibility => ImagesToPdfFiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
     #region Properties
 
     public string MergeDestPath { get => _mergeDestPath; set => SetProperty(ref _mergeDestPath, value); }
@@ -93,7 +103,24 @@ public class PdfToolsViewModel : ObservableObject
 
     public string RotateSourcePath { get => _rotateSourcePath; set => SetProperty(ref _rotateSourcePath, value); }
     public string RotateDestPath { get => _rotateDestPath; set => SetProperty(ref _rotateDestPath, value); }
-    public int RotateAngle { get => _rotateAngle; set => SetProperty(ref _rotateAngle, value); }
+    public int RotateAngle
+    {
+        get => _rotateAngle;
+        set
+        {
+            if (SetProperty(ref _rotateAngle, value))
+                OnPropertyChanged(nameof(RotateAngleTag));
+        }
+    }
+    public string RotateAngleTag
+    {
+        get => _rotateAngle.ToString();
+        set
+        {
+            if (int.TryParse(value, out int angle))
+                RotateAngle = angle;
+        }
+    }
     public string RotatePageRange { get => _rotatePageRange; set => SetProperty(ref _rotatePageRange, value); }
 
     public string EncryptDestDir { get => _encryptDestDir; set => SetProperty(ref _encryptDestDir, value); }
@@ -111,12 +138,38 @@ public class PdfToolsViewModel : ObservableObject
     public string PdfToImagesSourcePath { get => _pdfToImagesSourcePath; set => SetProperty(ref _pdfToImagesSourcePath, value); }
     public string PdfToImagesDestDir { get => _pdfToImagesDestDir; set => SetProperty(ref _pdfToImagesDestDir, value); }
     public string PdfToImagesFormat { get => _pdfToImagesFormat; set => SetProperty(ref _pdfToImagesFormat, value); }
-    public int PdfToImagesDpi { get => _pdfToImagesDpi; set => SetProperty(ref _pdfToImagesDpi, value); }
+    public int PdfToImagesDpi
+    {
+        get => _pdfToImagesDpi;
+        set
+        {
+            if (SetProperty(ref _pdfToImagesDpi, value))
+                OnPropertyChanged(nameof(PdfToImagesDpiTag));
+        }
+    }
+    public string PdfToImagesDpiTag
+    {
+        get => _pdfToImagesDpi.ToString();
+        set
+        {
+            if (int.TryParse(value, out int dpi))
+                PdfToImagesDpi = dpi;
+        }
+    }
 
     public string ImagesToPdfDestPath { get => _imagesToPdfDestPath; set => SetProperty(ref _imagesToPdfDestPath, value); }
     public PdfItemViewModel? SelectedImagesToPdfFile { get => _selectedImagesToPdfFile; set => SetProperty(ref _selectedImagesToPdfFile, value); }
 
-    public int GenLength { get => _genLength; set => SetProperty(ref _genLength, value); }
+    public int GenLength
+    {
+        get => _genLength;
+        set
+        {
+            if (SetProperty(ref _genLength, value))
+                OnPropertyChanged(nameof(GenLengthText));
+        }
+    }
+    public string GenLengthText => string.Format(L("PdfGenLength", "Password length: {0}"), _genLength);
     public bool GenUpper { get => _genUpper; set => SetProperty(ref _genUpper, value); }
     public bool GenLower { get => _genLower; set => SetProperty(ref _genLower, value); }
     public bool GenDigits { get => _genDigits; set => SetProperty(ref _genDigits, value); }
@@ -154,6 +207,8 @@ public class PdfToolsViewModel : ObservableObject
     // Encrypt
     public RelayCommand AddEncryptFilesCommand { get; }
     public RelayCommand RemoveEncryptFileCommand { get; }
+    public RelayCommand MoveEncryptUpCommand { get; }
+    public RelayCommand MoveEncryptDownCommand { get; }
     public RelayCommand ClearEncryptCommand { get; }
     public RelayCommand BrowseEncryptDestCommand { get; }
     public AsyncRelayCommand ExecuteEncryptCommand { get; }
@@ -176,6 +231,8 @@ public class PdfToolsViewModel : ObservableObject
     // Images to PDF
     public RelayCommand AddImagesCommand { get; }
     public RelayCommand RemoveImageCommand { get; }
+    public RelayCommand MoveImageUpCommand { get; }
+    public RelayCommand MoveImageDownCommand { get; }
     public RelayCommand ClearImagesCommand { get; }
     public RelayCommand BrowseImagesDestCommand { get; }
     public AsyncRelayCommand ExecuteImagesToPdfCommand { get; }
@@ -183,6 +240,7 @@ public class PdfToolsViewModel : ObservableObject
     // Password generator
     public RelayCommand GeneratePasswordCommand { get; }
     public RelayCommand CopyPasswordCommand { get; }
+    public RelayCommand UseGeneratedPasswordCommand { get; }
 
     #endregion
 
@@ -228,6 +286,8 @@ public class PdfToolsViewModel : ObservableObject
         // Encrypt Commands
         AddEncryptFilesCommand = new RelayCommand(AddEncryptFiles);
         RemoveEncryptFileCommand = new RelayCommand(RemoveEncryptFile);
+        MoveEncryptUpCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, -1));
+        MoveEncryptDownCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, 1));
         ClearEncryptCommand = new RelayCommand(() => EncryptFiles.Clear());
         BrowseEncryptDestCommand = new RelayCommand(BrowseEncryptDest);
         ExecuteEncryptCommand = new AsyncRelayCommand(ExecuteEncryptAsync);
@@ -250,6 +310,8 @@ public class PdfToolsViewModel : ObservableObject
         // Images to PDF Commands
         AddImagesCommand = new RelayCommand(AddImages);
         RemoveImageCommand = new RelayCommand(RemoveImage);
+        MoveImageUpCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, -1));
+        MoveImageDownCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, 1));
         ClearImagesCommand = new RelayCommand(() => ImagesToPdfFiles.Clear());
         BrowseImagesDestCommand = new RelayCommand(BrowseImagesDest);
         ExecuteImagesToPdfCommand = new AsyncRelayCommand(ExecuteImagesToPdfAsync);
@@ -257,9 +319,59 @@ public class PdfToolsViewModel : ObservableObject
         // Password Generator Commands
         GeneratePasswordCommand = new RelayCommand(GeneratePassword);
         CopyPasswordCommand = new RelayCommand(CopyPassword);
+        UseGeneratedPasswordCommand = new RelayCommand(UseGeneratedPassword);
+
+        MergeFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(MergeWatermarkVisibility));
+        EncryptFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(EncryptWatermarkVisibility));
+        ImagesToPdfFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ImagesWatermarkVisibility));
 
         GeneratePassword();
     }
+
+    public void RefreshLocalization() => OnPropertyChanged(nameof(GenLengthText));
+
+    private static string L(string key, string fallback)
+        => Application.Current?.TryFindResource(key) as string ?? fallback;
+
+    private static void ShowWarning(string key, string fallback)
+        => MessageBox.Show(L(key, fallback), L("MsgWarning", "Warning"), MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    private static void ShowSuccess(string message)
+        => MessageBox.Show(message, L("SidebarTitle", "QuickTools"), MessageBoxButton.OK, MessageBoxImage.Information);
+
+    private static void ShowError(string key, string fallbackFormat, Exception ex)
+        => MessageBox.Show(string.Format(L(key, fallbackFormat), ex.Message), L("SidebarTitle", "QuickTools"), MessageBoxButton.OK, MessageBoxImage.Error);
+
+    private static void MoveItem(ObservableCollection<PdfItemViewModel> collection, PdfItemViewModel? selected, int delta)
+    {
+        if (selected == null) return;
+        int idx = collection.IndexOf(selected);
+        int targetIdx = idx + delta;
+        if (idx >= 0 && targetIdx >= 0 && targetIdx < collection.Count)
+            collection.Move(idx, targetIdx);
+    }
+
+    private static void AddPathsMatching(IEnumerable<string> droppedPaths, Func<string, bool> isMatch, Action<string> addAction)
+    {
+        foreach (var path in droppedPaths)
+        {
+            if (Directory.Exists(path))
+            {
+                foreach (var file in Directory.GetFiles(path, "*.*", SearchOption.AllDirectories))
+                {
+                    if (isMatch(file)) addAction(file);
+                }
+            }
+            else if (File.Exists(path) && isMatch(path))
+            {
+                addAction(path);
+            }
+        }
+    }
+
+    private static bool IsPdfFile(string path) => path.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsImageFile(string path) => SupportedImageExtensions.Contains(Path.GetExtension(path));
 
     #region Merge Methods
 
@@ -268,6 +380,8 @@ public class PdfToolsViewModel : ObservableObject
         if (!MergeFiles.Any(f => f.FilePath.Equals(file, StringComparison.OrdinalIgnoreCase)))
             MergeFiles.Add(new PdfItemViewModel(file));
     }
+
+    public void AddMergePaths(IEnumerable<string> paths) => AddPathsMatching(paths, IsPdfFile, AddMergeFile);
 
     private void AddMergeFiles()
     {
@@ -282,30 +396,15 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (SelectedMergeFile != null)
         {
+            int idx = MergeFiles.IndexOf(SelectedMergeFile);
             MergeFiles.Remove(SelectedMergeFile);
-            SelectedMergeFile = null;
+            SelectedMergeFile = MergeFiles.Count > 0 ? MergeFiles[Math.Min(idx, MergeFiles.Count - 1)] : null;
         }
     }
 
-    private void MoveMergeUp()
-    {
-        if (SelectedMergeFile == null) return;
-        int idx = MergeFiles.IndexOf(SelectedMergeFile);
-        if (idx > 0)
-        {
-            MergeFiles.Move(idx, idx - 1);
-        }
-    }
+    private void MoveMergeUp() => MoveItem(MergeFiles, SelectedMergeFile, -1);
 
-    private void MoveMergeDown()
-    {
-        if (SelectedMergeFile == null) return;
-        int idx = MergeFiles.IndexOf(SelectedMergeFile);
-        if (idx >= 0 && idx < MergeFiles.Count - 1)
-        {
-            MergeFiles.Move(idx, idx + 1);
-        }
-    }
+    private void MoveMergeDown() => MoveItem(MergeFiles, SelectedMergeFile, 1);
 
     private void BrowseMergeDest()
     {
@@ -317,12 +416,12 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (MergeFiles.Count < 2)
         {
-            MessageBox.Show("Please add at least 2 PDF files to merge.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgAddMerge", "Please add at least 2 PDF files to merge.");
             return;
         }
         if (string.IsNullOrWhiteSpace(MergeDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSave", "Please select a destination path.");
             return;
         }
 
@@ -330,11 +429,11 @@ public class PdfToolsViewModel : ObservableObject
         {
             var files = MergeFiles.Select(f => f.FilePath).ToList();
             await _pdfService.MergeAsync(files, MergeDestPath);
-            MessageBox.Show("PDF files merged successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgMergeSuccess", "PDF files merged successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to merge PDF files: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgMergeFailed", "Failed to merge PDF files: {0}", ex);
         }
     }
 
@@ -342,14 +441,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region Extract Methods
 
+    public void SetExtractSource(string path)
+    {
+        ExtractSourcePath = path;
+        ExtractDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_extracted.pdf");
+    }
+
     private void BrowseExtractSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            ExtractSourcePath = dlg.FileName;
-            ExtractDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_extracted.pdf");
-        }
+        if (dlg.ShowDialog() == true) SetExtractSource(dlg.FileName);
     }
 
     private void BrowseExtractDest()
@@ -362,28 +463,28 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(ExtractSourcePath) || !File.Exists(ExtractSourcePath))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid source PDF file.");
             return;
         }
         if (string.IsNullOrWhiteSpace(ExtractPageRange))
         {
-            MessageBox.Show("Please specify the page range (e.g. 1-3, 5).", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectRange", "Please specify the page range (e.g. 1-3, 5).");
             return;
         }
         if (string.IsNullOrWhiteSpace(ExtractDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination path.");
             return;
         }
 
         try
         {
             await _pdfService.ExtractPagesAsync(ExtractSourcePath, ExtractDestPath, ExtractPageRange);
-            MessageBox.Show("Pages extracted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgExtractSuccess", "Pages extracted successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to extract pages: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgExtractFailed", "Failed to extract pages: {0}", ex);
         }
     }
 
@@ -391,14 +492,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region Insert Methods
 
+    public void SetInsertSource(string path)
+    {
+        InsertSourcePath = path;
+        InsertDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_modified.pdf");
+    }
+
     private void BrowseInsertSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            InsertSourcePath = dlg.FileName;
-            InsertDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_modified.pdf");
-        }
+        if (dlg.ShowDialog() == true) SetInsertSource(dlg.FileName);
     }
 
     private void BrowseInsertDest()
@@ -411,23 +514,28 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(InsertSourcePath) || !File.Exists(InsertSourcePath))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid source PDF file.");
+            return;
+        }
+        if (InsertAfterPage < 0)
+        {
+            ShowWarning("PdfMsgInvalidPageNum", "Please enter a valid page number (0 or greater).");
             return;
         }
         if (string.IsNullOrWhiteSpace(InsertDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination path.");
             return;
         }
 
         try
         {
             await _pdfService.InsertBlankPageAsync(InsertSourcePath, InsertDestPath, InsertAfterPage);
-            MessageBox.Show("Blank page inserted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgInsertSuccess", "Blank page inserted successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to insert page: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgInsertFailed", "Failed to insert page: {0}", ex);
         }
     }
 
@@ -435,14 +543,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region Rotate Methods
 
+    public void SetRotateSource(string path)
+    {
+        RotateSourcePath = path;
+        RotateDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_rotated.pdf");
+    }
+
     private void BrowseRotateSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            RotateSourcePath = dlg.FileName;
-            RotateDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_rotated.pdf");
-        }
+        if (dlg.ShowDialog() == true) SetRotateSource(dlg.FileName);
     }
 
     private void BrowseRotateDest()
@@ -455,24 +565,27 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(RotateSourcePath) || !File.Exists(RotateSourcePath))
         {
-            MessageBox.Show("Please select a valid source PDF file.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid source PDF file.");
             return;
         }
         if (string.IsNullOrWhiteSpace(RotateDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination path.");
             return;
         }
 
         try
         {
             var angle = (PdfRotationAngle)RotateAngle;
-            await _pdfService.RotatePagesAsync(RotateSourcePath, RotateDestPath, angle, RotatePageRange);
-            MessageBox.Show("Pages rotated successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            string range = string.Equals(RotatePageRange?.Trim(), "wszystkie", StringComparison.OrdinalIgnoreCase)
+                ? "all"
+                : RotatePageRange ?? "all";
+            await _pdfService.RotatePagesAsync(RotateSourcePath, RotateDestPath, angle, range);
+            ShowSuccess(L("PdfMsgRotateSuccess", "PDF pages rotated successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to rotate pages: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgRotateFailed", "Failed to rotate PDF pages: {0}", ex);
         }
     }
 
@@ -485,6 +598,8 @@ public class PdfToolsViewModel : ObservableObject
         if (!EncryptFiles.Any(f => f.FilePath.Equals(file, StringComparison.OrdinalIgnoreCase)))
             EncryptFiles.Add(new PdfItemViewModel(file));
     }
+
+    public void AddEncryptPaths(IEnumerable<string> paths) => AddPathsMatching(paths, IsPdfFile, AddEncryptFile);
 
     private void AddEncryptFiles()
     {
@@ -499,8 +614,9 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (SelectedEncryptFile != null)
         {
+            int idx = EncryptFiles.IndexOf(SelectedEncryptFile);
             EncryptFiles.Remove(SelectedEncryptFile);
-            SelectedEncryptFile = null;
+            SelectedEncryptFile = EncryptFiles.Count > 0 ? EncryptFiles[Math.Min(idx, EncryptFiles.Count - 1)] : null;
         }
     }
 
@@ -514,17 +630,17 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (EncryptFiles.Count == 0)
         {
-            MessageBox.Show("Please add at least one PDF file to encrypt.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgNoFilesEncrypt", "Please add at least one PDF file to encrypt.");
             return;
         }
         if (string.IsNullOrWhiteSpace(EncryptPassword))
         {
-            MessageBox.Show("Please enter an encryption password.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectPassword", "Please enter an encryption password.");
             return;
         }
         if (string.IsNullOrWhiteSpace(EncryptDestDir))
         {
-            MessageBox.Show("Please select a destination directory.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination directory.");
             return;
         }
 
@@ -535,11 +651,11 @@ public class PdfToolsViewModel : ObservableObject
                 string outPath = Path.Combine(EncryptDestDir, $"{Path.GetFileNameWithoutExtension(item.FilePath)}_encrypted.pdf");
                 await _pdfService.EncryptAsync(item.FilePath, outPath, EncryptPassword);
             }
-            MessageBox.Show("PDF files encrypted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(string.Format(L("PdfMsgEncryptSuccessMulti", "Successfully encrypted {0} PDF files!"), EncryptFiles.Count));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to encrypt files: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgEncryptFailed", "Failed to encrypt PDF file: {0}", ex);
         }
     }
 
@@ -547,14 +663,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region Decrypt Methods
 
+    public void SetDecryptSource(string path)
+    {
+        DecryptSourcePath = path;
+        DecryptDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_decrypted.pdf");
+    }
+
     private void BrowseDecryptSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            DecryptSourcePath = dlg.FileName;
-            DecryptDestPath = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_decrypted.pdf");
-        }
+        if (dlg.ShowDialog() == true) SetDecryptSource(dlg.FileName);
     }
 
     private void BrowseDecryptDest()
@@ -567,28 +685,28 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(DecryptSourcePath) || !File.Exists(DecryptSourcePath))
         {
-            MessageBox.Show("Please select a valid encrypted PDF file.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid encrypted PDF file.");
             return;
         }
         if (string.IsNullOrWhiteSpace(DecryptPassword))
         {
-            MessageBox.Show("Please enter the password.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectPassword", "Please enter the password.");
             return;
         }
         if (string.IsNullOrWhiteSpace(DecryptDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination path.");
             return;
         }
 
         try
         {
             await _pdfService.DecryptAsync(DecryptSourcePath, DecryptDestPath, DecryptPassword);
-            MessageBox.Show("PDF document decrypted successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgDecryptSuccess", "PDF document decrypted successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to decrypt PDF: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgDecryptFailed", "Failed to decrypt PDF: {0}", ex);
         }
     }
 
@@ -596,14 +714,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region Split Methods
 
+    public void SetSplitSource(string path)
+    {
+        SplitSourcePath = path;
+        SplitDestDir = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_split");
+    }
+
     private void BrowseSplitSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            SplitSourcePath = dlg.FileName;
-            SplitDestDir = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_split");
-        }
+        if (dlg.ShowDialog() == true) SetSplitSource(dlg.FileName);
     }
 
     private void BrowseSplitDest()
@@ -616,28 +736,28 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(SplitSourcePath) || !File.Exists(SplitSourcePath))
         {
-            MessageBox.Show("Please select a valid PDF file to split.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid PDF file to split.");
             return;
         }
         if (SplitPagesPerSplit < 1)
         {
-            MessageBox.Show("Pages per split must be at least 1.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgInvalidSplitPages", "Pages per split must be at least 1.");
             return;
         }
         if (string.IsNullOrWhiteSpace(SplitDestDir))
         {
-            MessageBox.Show("Please select a destination directory.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination directory.");
             return;
         }
 
         try
         {
             var parts = await _pdfService.SplitPdfAsync(SplitSourcePath, SplitDestDir, SplitPagesPerSplit);
-            MessageBox.Show($"PDF split into {parts.Count} files successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(string.Format(L("PdfMsgSplitSuccess", "PDF split into {0} files successfully!"), parts.Count));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to split PDF: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgSplitFailed", "Failed to split PDF: {0}", ex);
         }
     }
 
@@ -645,14 +765,16 @@ public class PdfToolsViewModel : ObservableObject
 
     #region PDF to Images Methods
 
+    public void SetPdfToImagesSource(string path)
+    {
+        PdfToImagesSourcePath = path;
+        PdfToImagesDestDir = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(path)}_images");
+    }
+
     private void BrowsePdfToImagesSource()
     {
         var dlg = new OpenFileDialog { Filter = "PDF Documents|*.pdf" };
-        if (dlg.ShowDialog() == true)
-        {
-            PdfToImagesSourcePath = dlg.FileName;
-            PdfToImagesDestDir = Path.Combine(ThemeAndLocaleManager.DefaultOutputDir, $"{Path.GetFileNameWithoutExtension(dlg.FileName)}_images");
-        }
+        if (dlg.ShowDialog() == true) SetPdfToImagesSource(dlg.FileName);
     }
 
     private void BrowsePdfToImagesDest()
@@ -665,12 +787,12 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (string.IsNullOrWhiteSpace(PdfToImagesSourcePath) || !File.Exists(PdfToImagesSourcePath))
         {
-            MessageBox.Show("Please select a valid PDF file.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSource", "Please select a valid PDF file.");
             return;
         }
         if (string.IsNullOrWhiteSpace(PdfToImagesDestDir))
         {
-            MessageBox.Show("Please select a destination directory.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectDest", "Please select a destination directory.");
             return;
         }
 
@@ -684,11 +806,11 @@ public class PdfToolsViewModel : ObservableObject
         try
         {
             var images = await _pdfService.ConvertPdfToImagesAsync(PdfToImagesSourcePath, PdfToImagesDestDir, format, PdfToImagesDpi);
-            MessageBox.Show($"Successfully converted {images.Count} images from PDF!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(string.Format(L("PdfMsgToImagesSuccess", "Successfully converted {0} images from PDF!"), images.Count));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to convert PDF to images: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgToImagesFailed", "Failed to convert PDF to images: {0}", ex);
         }
     }
 
@@ -701,6 +823,8 @@ public class PdfToolsViewModel : ObservableObject
         if (!ImagesToPdfFiles.Any(f => f.FilePath.Equals(file, StringComparison.OrdinalIgnoreCase)))
             ImagesToPdfFiles.Add(new PdfItemViewModel(file));
     }
+
+    public void AddImagePaths(IEnumerable<string> paths) => AddPathsMatching(paths, IsImageFile, AddImage);
 
     private void AddImages()
     {
@@ -719,8 +843,9 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (SelectedImagesToPdfFile != null)
         {
+            int idx = ImagesToPdfFiles.IndexOf(SelectedImagesToPdfFile);
             ImagesToPdfFiles.Remove(SelectedImagesToPdfFile);
-            SelectedImagesToPdfFile = null;
+            SelectedImagesToPdfFile = ImagesToPdfFiles.Count > 0 ? ImagesToPdfFiles[Math.Min(idx, ImagesToPdfFiles.Count - 1)] : null;
         }
     }
 
@@ -734,12 +859,12 @@ public class PdfToolsViewModel : ObservableObject
     {
         if (ImagesToPdfFiles.Count == 0)
         {
-            MessageBox.Show("Please add at least one image.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgAddImages", "Please add at least one image.");
             return;
         }
         if (string.IsNullOrWhiteSpace(ImagesToPdfDestPath))
         {
-            MessageBox.Show("Please select a destination path.", "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowWarning("PdfMsgSelectSave", "Please select a destination path.");
             return;
         }
 
@@ -747,11 +872,11 @@ public class PdfToolsViewModel : ObservableObject
         {
             var files = ImagesToPdfFiles.Select(f => f.FilePath).ToList();
             await _pdfService.ConvertImagesToPdfAsync(files, ImagesToPdfDestPath);
-            MessageBox.Show("Images converted to PDF successfully!", "Success", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgImagesSuccess", "Images converted to PDF successfully!"));
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Failed to convert images to PDF: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            ShowError("PdfMsgImagesFailed", "Failed to convert images to PDF: {0}", ex);
         }
     }
 
@@ -789,7 +914,15 @@ public class PdfToolsViewModel : ObservableObject
         if (!string.IsNullOrEmpty(GeneratedPassword))
         {
             Clipboard.SetText(GeneratedPassword);
-            MessageBox.Show("Password copied to clipboard!", "Copied", MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowSuccess(L("PdfMsgCopied", "Password copied to clipboard!"));
+        }
+    }
+
+    private void UseGeneratedPassword()
+    {
+        if (!string.IsNullOrEmpty(GeneratedPassword))
+        {
+            EncryptPassword = GeneratedPassword;
         }
     }
 

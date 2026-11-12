@@ -33,7 +33,7 @@ export function DirectSaveControl({ language, onConfigChange }: DirectSaveContro
         marginTop: '1rem',
         marginBottom: '1rem',
         padding: '0.75rem 1rem',
-        background: 'rgba(15, 23, 42, 0.4)',
+        background: 'var(--file-item-bg)',
         border: '1px solid var(--border)',
         borderRadius: '0.5rem',
       }}
