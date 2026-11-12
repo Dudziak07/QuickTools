@@ -58,7 +58,10 @@ public class ImageService : IImageService
             CancellationToken = cancellationToken
         };
 
+        Directory.CreateDirectory(destinationDir);
         string targetExtension = GetExtensionForFormat(targetFormat);
+        var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var pathLock = new Lock();
 
         await Parallel.ForEachAsync(sourceFiles, options, async (filePath, ct) =>
         {
@@ -82,7 +85,16 @@ public class ImageService : IImageService
                     }
 
                     string fileName = Path.GetFileNameWithoutExtension(filePath);
-                    string destPath = Path.Combine(destinationDir, $"{fileName}.{targetExtension}");
+                    string destPath;
+                    lock (pathLock)
+                    {
+                        destPath = Path.Combine(destinationDir, $"{fileName}.{targetExtension}");
+                        int suffix = 1;
+                        while (!usedPaths.Add(destPath))
+                        {
+                            destPath = Path.Combine(destinationDir, $"{fileName}_{suffix++}.{targetExtension}");
+                        }
+                    }
 
                     await image.WriteAsync(destPath, targetFormat, ct);
                 }

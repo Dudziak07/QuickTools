@@ -101,7 +101,7 @@ TempFileManager.CleanupOrphanedFiles();
 app.MapGet("/api/health", ([FromServices] IVideoService videoService) => Results.Ok(new
 {
     status = "healthy",
-    version = "1.0.0",
+    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.1.0",
     framework = ".NET 10",
     ffmpegAvailable = videoService.IsAvailable(),
     timestamp = DateTime.UtcNow
@@ -875,7 +875,8 @@ public static class EndpointResponseHelper
                 var saved = new List<string>();
                 foreach (var (filePath, fileName) in items)
                 {
-                    string dest = Path.Combine(destinationDir, fileName);
+                    string safeFileName = Path.GetFileName(fileName);
+                    string dest = Path.Combine(destinationDir, safeFileName);
                     File.Copy(filePath, dest, overwrite: true);
                     saved.Add(dest);
                 }

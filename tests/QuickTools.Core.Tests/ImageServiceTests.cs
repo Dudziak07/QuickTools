@@ -194,4 +194,26 @@ public class ImageServiceTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
             _imageService.ConvertBatchAsync(new[] { img }, outDir, MagickFormat.WebP, cancellationToken: cts.Token));
     }
+
+    [Fact]
+    public async Task ConvertBatchAsync_WithCollidingFileNames_PreservesAllOutputs()
+    {
+        string subA = Path.Combine(_testDir, "dir_a");
+        string subB = Path.Combine(_testDir, "dir_b");
+        Directory.CreateDirectory(subA);
+        Directory.CreateDirectory(subB);
+
+        string imgA = Path.Combine(subA, "photo.png");
+        string imgB = Path.Combine(subB, "photo.jpg");
+        using (var a = new MagickImage(MagickColors.Red, 16, 16)) a.Write(imgA, MagickFormat.Png);
+        using (var b = new MagickImage(MagickColors.Blue, 16, 16)) b.Write(imgB, MagickFormat.Jpg);
+
+        string outDir = Path.Combine(_testDir, "collision_out");
+        await _imageService.ConvertBatchAsync(new[] { imgA, imgB }, outDir, MagickFormat.WebP);
+
+        string[] outputs = Directory.GetFiles(outDir, "*.webp");
+        Assert.Equal(2, outputs.Length);
+        Assert.Contains(outputs, p => Path.GetFileName(p).Equals("photo.webp", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(outputs, p => Path.GetFileName(p).Equals("photo_1.webp", StringComparison.OrdinalIgnoreCase));
+    }
 }

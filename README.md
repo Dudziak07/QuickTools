@@ -78,6 +78,8 @@ QuickTools/
 │   ├── QuickTools.Desktop/        # Windows WPF Desktop Application (.NET 10)
 │   │   ├── App.xaml / App.xaml.cs # WPF Application Lifecycle & Dependency Injection
 │   │   ├── MainWindow.xaml / .cs  # Declarative XAML navigation shell and layout
+│   │   ├── Common/                # ObservableObject, RelayCommand, AsyncRelayCommand
+│   │   ├── ViewModels/            # MVVM ViewModels (Compressor, ImageConverter, PdfTools, Settings)
 │   │   ├── Views/                 # UserControls (ImageConverterView, PdfToolsView, CompressorView, SettingsView)
 │   │   ├── Themes/                # DarkTheme.xaml, LightTheme.xaml, Styles.xaml
 │   │   ├── Localization/          # Strings.en.xaml, Strings.pl.xaml (Dynamic UI localization)
@@ -85,14 +87,14 @@ QuickTools/
 │   │
 │   └── QuickTools.Web/            # Self-hosted Web service & container
 │       ├── Program.cs             # ASP.NET Core Minimal API with Rate Limiting & Problem Details
-│       ├── client/                # React 19 + TypeScript 7 + Vite 8 SPA (Bilingual PL/EN)
-│       │   ├── src/components/    # Header, DropZone (multi-file drag-drop with reordering)
-│       │   ├── src/components/tabs# CompressorTab, ConverterTab, PdfTab (full 6 PDF tools)
-│       │   └── src/i18n/          # Polish and English dictionary mappings
-│       └── Dockerfile             # Multi-stage container build with FFmpeg
+│       └── client/                # React 19 + TypeScript 7 + Vite 8 SPA (Bilingual PL/EN)
+│           ├── src/components/    # Header, DropZone (multi-file drag-drop with reordering)
+│           ├── src/components/tabs# CompressorTab, ConverterTab, PdfTab (all 9 PDF tools)
+│           └── src/i18n/          # Polish and English dictionary mappings
 │
 ├── tests/
 │   ├── QuickTools.Core.Tests/     # xUnit test suite (Edge cases, PDF ranges, SVG/JSON minification)
+│   ├── QuickTools.Desktop.Tests/  # Desktop ViewModel and localization tests
 │   └── QuickTools.Web.Tests/      # Web integration tests with WebApplicationFactory
 │
 ├── .github/
@@ -102,6 +104,7 @@ QuickTools/
 │   └── dependabot.yml             # Weekly automated dependency audits
 │
 ├── Directory.Build.props          # Centralized .NET build configuration and metadata
+├── Dockerfile                     # Multi-stage container build with FFmpeg
 ├── docker-compose.yml             # 1-command deployment for Proxmox / Mini PC
 ├── LICENSE                        # QuickTools Source-Available License 1.0
 └── README.md
@@ -109,7 +112,7 @@ QuickTools/
 
 ### Key Engineering Decisions
 * **Strict Separation of Concerns**: `QuickTools.Core` contains zero UI dependencies. The exact same business logic executes in both the WPF desktop app and the Linux Docker container.
-* **Feature Parity**: QuickTools Web provides complete feature parity with Desktop for all core capabilities: bulk image conversion with automatic ZIP packaging, universal file compression (single & batch), and the complete 6-operation PDF manipulation suite.
+* **Feature Parity**: QuickTools Web provides complete feature parity with Desktop for all core capabilities: bulk image conversion with automatic ZIP packaging, universal file compression (single & batch), and the complete 9-operation PDF manipulation suite.
 * **Dependency Injection & Testability**: Services are registered via `services.AddQuickToolsCore()`. The Web API exposes endpoints tested end-to-end via `WebApplicationFactory` integration tests.
 * **Resilience & Protection**: Built-in Concurrency Rate Limiter and RFC 7807 Problem Details protect the self-hosted Web API from memory spikes during heavy batch processing.
 * **Memory & Stream Efficiency**: PDF streams and image buffers are handled via memory streams and disposable wrappers, preventing memory leaks during large batch runs.
