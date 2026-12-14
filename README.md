@@ -34,6 +34,23 @@ QuickTools is architected as a modular system with two distinct user interfaces 
 
 ---
 
+## 📸 Preview
+
+| QuickTools Desktop (Windows) | QuickTools Web (Self-Hosted) |
+| :---: | :---: |
+| ![QuickTools Desktop Demo](docs/screenshots/demo-desktop.gif) | ![QuickTools Web Demo](docs/screenshots/demo-web.gif) |
+
+<details>
+<summary>More screenshots (Light Mode, Command Palette, Mobile)</summary>
+
+| Light Mode | Command Palette (`Ctrl+K`) | Mobile View |
+| :---: | :---: | :---: |
+| ![Web Light Mode](docs/screenshots/web-converter-light.png) | ![Web Command Palette](docs/screenshots/web-command-palette.png) | ![Web Mobile](docs/screenshots/web-mobile.png) |
+
+</details>
+
+---
+
 ## 🛠️ Feature Matrix
 
 ### 1. 🖼️ Bulk Image Converter
@@ -103,9 +120,12 @@ QuickTools/
 │   │   └── release.yml            # Auto-publish single-file .exe and Docker images
 │   └── dependabot.yml             # Weekly automated dependency audits
 │
+├── docs/
+│   └── screenshots/               # Desktop & Web screenshots and demo GIFs
 ├── Directory.Build.props          # Centralized .NET build configuration and metadata
 ├── Dockerfile                     # Multi-stage container build with FFmpeg
 ├── docker-compose.yml             # 1-command deployment for Proxmox / Mini PC
+├── CHANGELOG.md                   # Keep a Changelog release history
 ├── LICENSE                        # QuickTools Source-Available License 1.0
 └── README.md
 ```

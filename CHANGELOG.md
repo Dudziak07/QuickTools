@@ -5,12 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-11-30
+## [1.1.0] - 2026-12-14
 
 ### Added
 - **Full 9-Tool PDF Suite (Desktop & Web)**: Added Split PDF, Decrypt PDF, PDF to Images (configurable DPI & format), and Images to PDF alongside Merge, Extract, Insert Blank Page, Encrypt, and Rotate.
 - **Direct Server Output Mode**: Option in Web UI and API endpoints to write processed outputs directly to a local/server directory instead of downloading ZIP archives.
 - **Web Theme Switcher & Branding**: Added Light, Dark, and System theme switcher, dynamic favicons, and version footer in the React SPA.
+- **Command Palette & Image Thumbnails (Web)**: Added keyboard-first `Ctrl+K` / `Cmd+K` Command Palette, 2-column workspace shell, mobile bottom navigation, and live image thumbnail previews.
+- **Windows 11 Native Titlebar & Shortcuts (Desktop)**: Synchronized DWM immersive dark/light titlebar with app theme, lowered minimum window width for split-screen snap, and added `Ctrl+1/2/3/,` shortcuts.
 - **OpenAPI & Scalar UI**: Interactive API documentation available at `/scalar/v1`.
 - **API Resilience**: Concurrency rate limiting and RFC 7807 Problem Details error responses in `QuickTools.Web`.
 - **Desktop Batch Cancellation**: Support for cancelling running batch operations cleanly in `QuickTools.Desktop`.
@@ -18,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - **Desktop MVVM Architecture**: Refactored WPF views to declarative XAML with `ObservableObject`, `RelayCommand`, and `AsyncRelayCommand` ViewModels.
-- **Unified 2026 Slate Themes**: Modernized Dark and Light color palettes across both Desktop and Web interfaces.
+- **Unified Neutral Zinc UI**: Replaced legacy Slate palettes across both Desktop and Web with a cohesive Neutral Zinc + Cobalt design system and natural sentence-case copy.
 - **Modular React Client**: Split Web SPA into typed tab components with full Polish/English (`PL`/`EN`) localization.
 - **Centralized Build Metadata**: Added `Directory.Build.props` for unified `.NET 10` versioning and assembly metadata.
 
