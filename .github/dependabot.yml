@@ -13,6 +13,15 @@ updates:
       dotnet:
         patterns:
           - "*"
+    ignore:
+      # PdfSharp 6.5+ switched from MIT to AGPL-3.0 / Commercial
+      - dependency-name: "PdfSharp"
+        versions: [">= 6.3.0"]
+      # Keep Microsoft.* packages aligned with .NET 10 target framework
+      - dependency-name: "Microsoft.*"
+        versions: [">= 11.0.0"]
+      - dependency-name: "System.Security.Cryptography.Pkcs"
+        versions: [">= 11.0.0"]
 
   - package-ecosystem: "npm"
     directory: "/src/QuickTools.Web/client"
