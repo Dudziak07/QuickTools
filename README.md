@@ -226,7 +226,7 @@ The ready-to-use executable will be placed in:
 
 This project is licensed under the [QuickTools Source-Available License 1.0](LICENSE).
 * **Safe Harbor for Recruiters & Employers**: Freely clone, inspect, compile, and run for technical candidate evaluation.
-* **Non-Commercial Personal Study**: Permitted for architectural study on private workstations.
+* **Non-Commercial Personal Use & Study**: Permitted on private workstations and private home networks (LAN / personal VPN, not exposed to third parties).
 * **Commercial & SaaS Exploitation**: Strictly prohibited without an explicit commercial license.
 
 External dependencies and tools:

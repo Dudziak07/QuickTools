@@ -5,8 +5,8 @@ Copyright (c) 2026 Filip Dudziec. Licensed under the terms below.
 All rights not expressly granted are strictly reserved.
 
 > **IMPORTANT NOTICE:** This is a **PROPRIETARY, SOURCE-AVAILABLE LICENSE** and is **NOT** an 
-> OSI-approved Open Source license. The Software source code is made publicly accessible strictly 
-> for inspection, architectural study, personal education, and candidate skills evaluation. 
+> OSI-approved Open Source license. The Software source code and binaries are made publicly accessible strictly 
+> for personal non-commercial use, inspection, architectural study, personal education, and candidate skills evaluation. 
 > Public network deployment, cloud hosting, software-as-a-service (SaaS) offerings, and commercial 
 > exploitation are strictly prohibited.
 
@@ -28,7 +28,7 @@ The license is granted strictly and exclusively within the scope set forth in th
 
 Subject to your continuous compliance with all provisions of this License (including, where applicable, the cure provisions set forth in Section 7(c)), the Author hereby grants you a personal, worldwide, non-exclusive, non-transferable, revocable, royalty-free license to exploit the Software strictly within the following fields of exploitation:
 
-a) **Viewing, Reproduction & Local Execution:** To view the source code, reproduce, download, clone to local disk storage, load into computer memory, compile, and execute the Software strictly on a private, non-public, local workstation (e.g., `localhost`) solely for non-commercial personal study or **Evaluation Use**, including making minimal local configuration modifications strictly necessary to compile or execute the Software locally (such as adjustments to local environment variables, configuration files, port numbers, or connection strings, strictly excluding any modifications to source code logic or core functionality).
+a) **Viewing, Reproduction & Local Execution:** To view the source code, reproduce, download, clone to local disk storage, load into computer memory, compile, and execute the Software strictly on a private, non-public, local workstation (e.g., `localhost`) or a private personal home network / personal VPN (e.g., a home server on a private LAN or Tailscale not exposed to third parties) solely for non-commercial personal use, personal study, or **Evaluation Use**, including making minimal local configuration modifications strictly necessary to compile or execute the Software locally (such as adjustments to local environment variables, configuration files, port numbers, or connection strings, strictly excluding any modifications to source code logic or core functionality).
 b) **Prospective Employer & Client Safe Harbor:** Technical recruiters, engineering managers, prospective employers, and prospective contracting clients are expressly permitted to run and review the Software on company workstations or internal code-review platforms solely to evaluate the Author's technical candidacy, provided the Software is never placed into production, used to deliver services, or integrated into operational workflows.
 c) **GitHub Forking for Contributions:** To create forks within GitHub and to create local derivative modifications strictly and solely to prepare and submit contributions (Pull Requests) directly to the Author's official upstream repository.
 

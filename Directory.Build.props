@@ -6,10 +6,10 @@
 
     <!-- Project metadata and versioning -->
     <Version>1.1.0</Version>
-    <Authors>QuickTools Team</Authors>
+    <Authors>Filip Dudziec</Authors>
     <Company>QuickTools</Company>
     <Product>QuickTools</Product>
-    <Copyright>Copyright © 2026</Copyright>
+    <Copyright>Copyright © 2026 Filip Dudziec</Copyright>
 
     <!-- Suppress vulnerability audit warnings when building offline/sandboxed -->
     <NoWarn>$(NoWarn);NU1900</NoWarn>
