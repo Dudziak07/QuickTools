@@ -12,7 +12,7 @@
 
     <!-- Image Converter View -->
     <sys:String x:Key="ImgTitle">Image Converter</sys:String>
-    <sys:String x:Key="ImgSubtitle">High-Performance Parallel Bulk Processing Engine - .NET 10.0 WPF</sys:String>
+    <sys:String x:Key="ImgSubtitle">High-performance parallel bulk image conversion engine.</sys:String>
     <sys:String x:Key="AddFiles">Add Files...</sys:String>
     <sys:String x:Key="AddFolder">Add Folder...</sys:String>
     <sys:String x:Key="ClearList">Clear List</sys:String>
