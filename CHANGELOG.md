@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.1.0] - 2026-11-30
+
+### Added
+- **Full 9-Tool PDF Suite (Desktop & Web)**: Added Split PDF, Decrypt PDF, PDF to Images (configurable DPI & format), and Images to PDF alongside Merge, Extract, Insert Blank Page, Encrypt, and Rotate.
+- **Direct Server Output Mode**: Option in Web UI and API endpoints to write processed outputs directly to a local/server directory instead of downloading ZIP archives.
+- **Web Theme Switcher & Branding**: Added Light, Dark, and System theme switcher, dynamic favicons, and version footer in the React SPA.
+- **OpenAPI & Scalar UI**: Interactive API documentation available at `/scalar/v1`.
+- **API Resilience**: Concurrency rate limiting and RFC 7807 Problem Details error responses in `QuickTools.Web`.
+- **Desktop Batch Cancellation**: Support for cancelling running batch operations cleanly in `QuickTools.Desktop`.
+- **Release Integrity**: Automated `SHA256SUMS.txt` checksum generation and release notes template in the GitHub Release workflow.
+
+### Changed
+- **Desktop MVVM Architecture**: Refactored WPF views to declarative XAML with `ObservableObject`, `RelayCommand`, and `AsyncRelayCommand` ViewModels.
+- **Unified 2026 Slate Themes**: Modernized Dark and Light color palettes across both Desktop and Web interfaces.
+- **Modular React Client**: Split Web SPA into typed tab components with full Polish/English (`PL`/`EN`) localization.
+- **Centralized Build Metadata**: Added `Directory.Build.props` for unified `.NET 10` versioning and assembly metadata.
+
+### Fixed
+- **Batch Filename Collisions**: Prevented duplicate output filenames from overwriting each other during batch processing.
+- **WPF ComboBox Dropdown Contrast**: Fixed transparent/white system popup backgrounds and hover/selection text contrast in `Styles.xaml`.
+- **PdfToolsView MVVM Wiring**: Completed command and property bindings and removed legacy code-behind duplication.
+
+## [1.0.0] - 2026-11-08
+
+### Added
+- **Bulk Image Converter**: Multi-threaded conversion across HEIC, WebP, PNG, JPEG, BMP, TIFF, GIF, ICO, and TGA via ImageMagick.
+- **Universal File Compressor**: Lossless and size-safe compression for images, PDFs, Office documents (`.docx`, `.xlsx`, `.pptx`), `.svg`, `.json`, `.xml`, and `.mp4` (FFmpeg).
+- **Core PDF Utilities**: Merge, Extract Pages, Insert Blank Page, Encrypt, and Rotate Pages.
+- **Dual UI Architecture**: Shared `QuickTools.Core` (.NET 10) powering both `QuickTools.Desktop` (Windows WPF single-file `.exe`) and `QuickTools.Web` (ASP.NET Core + React + Docker).

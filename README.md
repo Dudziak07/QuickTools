@@ -151,6 +151,14 @@ Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN
 
 ---
 
+## 📦 Downloads & Updates
+
+* **Windows Desktop**: Pre-built standalone executables (`QuickTools-win-x64.exe` and `.zip`) are published on the [GitHub Releases](https://github.com/Dudziak07/QuickTools/releases) page.
+* **Integrity Verification**: Each release includes `SHA256SUMS.txt` so you can verify downloaded binaries with `Get-FileHash .\QuickTools-win-x64.exe -Algorithm SHA256`.
+* **Checking for Updates**: QuickTools runs completely offline with zero telemetry; check the Releases page periodically for new versions and changelog notes.
+
+---
+
 ## 💻 Building from Source
 
 ### Prerequisites
@@ -182,6 +190,15 @@ dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r wi
 ```
 The ready-to-use executable will be placed in:
 `src/QuickTools.Desktop/bin/Release/net10.0-windows/win-x64/publish/QuickTools.exe`
+
+---
+
+## 🗺️ Roadmap
+
+* Optional manual update check notification in Desktop Settings (via GitHub Releases API).
+* PDF OCR text-layer extraction and batch watermarking.
+* Hardware-accelerated video & image batch presets.
+* Multi-architecture (`linux/amd64` + `linux/arm64`) Docker images for Raspberry Pi and ARM servers.
 
 ---
 

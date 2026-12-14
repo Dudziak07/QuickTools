@@ -22,7 +22,25 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<Tab>('compress');
+  const [appVersion, setAppVersion] = useState<string>('1.1.0');
   const t = translations[language];
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/health')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data && typeof data.version === 'string' && data.version.trim()) {
+          setAppVersion(data.version.trim());
+        }
+      })
+      .catch(() => {
+        // Ignore health check errors when offline or during static preview
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('quicktools_lang', language);
@@ -79,6 +97,19 @@ export default function App() {
       {activeTab === 'compress' && <CompressorTab language={language} />}
       {activeTab === 'convert' && <ConverterTab language={language} />}
       {activeTab === 'pdf' && <PdfTab language={language} />}
+
+      {/* Footer */}
+      <footer className="app-footer">
+        <span>QuickTools v{appVersion}</span>
+        <span className="footer-sep">·</span>
+        <a
+          href="https://github.com/Dudziak07/QuickTools"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          GitHub
+        </a>
+      </footer>
     </div>
   );
 }

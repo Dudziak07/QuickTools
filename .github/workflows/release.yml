@@ -35,12 +35,22 @@ jobs:
           # Create zip archive
           Compress-Archive -Path ./dist/desktop/QuickTools-win-x64.exe -DestinationPath ./dist/QuickTools-win-x64.zip
 
+          # Generate SHA256 checksums
+          $exeHash = (Get-FileHash ./dist/desktop/QuickTools-win-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipHash = (Get-FileHash ./dist/QuickTools-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            "$exeHash  QuickTools-win-x64.exe"
+            "$zipHash  QuickTools-win-x64.zip"
+          ) | Set-Content -Path ./dist/desktop/SHA256SUMS.txt -Encoding ascii
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@c95fe1489396fe8a9ec87453c603b57748d95abb # v2.2.1
         with:
           files: |
             ./dist/desktop/QuickTools-win-x64.exe
             ./dist/QuickTools-win-x64.zip
+            ./dist/desktop/SHA256SUMS.txt
+          body_path: .github/RELEASE_TEMPLATE.md
           generate_release_notes: true
           draft: false
           prerelease: false
@@ -82,4 +92,3 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
