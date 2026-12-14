@@ -127,7 +127,7 @@ export function Sidebar({
           </div>
 
           <div className="sidebar-meta">
-            <span className="tabular-nums">v{appVersion}</span>
+            <span className="tabular-nums">QuickTools Web · v{appVersion}</span>
             <a
               href="https://github.com/Dudziak07/QuickTools"
               target="_blank"
