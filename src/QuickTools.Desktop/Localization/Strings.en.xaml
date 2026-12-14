@@ -3,7 +3,7 @@
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- Shell & Navigation -->
-    <sys:String x:Key="SidebarTitle">QUICKTOOLS</sys:String>
+    <sys:String x:Key="SidebarTitle">QuickTools</sys:String>
     <sys:String x:Key="SidebarSubtitle">Desktop Utility Toolbox</sys:String>
     <sys:String x:Key="NavImages">Image Converter</sys:String>
     <sys:String x:Key="NavPdf">PDF Utilities</sys:String>
@@ -11,18 +11,18 @@
     <sys:String x:Key="NavSettings">Settings</sys:String>
 
     <!-- Image Converter View -->
-    <sys:String x:Key="ImgTitle">IMAGE CONVERTER</sys:String>
+    <sys:String x:Key="ImgTitle">Image Converter</sys:String>
     <sys:String x:Key="ImgSubtitle">High-Performance Parallel Bulk Processing Engine - .NET 10.0 WPF</sys:String>
     <sys:String x:Key="AddFiles">Add Files...</sys:String>
     <sys:String x:Key="AddFolder">Add Folder...</sys:String>
     <sys:String x:Key="ClearList">Clear List</sys:String>
     <sys:String x:Key="SelectedCount">Files selected: {0}</sys:String>
-    <sys:String x:Key="FormatHeader">TARGET FORMAT</sys:String>
-    <sys:String x:Key="DestHeader">DESTINATION DIRECTORY</sys:String>
+    <sys:String x:Key="FormatHeader">Target Format</sys:String>
+    <sys:String x:Key="DestHeader">Destination Directory</sys:String>
     <sys:String x:Key="SaveSource">Save in source directory</sys:String>
     <sys:String x:Key="SaveCustom">Save in custom directory...</sys:String>
     <sys:String x:Key="BrowseFolder">...</sys:String>
-    <sys:String x:Key="ConvertBtn">CONVERT IMAGES</sys:String>
+    <sys:String x:Key="ConvertBtn">Convert Images</sys:String>
     <sys:String x:Key="BtnCancel">Cancel</sys:String>
     <sys:String x:Key="OpenLog">Open Error Log</sys:String>
     <sys:String x:Key="ProgressIdle">Overall Progress: Idle</sys:String>
@@ -43,32 +43,32 @@
     <sys:String x:Key="MsgBatchComplete">Conversion batch completed!&#x0a;&#x0a;Successful: {0}&#x0a;Failed: {1}&#x0a;Total: {2}</sys:String>
 
     <!-- PDF Tools View -->
-    <sys:String x:Key="PdfTitle">PDF UTILITIES</sys:String>
+    <sys:String x:Key="PdfTitle">PDF Utilities</sys:String>
     <sys:String x:Key="PdfSubtitle">Merge documents, extract specific page ranges, insert blank pages, or secure PDFs with password encryption.</sys:String>
     <sys:String x:Key="TabMerge">Merge PDFs</sys:String>
     <sys:String x:Key="TabExtract">Extract Pages</sys:String>
     <sys:String x:Key="TabInsert">Insert Page</sys:String>
     <sys:String x:Key="TabEncrypt">Encrypt PDF</sys:String>
-    <sys:String x:Key="PdfMergeDest">SAVE MERGED PDF TO</sys:String>
-    <sys:String x:Key="PdfMergeBtn">MERGE PDF DOCUMENTS</sys:String>
+    <sys:String x:Key="PdfMergeDest">Save merged PDF to</sys:String>
+    <sys:String x:Key="PdfMergeBtn">Merge PDF Documents</sys:String>
     <sys:String x:Key="PdfMergeAdd">Add PDFs...</sys:String>
     <sys:String x:Key="PdfMergeRemove">Remove</sys:String>
     <sys:String x:Key="PdfMergeUp">Move Up</sys:String>
     <sys:String x:Key="PdfMergeDown">Move Down</sys:String>
     <sys:String x:Key="PdfMergeClear">Clear All</sys:String>
     <sys:String x:Key="PdfMergeSaveAs">Save As...</sys:String>
-    <sys:String x:Key="PdfExtractSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfExtractRange">PAGES TO KEEP (e.g., 1-4, 6, 8-10)</sys:String>
-    <sys:String x:Key="PdfExtractDest">SAVE EXTRACTED PDF TO</sys:String>
-    <sys:String x:Key="PdfExtractBtn">EXTRACT PAGES</sys:String>
-    <sys:String x:Key="PdfInsertSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfInsertAfter">INSERT BLANK PAGE AFTER PAGE NUMBER (Enter 0 for very beginning)</sys:String>
-    <sys:String x:Key="PdfInsertDest">SAVE OUTPUT PDF TO</sys:String>
-    <sys:String x:Key="PdfInsertBtn">INSERT BLANK PAGE</sys:String>
-    <sys:String x:Key="PdfEncryptSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfEncryptUser">SECURITY PASSWORD (required to open PDF)</sys:String>
-    <sys:String x:Key="PdfEncryptDest">SAVE ENCRYPTED PDF TO</sys:String>
-    <sys:String x:Key="PdfEncryptBtn">ENCRYPT PDF</sys:String>
+    <sys:String x:Key="PdfExtractSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfExtractRange">Pages to keep (e.g., 1-4, 6, 8-10)</sys:String>
+    <sys:String x:Key="PdfExtractDest">Save extracted PDF to</sys:String>
+    <sys:String x:Key="PdfExtractBtn">Extract Pages</sys:String>
+    <sys:String x:Key="PdfInsertSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfInsertAfter">Insert blank page after page number (Enter 0 for very beginning)</sys:String>
+    <sys:String x:Key="PdfInsertDest">Save output PDF to</sys:String>
+    <sys:String x:Key="PdfInsertBtn">Insert Blank Page</sys:String>
+    <sys:String x:Key="PdfEncryptSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfEncryptUser">Security password (required to open PDF)</sys:String>
+    <sys:String x:Key="PdfEncryptDest">Save encrypted PDF to</sys:String>
+    <sys:String x:Key="PdfEncryptBtn">Encrypt PDF</sys:String>
 
     <sys:String x:Key="PdfMsgAddMerge">Please add at least 2 PDF files to merge.</sys:String>
     <sys:String x:Key="PdfMsgSelectSave">Please select where to save the merged PDF document.</sys:String>
@@ -88,8 +88,8 @@
 
     <!-- Images to PDF View -->
     <sys:String x:Key="TabImagesToPdf">Images to PDF</sys:String>
-    <sys:String x:Key="PdfImagesToPdfDest">SAVE PDF TO</sys:String>
-    <sys:String x:Key="PdfImagesToPdfBtn">CONVERT IMAGES TO PDF</sys:String>
+    <sys:String x:Key="PdfImagesToPdfDest">Save PDF to</sys:String>
+    <sys:String x:Key="PdfImagesToPdfBtn">Convert Images to PDF</sys:String>
     <sys:String x:Key="PdfImagesToAdd">Add Images...</sys:String>
     <sys:String x:Key="PdfImagesToRemove">Remove</sys:String>
     <sys:String x:Key="PdfImagesToUp">Move Up</sys:String>
@@ -102,11 +102,11 @@
 
     <!-- Rotate PDF View -->
     <sys:String x:Key="TabRotatePdf">Rotate PDF</sys:String>
-    <sys:String x:Key="PdfRotateSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfRotateAngle">ROTATION ANGLE</sys:String>
-    <sys:String x:Key="PdfRotateRange">PAGES TO ROTATE (e.g. 1-4, 'all' for all)</sys:String>
-    <sys:String x:Key="PdfRotateDest">SAVE ROTATED PDF TO</sys:String>
-    <sys:String x:Key="PdfRotateBtn">ROTATE PDF PAGES</sys:String>
+    <sys:String x:Key="PdfRotateSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfRotateAngle">Rotation Angle</sys:String>
+    <sys:String x:Key="PdfRotateRange">Pages to rotate (e.g. 1-4, 'all' for all)</sys:String>
+    <sys:String x:Key="PdfRotateDest">Save rotated PDF to</sys:String>
+    <sys:String x:Key="PdfRotateBtn">Rotate PDF Pages</sys:String>
     <sys:String x:Key="PdfAngle90">90° Clockwise</sys:String>
     <sys:String x:Key="PdfAngle180">180°</sys:String>
     <sys:String x:Key="PdfAngle270">270° Clockwise (90° Counter-Clockwise)</sys:String>
@@ -114,9 +114,9 @@
     <sys:String x:Key="PdfMsgRotateFailed">Failed to rotate PDF pages: {0}</sys:String>
 
     <!-- Password Generator & Multi-encrypt -->
-    <sys:String x:Key="PdfEncryptDestDir">TARGET DESTINATION DIRECTORY</sys:String>
-    <sys:String x:Key="PdfEncryptBtnMulti">ENCRYPT PDF DOCUMENTS</sys:String>
-    <sys:String x:Key="PdfGeneratorTitle">SECURE PASSWORD GENERATOR</sys:String>
+    <sys:String x:Key="PdfEncryptDestDir">Target Destination Directory</sys:String>
+    <sys:String x:Key="PdfEncryptBtnMulti">Encrypt PDF Documents</sys:String>
+    <sys:String x:Key="PdfGeneratorTitle">Secure Password Generator</sys:String>
     <sys:String x:Key="PdfGenLength">Password length: {0}</sys:String>
     <sys:String x:Key="PdfGenUpper">Uppercase (A-Z)</sys:String>
     <sys:String x:Key="PdfGenLower">Lowercase (a-z)</sys:String>
@@ -131,37 +131,37 @@
 
     <!-- PDF Split, Decrypt & PDF to Images -->
     <sys:String x:Key="TabSplit">Split PDF</sys:String>
-    <sys:String x:Key="PdfSplitSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfSplitPagesPer">PAGES PER SPLIT (e.g. 1 for single pages)</sys:String>
-    <sys:String x:Key="PdfSplitDestDir">TARGET DESTINATION DIRECTORY</sys:String>
-    <sys:String x:Key="PdfSplitBtn">SPLIT PDF DOCUMENT</sys:String>
+    <sys:String x:Key="PdfSplitSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfSplitPagesPer">Pages per split (e.g. 1 for single pages)</sys:String>
+    <sys:String x:Key="PdfSplitDestDir">Target Destination Directory</sys:String>
+    <sys:String x:Key="PdfSplitBtn">Split PDF Document</sys:String>
     <sys:String x:Key="PdfMsgSplitSuccess">PDF document split successfully! Created parts: {0}</sys:String>
     <sys:String x:Key="PdfMsgSplitFailed">Failed to split PDF file: {0}</sys:String>
     <sys:String x:Key="PdfMsgInvalidSplitPages">Please enter a valid page chunk size (1 or greater).</sys:String>
 
     <sys:String x:Key="TabDecrypt">Decrypt PDF</sys:String>
-    <sys:String x:Key="PdfDecryptSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfDecryptPassword">PASSWORD TO UNLOCK DOCUMENT</sys:String>
-    <sys:String x:Key="PdfDecryptDest">SAVE DECRYPTED PDF TO</sys:String>
-    <sys:String x:Key="PdfDecryptBtn">DECRYPT PDF FILE</sys:String>
+    <sys:String x:Key="PdfDecryptSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfDecryptPassword">Password to unlock document</sys:String>
+    <sys:String x:Key="PdfDecryptDest">Save decrypted PDF to</sys:String>
+    <sys:String x:Key="PdfDecryptBtn">Decrypt PDF File</sys:String>
     <sys:String x:Key="PdfMsgDecryptSuccess">PDF document decrypted successfully!</sys:String>
     <sys:String x:Key="PdfMsgDecryptFailed">Failed to decrypt PDF (incorrect password?): {0}</sys:String>
 
     <sys:String x:Key="TabPdfToImages">PDF to Images</sys:String>
-    <sys:String x:Key="PdfToImagesSource">SOURCE PDF DOCUMENT</sys:String>
-    <sys:String x:Key="PdfToImagesFormat">TARGET IMAGE FORMAT</sys:String>
-    <sys:String x:Key="PdfToImagesDpi">RENDERING RESOLUTION (DPI)</sys:String>
-    <sys:String x:Key="PdfToImagesDestDir">TARGET DESTINATION DIRECTORY</sys:String>
-    <sys:String x:Key="PdfToImagesBtn">EXTRACT / RENDER IMAGES FROM PDF</sys:String>
+    <sys:String x:Key="PdfToImagesSource">Source PDF Document</sys:String>
+    <sys:String x:Key="PdfToImagesFormat">Target Image Format</sys:String>
+    <sys:String x:Key="PdfToImagesDpi">Rendering Resolution (DPI)</sys:String>
+    <sys:String x:Key="PdfToImagesDestDir">Target Destination Directory</sys:String>
+    <sys:String x:Key="PdfToImagesBtn">Extract / Render Images from PDF</sys:String>
     <sys:String x:Key="PdfMsgToImagesSuccess">Images generated from PDF successfully! File count: {0}</sys:String>
     <sys:String x:Key="PdfMsgToImagesFailed">Failed to convert PDF to images: {0}</sys:String>
 
     <!-- Settings View -->
-    <sys:String x:Key="SettingsTitle">SETTINGS</sys:String>
+    <sys:String x:Key="SettingsTitle">Settings</sys:String>
     <sys:String x:Key="SettingsSubtitle">Configure application theme color scheme and user interface language.</sys:String>
-    <sys:String x:Key="SettingsThemeLabel">COLOR SCHEME THEME</sys:String>
-    <sys:String x:Key="SettingsLanguageLabel">INTERFACE LANGUAGE</sys:String>
-    <sys:String x:Key="SettingsSaveBtn">SAVE SETTINGS</sys:String>
+    <sys:String x:Key="SettingsThemeLabel">Color Scheme Theme</sys:String>
+    <sys:String x:Key="SettingsLanguageLabel">Interface Language</sys:String>
+    <sys:String x:Key="SettingsSaveBtn">Save Settings</sys:String>
     <sys:String x:Key="SettingsSavedMsg">Settings saved successfully!</sys:String>
     <sys:String x:Key="ThemeSystem">System</sys:String>
     <sys:String x:Key="ThemeDark">Dark</sys:String>
@@ -169,17 +169,17 @@
     <sys:String x:Key="LangSystem">System</sys:String>
     <sys:String x:Key="LangPolish">Polish</sys:String>
     <sys:String x:Key="LangEnglish">English</sys:String>
-    <sys:String x:Key="SettingsDefaultDirLabel">DEFAULT OUTPUT DIRECTORY</sys:String>
+    <sys:String x:Key="SettingsDefaultDirLabel">Default Output Directory</sys:String>
 
     <!-- Compressor View -->
-    <sys:String x:Key="CompTitle">FILE COMPRESSOR</sys:String>
+    <sys:String x:Key="CompTitle">File Compressor</sys:String>
     <sys:String x:Key="CompSubtitle">Compression for images, PDF documents, and video files to reduce size.</sys:String>
-    <sys:String x:Key="CompBtn">COMPRESS FILES</sys:String>
+    <sys:String x:Key="CompBtn">Compress Files</sys:String>
     <sys:String x:Key="CompMsgAddFiles">Please add files (PDF, images, or videos) to compress.</sys:String>
     <sys:String x:Key="CompMsgSuccess">Successfully completed file compression! Compressed: {0}</sys:String>
     <sys:String x:Key="CompMsgFailed">Compression failed: {0}</sys:String>
-    <sys:String x:Key="CompHeaderOptions">COMPRESSION OPTIONS</sys:String>
-    <sys:String x:Key="CompHeaderDest">TARGET DESTINATION DIRECTORY</sys:String>
+    <sys:String x:Key="CompHeaderOptions">Compression Options</sys:String>
+    <sys:String x:Key="CompHeaderDest">Target Destination Directory</sys:String>
     <sys:String x:Key="CompLabelStrip">Strip metadata (EXIF, IPTC, comments) - recommended</sys:String>
     <sys:String x:Key="CompInfoLossless">PDF/Office documents are optimized losslessly. Images and videos (.mp4) are compressed according to the selected ratio (1% means minimal compression/highest quality, 100% means maximum compression).</sys:String>
     <sys:String x:Key="CompRatioLabel">Compression Ratio: {0}%</sys:String>
@@ -192,4 +192,3 @@
     <sys:String x:Key="StatusDownloadingFFmpeg">Preparing video engine... {0}%</sys:String>
 
 </ResourceDictionary>
-

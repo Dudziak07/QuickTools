@@ -81,83 +81,92 @@ export function ConverterTab({ language }: ConverterTabProps) {
   };
 
   return (
-    <div className="card">
-      <div style={{ marginBottom: '1.25rem' }}>
-        <h2 style={{ fontSize: '1.3rem', fontWeight: 700, color: 'var(--accent)' }}>{t.convert.title}</h2>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{t.convert.subtitle}</p>
+    <section>
+      <div className="view-header">
+        <h1 className="view-title">{t.convert.title}</h1>
+        <p className="view-subtitle">{t.convert.subtitle}</p>
       </div>
 
-      <DropZone
-        language={language}
-        files={files}
-        onFilesChange={setFiles}
-        accept=".jpg,.jpeg,.png,.webp,.heic,.bmp,.tiff,.tif,.gif,.ico,.tga"
-        multiple={true}
-      />
+      <div className="workspace-grid">
+        <div className="panel">
+          <DropZone
+            language={language}
+            files={files}
+            onFilesChange={setFiles}
+            accept=".jpg,.jpeg,.png,.webp,.heic,.bmp,.tiff,.tif,.gif,.ico,.tga"
+            multiple={true}
+          />
+        </div>
 
-      <div className="settings-grid">
-        <div className="form-group">
-          <label>{t.convert.formatLabel}</label>
-          <select
-            className="form-control"
-            value={targetFormat}
-            onChange={(e) => setTargetFormat(e.target.value)}
+        <div className="panel panel-stack">
+          <div className="form-group">
+            <label>{t.convert.formatLabel}</label>
+            <select
+              className="form-control"
+              value={targetFormat}
+              onChange={(e) => setTargetFormat(e.target.value)}
+            >
+              {SUPPORTED_FORMATS.map((fmt) => (
+                <option key={fmt} value={fmt}>
+                  {fmt}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <DirectSaveControl language={language} onConfigChange={handleConfigChange} />
+
+          <button
+            type="button"
+            className="btn-primary"
+            onClick={handleConvert}
+            disabled={files.length === 0 || isProcessing}
           >
-            {SUPPORTED_FORMATS.map((fmt) => (
-              <option key={fmt} value={fmt}>
-                {fmt}
-              </option>
-            ))}
-          </select>
+            {isProcessing ? (
+              <>
+                <Loader2 className="animate-spin" size={18} /> {t.common.processing}
+              </>
+            ) : (
+              t.convert.submitBtn
+            )}
+          </button>
+
+          {error && (
+            <div className="error-banner">
+              <AlertCircle size={18} />
+              <span>
+                {t.common.error} {error}
+              </span>
+            </div>
+          )}
+
+          {directSaveResult && (
+            <div className="result-banner">
+              <div className="result-status">
+                <FolderCheck size={18} />
+                <span>
+                  {t.common.savedDirectlyMsg
+                    .replace('{count}', directSaveResult.count.toString())
+                    .replace('{path}', directSaveResult.dir)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {result && (
+            <div className="result-banner">
+              <div className="result-status">
+                <CheckCircle2 size={18} />
+                <span>{t.common.success}</span>
+              </div>
+
+              <a href={result.url} download={result.name} className="download-btn">
+                <Download size={15} /> {t.common.download}
+              </a>
+            </div>
+          )}
         </div>
       </div>
-
-      <DirectSaveControl language={language} onConfigChange={handleConfigChange} />
-
-      <button className="btn-primary" onClick={handleConvert} disabled={files.length === 0 || isProcessing}>
-        {isProcessing ? (
-          <>
-            <Loader2 className="animate-spin" size={20} /> {t.common.processing}
-          </>
-        ) : (
-          t.convert.submitBtn
-        )}
-      </button>
-
-      {error && (
-        <div className="error-banner">
-          <AlertCircle size={18} />
-          <span>
-            {t.common.error} {error}
-          </span>
-        </div>
-      )}
-
-      {directSaveResult && (
-        <div className="result-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)' }}>
-            <FolderCheck size={20} />
-            <span style={{ fontWeight: 600 }}>
-              {t.common.savedDirectlyMsg
-                .replace('{count}', directSaveResult.count.toString())
-                .replace('{path}', directSaveResult.dir)}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {result && (
-        <div className="result-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--success)' }}>
-            <CheckCircle2 size={20} />
-            <span style={{ fontWeight: 600 }}>{t.common.success}</span>
-          </div>
-
-          <a href={result.url} download={result.name} className="download-btn">
-            <Download size={16} /> {t.common.download}
-          </a>
-        </div>
-      )}
-    </div>
+    </section>
   );
 }

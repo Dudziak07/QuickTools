@@ -4,10 +4,10 @@
     <!-- Primary Accent Action Button -->
     <Style TargetType="Button" x:Key="PrimaryActionButtonStyle">
         <Setter Property="Background" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="Foreground" Value="#0F172A"/>
-        <Setter Property="FontWeight" Value="Bold"/>
+        <Setter Property="Foreground" Value="#FFFFFF"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="FontSize" Value="13"/>
-        <Setter Property="Padding" Value="18,10"/>
+        <Setter Property="Padding" Value="16,9"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -17,7 +17,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8"
+                            CornerRadius="6"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
@@ -112,7 +112,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextGreyBrush}"/>
         <Setter Property="FontSize" Value="13"/>
         <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Padding" Value="16,12"/>
+        <Setter Property="Padding" Value="12,9"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -123,7 +123,7 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8"
+                            CornerRadius="6"
                             Padding="{TemplateBinding Padding}">
                         <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
                     </Border>
@@ -596,7 +596,7 @@
                                 CornerRadius="4">
                             <Path x:Name="checkMark"
                                   Data="M 3 8 L 7 12 L 14 4"
-                                  Stroke="#0F172A"
+                                  Stroke="#FFFFFF"
                                   StrokeThickness="2"
                                   Visibility="Collapsed"
                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>

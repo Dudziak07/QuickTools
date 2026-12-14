@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Upload, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Upload, Trash2, ArrowUp, ArrowDown, FileText } from 'lucide-react';
 import { Language, translations } from '../i18n/translations';
 
 export interface FileEntry {
@@ -25,8 +25,30 @@ export function DropZone({
   allowReorder = false,
 }: DropZoneProps) {
   const [isDragActive, setIsDragActive] = useState(false);
+  const [previews, setPreviews] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
   const t = translations[language];
+
+  useEffect(() => {
+    const nextPreviews: Record<string, string> = {};
+    const createdUrls: string[] = [];
+
+    for (const entry of files) {
+      if (entry.file.type.startsWith('image/')) {
+        const url = URL.createObjectURL(entry.file);
+        nextPreviews[entry.id] = url;
+        createdUrls.push(url);
+      }
+    }
+
+    setPreviews(nextPreviews);
+
+    return () => {
+      for (const url of createdUrls) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [files]);
 
   const formatSize = (bytes: number) => {
     if (bytes === 0) return '0 B';
@@ -86,7 +108,15 @@ export function DropZone({
 
       <div
         className={`dropzone ${isDragActive ? 'drag-active' : ''}`}
+        role="button"
+        tabIndex={0}
         onClick={() => fileInputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
         onDragOver={(e) => {
           e.preventDefault();
           setIsDragActive(true);
@@ -98,94 +128,84 @@ export function DropZone({
           handleFiles(e.dataTransfer.files);
         }}
       >
-        <Upload className="dropzone-icon" size={36} />
-        <p style={{ fontWeight: 600, marginBottom: '0.25rem' }}>{t.common.dragDropPrompt}</p>
-        <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+        <Upload className="dropzone-icon" size={32} />
+        <p className="dropzone-title">{t.common.dragDropPrompt}</p>
+        <p className="dropzone-accept">
           {accept ? accept.split(',').join(', ') : t.common.allFiles}
         </p>
       </div>
 
       {files.length > 0 && (
-        <div style={{ marginBottom: '1.5rem' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: '0.75rem',
-            }}
-          >
-            <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+        <div className="file-queue">
+          <div className="file-queue-header">
+            <span className="file-queue-count tabular-nums">
               {t.common.filesSelected.replace('{count}', files.length.toString())}
             </span>
             <button
+              type="button"
+              className="btn-clear"
               onClick={() => onFilesChange([])}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                color: 'var(--danger)',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.25rem',
-              }}
             >
               <Trash2 size={14} /> {t.common.clearList}
             </button>
           </div>
 
-          <div style={{ maxHeight: '240px', overflowY: 'auto' }}>
+          <div className="file-list">
             {files.map((item, idx) => (
               <div key={item.id} className="file-item">
                 <div className="file-info">
-                  <span className="file-name">{item.file.name}</span>
-                  <span className="file-size">{formatSize(item.file.size)}</span>
+                  {previews[item.id] ? (
+                    <img
+                      src={previews[item.id]}
+                      alt={item.file.name}
+                      className="file-thumb"
+                    />
+                  ) : (
+                    <div className="file-thumb-placeholder">
+                      <FileText size={16} />
+                    </div>
+                  )}
+
+                  <div className="file-meta">
+                    <span className="file-name">{item.file.name}</span>
+                    <span className="file-size">{formatSize(item.file.size)}</span>
+                  </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <div className="file-actions">
                   {allowReorder && (
                     <>
                       <button
+                        type="button"
+                        className="icon-btn"
                         onClick={() => moveUp(idx)}
                         disabled={idx === 0}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: idx === 0 ? 'var(--border)' : 'var(--text-muted)',
-                          cursor: idx === 0 ? 'default' : 'pointer',
-                        }}
                         title={t.common.moveUp}
+                        aria-label={t.common.moveUp}
                       >
-                        <ArrowUp size={16} />
+                        <ArrowUp size={15} />
                       </button>
                       <button
+                        type="button"
+                        className="icon-btn"
                         onClick={() => moveDown(idx)}
                         disabled={idx === files.length - 1}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          color: idx === files.length - 1 ? 'var(--border)' : 'var(--text-muted)',
-                          cursor: idx === files.length - 1 ? 'default' : 'pointer',
-                        }}
                         title={t.common.moveDown}
+                        aria-label={t.common.moveDown}
                       >
-                        <ArrowDown size={16} />
+                        <ArrowDown size={15} />
                       </button>
                     </>
                   )}
 
                   <button
+                    type="button"
+                    className="icon-btn danger"
                     onClick={() => removeFile(item.id)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--danger)',
-                      cursor: 'pointer',
-                    }}
                     title={t.common.remove}
+                    aria-label={t.common.remove}
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={15} />
                   </button>
                 </div>
               </div>

@@ -28,6 +28,7 @@ public static class ThemeAndLocaleManager
     public static string Theme { get; set; } = "System"; // "System", "Dark", "Light"
     public static string Language { get; set; } = "System"; // "System", "pl", "en"
     public static string DefaultOutputDir { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+    public static bool IsLightTheme { get; private set; }
 
     public static event Action? ResourceChanged;
 
@@ -95,6 +96,7 @@ public static class ThemeAndLocaleManager
         {
             isLight = true;
         }
+        IsLightTheme = isLight;
 
         // 2. Determine active language
         string activeLang = "en";

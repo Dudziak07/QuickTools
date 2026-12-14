@@ -1,12 +1,10 @@
 import { useState, useEffect } from 'react';
-import { FileArchive, Image as ImageIcon, FileText } from 'lucide-react';
-import { Language, translations } from './i18n/translations';
-import { Header, Theme } from './components/Header';
+import { Language } from './i18n/translations';
+import { Sidebar, Tab, Theme } from './components/Sidebar';
+import { CommandPalette } from './components/CommandPalette';
 import { CompressorTab } from './components/tabs/CompressorTab';
 import { ConverterTab } from './components/tabs/ConverterTab';
-import { PdfTab } from './components/tabs/PdfTab';
-
-type Tab = 'compress' | 'convert' | 'pdf';
+import { PdfTab, PdfAction } from './components/tabs/PdfTab';
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(() => {
@@ -22,8 +20,9 @@ export default function App() {
   });
 
   const [activeTab, setActiveTab] = useState<Tab>('compress');
+  const [pdfAction, setPdfAction] = useState<PdfAction>('merge');
+  const [isCmdOpen, setIsCmdOpen] = useState(false);
   const [appVersion, setAppVersion] = useState<string>('1.1.0');
-  const t = translations[language];
 
   useEffect(() => {
     let active = true;
@@ -60,56 +59,51 @@ export default function App() {
     return () => media.removeEventListener('change', applyTheme);
   }, [theme]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
   return (
-    <div className="container">
-      <Header
+    <div className="app-shell">
+      <Sidebar
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         language={language}
         onLanguageChange={setLanguage}
         theme={theme}
         onThemeChange={setTheme}
+        appVersion={appVersion}
+        onOpenCommandPalette={() => setIsCmdOpen(true)}
       />
 
-      {/* Main Tab Navigation */}
-      <nav className="tabs">
-        <button
-          className={`tab-btn ${activeTab === 'compress' ? 'active' : ''}`}
-          onClick={() => setActiveTab('compress')}
-        >
-          <FileArchive size={18} /> {t.tabs.compress}
-        </button>
+      <main className="main-area">
+        {activeTab === 'compress' && <CompressorTab language={language} />}
+        {activeTab === 'convert' && <ConverterTab language={language} />}
+        {activeTab === 'pdf' && (
+          <PdfTab
+            language={language}
+            activeAction={pdfAction}
+            onActionChange={setPdfAction}
+          />
+        )}
+      </main>
 
-        <button
-          className={`tab-btn ${activeTab === 'convert' ? 'active' : ''}`}
-          onClick={() => setActiveTab('convert')}
-        >
-          <ImageIcon size={18} /> {t.tabs.convert}
-        </button>
-
-        <button
-          className={`tab-btn ${activeTab === 'pdf' ? 'active' : ''}`}
-          onClick={() => setActiveTab('pdf')}
-        >
-          <FileText size={18} /> {t.tabs.pdf}
-        </button>
-      </nav>
-
-      {/* Tab Contents */}
-      {activeTab === 'compress' && <CompressorTab language={language} />}
-      {activeTab === 'convert' && <ConverterTab language={language} />}
-      {activeTab === 'pdf' && <PdfTab language={language} />}
-
-      {/* Footer */}
-      <footer className="app-footer">
-        <span>QuickTools v{appVersion}</span>
-        <span className="footer-sep">·</span>
-        <a
-          href="https://github.com/Dudziak07/QuickTools"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub
-        </a>
-      </footer>
+      <CommandPalette
+        isOpen={isCmdOpen}
+        onClose={() => setIsCmdOpen(false)}
+        language={language}
+        onSelectTab={setActiveTab}
+        onSelectPdfAction={setPdfAction}
+        onThemeChange={setTheme}
+        onLanguageChange={setLanguage}
+      />
     </div>
   );
 }

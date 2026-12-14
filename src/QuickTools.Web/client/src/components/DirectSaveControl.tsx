@@ -28,46 +28,26 @@ export function DirectSaveControl({ language, onConfigChange }: DirectSaveContro
   };
 
   return (
-    <div
-      style={{
-        marginTop: '1rem',
-        marginBottom: '1rem',
-        padding: '0.75rem 1rem',
-        background: 'var(--file-item-bg)',
-        border: '1px solid var(--border)',
-        borderRadius: '0.5rem',
-      }}
-    >
-      <label
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.6rem',
-          cursor: 'pointer',
-          fontSize: '0.85rem',
-          fontWeight: 600,
-          color: 'var(--text-main)',
-        }}
-      >
+    <div className="direct-save-box">
+      <label className="checkbox-label">
         <input
           type="checkbox"
+          className="checkbox-input"
           checked={enabled}
           onChange={(e) => setEnabled(e.target.checked)}
-          style={{ accentColor: 'var(--accent)', cursor: 'pointer' }}
         />
         <Folder size={16} color="var(--accent)" />
         <span>{t.common.directServerOutput}</span>
       </label>
 
       {enabled && (
-        <div style={{ marginTop: '0.5rem' }}>
+        <div className="direct-save-input-wrap">
           <input
             type="text"
             className="form-control"
             placeholder={t.common.directServerPathPlaceholder}
             value={destinationDir}
             onChange={(e) => handleDirChange(e.target.value)}
-            style={{ fontSize: '0.85rem' }}
           />
         </div>
       )}
