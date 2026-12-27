@@ -3,8 +3,8 @@
 [![CI](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml/badge.svg)](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml)
 [![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![React Version](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-7.0-3178C6?logo=typescript)](https://www.typescriptlang.org/)
-[![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite)](https://vite.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite)](https://vite.dev/)
 [![pnpm](https://img.shields.io/badge/pnpm-10%2B-F69220?logo=pnpm)](https://pnpm.io/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://www.docker.com/)
 [![License: Source-Available](https://img.shields.io/badge/License-Source--Available-blue.svg)](LICENSE)
@@ -105,7 +105,7 @@ QuickTools/
 │   └── QuickTools.Web/            # Self-hosted Web service & container
 │       ├── Program.cs             # ASP.NET Core Minimal API with Rate Limiting & Problem Details
 │       └── client/                # React 19 + TypeScript 7 + Vite 8 SPA (Bilingual PL/EN)
-│           ├── src/components/    # Header, DropZone (multi-file drag-drop with reordering)
+│           ├── src/components/    # Sidebar, CommandPalette, DropZone (multi-file drag-drop with reordering)
 │           ├── src/components/tabs# CompressorTab, ConverterTab, PdfTab (all 9 PDF tools)
 │           └── src/i18n/          # Polish and English dictionary mappings
 │

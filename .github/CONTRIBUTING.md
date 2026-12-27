@@ -6,16 +6,16 @@ Thank you for your interest in contributing to QuickTools!
 
 ### Prerequisites
 - [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) (v22+) and [pnpm](https://pnpm.io/)
+- [Node.js](https://nodejs.org/) (v24 LTS or v26) and [pnpm](https://pnpm.io/)
 - Windows 10/11 (for WPF Desktop application) or Linux / macOS / Docker (for Core and Web server)
 
 ### Building the Solution
 ```powershell
 # Restore and build all projects
-dotnet build QuickTools.sln -m:12
+dotnet build QuickTools.sln
 
 # Run unit tests
-dotnet test QuickTools.sln -m:12
+dotnet test QuickTools.sln
 ```
 
 ### Running the Web Client

@@ -9,7 +9,7 @@
 - [ ] CI/CD or build tooling change
 
 ## Verification
-- [ ] `dotnet build QuickTools.sln -m:12` passes without errors
-- [ ] `dotnet test QuickTools.sln -m:12` passes with 100% success
+- [ ] `dotnet build QuickTools.sln` passes without errors
+- [ ] `dotnet test QuickTools.sln` passes with 100% success
 - [ ] All new logic includes unit tests in `QuickTools.Core.Tests`
 
