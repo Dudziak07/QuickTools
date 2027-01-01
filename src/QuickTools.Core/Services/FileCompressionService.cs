@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json;
@@ -21,15 +22,15 @@ public class FileCompressionService : IFileCompressionService
     private readonly IVideoService _videoService;
     private readonly ILogger<FileCompressionService> _logger;
 
-    private static readonly HashSet<string> OfficeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenSet<string> OfficeExtensions = new[]
     {
         ".docx", ".xlsx", ".pptx"
-    };
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
-    private static readonly HashSet<string> CodeExtensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenSet<string> CodeExtensions = new[]
     {
         ".json", ".xml", ".html", ".css", ".js"
-    };
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     public FileCompressionService(
         IPdfService pdfService,
@@ -47,11 +48,11 @@ public class FileCompressionService : IFileCompressionService
     public bool CanCompress(string filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath)) return false;
-        string ext = Path.GetExtension(filePath).ToLowerInvariant();
+        string ext = Path.GetExtension(filePath);
 
-        return ext == ".pdf" ||
-               ext == ".svg" ||
-               ext == ".mp4" ||
+        return ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".svg", StringComparison.OrdinalIgnoreCase) ||
+               ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
                OfficeExtensions.Contains(ext) ||
                CodeExtensions.Contains(ext) ||
                _imageService.SupportedExtensions.Contains(ext);
@@ -74,9 +75,9 @@ public class FileCompressionService : IFileCompressionService
             throw new FileNotFoundException("Source file not found.", sourcePath);
         }
 
-        string ext = Path.GetExtension(sourcePath).ToLowerInvariant();
+        string ext = Path.GetExtension(sourcePath);
 
-        if (ext == ".pdf")
+        if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
         {
             return await _pdfService.CompressPdfAsync(sourcePath, destinationPath, options, cancellationToken);
         }
@@ -86,12 +87,12 @@ public class FileCompressionService : IFileCompressionService
             return await _imageService.CompressImageAsync(sourcePath, destinationPath, options, cancellationToken);
         }
 
-        if (ext == ".mp4")
+        if (ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase))
         {
             return await _videoService.CompressVideoAsync(sourcePath, destinationPath, options, progress, cancellationToken);
         }
 
-        if (ext == ".svg")
+        if (ext.Equals(".svg", StringComparison.OrdinalIgnoreCase))
         {
             return await CompressSvgAsync(sourcePath, destinationPath, options, cancellationToken);
         }
@@ -103,7 +104,7 @@ public class FileCompressionService : IFileCompressionService
 
         if (CodeExtensions.Contains(ext))
         {
-            return await CompressCodeAsync(sourcePath, destinationPath, ext, options, cancellationToken);
+            return await CompressCodeAsync(sourcePath, destinationPath, ext.ToLowerInvariant(), options, cancellationToken);
         }
 
         throw new NotSupportedException($"File format '{ext}' is not supported for compression.");

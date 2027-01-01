@@ -16,7 +16,7 @@ RUN pnpm run build
 # ------------------------------------------------------------
 # 2. .NET Build & Publish Stage
 # ------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS dotnet-build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS dotnet-build
 WORKDIR /app
 
 # Restore dependencies
@@ -35,7 +35,7 @@ RUN dotnet publish src/QuickTools.Web/QuickTools.Web.csproj -c Release -o /app/p
 # ------------------------------------------------------------
 # 3. Final Production Runtime Image
 # ------------------------------------------------------------
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 # Install FFmpeg for video processing and Ghostscript for high-fidelity PDF rasterization

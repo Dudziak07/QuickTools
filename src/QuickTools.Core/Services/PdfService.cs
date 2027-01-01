@@ -484,7 +484,7 @@ public class PdfService : IPdfService
 
             if (string.IsNullOrEmpty(mapping)) return;
 
-            dict.Stream.TryUnfilter();
+            dict.Stream.TryUncompress();
             byte[] predictedBytes = dict.Stream.Value;
             if (predictedBytes == null || predictedBytes.Length == 0) return;
 
@@ -893,7 +893,7 @@ public class PdfService : IPdfService
                 return true;
             }
 
-            item.Stream.TryUnfilter();
+            item.Stream.TryUncompress();
             byte[] rawBytes = item.Stream.Value;
             if (rawBytes == null || rawBytes.Length == 0) return false;
 
@@ -1018,7 +1018,7 @@ public class PdfService : IPdfService
             }
             else if (lookupObj is PdfDictionary streamDict && streamDict.Stream != null)
             {
-                streamDict.Stream.TryUnfilter();
+                streamDict.Stream.TryUncompress();
                 palette = streamDict.Stream.Value ?? Array.Empty<byte>();
             }
         }
