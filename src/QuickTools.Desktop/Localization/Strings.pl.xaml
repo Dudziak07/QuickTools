@@ -171,6 +171,14 @@
     <sys:String x:Key="LangPolish">Polski</sys:String>
     <sys:String x:Key="LangEnglish">Angielski</sys:String>
     <sys:String x:Key="SettingsDefaultDirLabel">Domyślny katalog zapisu</sys:String>
+    <sys:String x:Key="SettingsUpdatesLabel">Aktualizacje</sys:String>
+    <sys:String x:Key="SettingsUpdatesHint">Brak telemetrii w tle — sprawdzenie łączy się z GitHub Releases wyłącznie po kliknięciu.</sys:String>
+    <sys:String x:Key="SettingsCheckUpdatesBtn">Sprawdź aktualizacje</sys:String>
+    <sys:String x:Key="SettingsOpenReleaseBtn">Otwórz stronę wydania</sys:String>
+    <sys:String x:Key="SettingsUpdateChecking">Sprawdzanie GitHub Releases...</sys:String>
+    <sys:String x:Key="SettingsUpdateUpToDate">Masz najnowszą wersję ({0}).</sys:String>
+    <sys:String x:Key="SettingsUpdateAvailable">Dostępna nowa wersja: {0}</sys:String>
+    <sys:String x:Key="SettingsUpdateError">Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem.</sys:String>
 
     <!-- Compressor View -->
     <sys:String x:Key="CompTitle">Kompresor plików</sys:String>
@@ -184,6 +192,11 @@
     <sys:String x:Key="CompLabelStrip">Usuń metadane (EXIF, IPTC, komentarze) - zalecane</sys:String>
     <sys:String x:Key="CompInfoLossless">Pliki PDF/Office są optymalizowane bezstratnie. Obrazy i wideo (.mp4) są kompresowane zgodnie z wybranym współczynnikiem (1% oznacza minimalną kompresję i najwyższą jakość, a 100% maksymalną kompresję).</sys:String>
     <sys:String x:Key="CompRatioLabel">Współczynnik kompresji: {0}%</sys:String>
+    <sys:String x:Key="CompPresetLabel">Szybki preset</sys:String>
+    <sys:String x:Key="CompPresetCustom">Własny</sys:String>
+    <sys:String x:Key="CompPresetBalanced">Web / Email (65%)</sys:String>
+    <sys:String x:Key="CompPresetArchive">Archiwum / Bezstratny (10%)</sys:String>
+    <sys:String x:Key="CompPresetMaximum">Maksymalny (85%)</sys:String>
     <sys:String x:Key="StatusCompressPending">Oczekuje</sys:String>
     <sys:String x:Key="StatusCompressing">Kompresja</sys:String>
     <sys:String x:Key="StatusCompressSuccess">Ukończono</sys:String>

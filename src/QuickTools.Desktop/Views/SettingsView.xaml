@@ -72,7 +72,7 @@
                 <!-- Output Directory Card -->
                 <Border Background="{DynamicResource CardBgBrush}"
                         BorderBrush="{DynamicResource BorderBrush}"
-                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,16">
+                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,12">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource SettingsDefaultDirLabel}"
                                    FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10"
@@ -92,6 +92,36 @@
                                     Command="{Binding BrowseOutputDirCommand}"
                                     Padding="12,6" Margin="8,0,0,0"/>
                         </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Manual Update Check Card (Zero Background Telemetry) -->
+                <Border Background="{DynamicResource CardBgBrush}"
+                        BorderBrush="{DynamicResource BorderBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="18" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource SettingsUpdatesLabel}"
+                                   FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,6"
+                                   Foreground="{DynamicResource TextWhiteBrush}"/>
+                        <TextBlock Text="{DynamicResource SettingsUpdatesHint}"
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,12"
+                                   Foreground="{DynamicResource TextGreyBrush}"/>
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="CheckUpdatesButton"
+                                    Style="{DynamicResource NeutralButtonStyle}"
+                                    Content="{DynamicResource SettingsCheckUpdatesBtn}"
+                                    Command="{Binding CheckUpdatesCommand}"
+                                    Padding="14,7" Margin="0,0,8,0"/>
+                            <Button x:Name="OpenUpdateButton"
+                                    Style="{DynamicResource PrimaryActionButtonStyle}"
+                                    Content="{DynamicResource SettingsOpenReleaseBtn}"
+                                    Command="{Binding OpenUpdatePageCommand}"
+                                    Visibility="{Binding UpdateDownloadVisibility}"
+                                    Padding="14,7"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding UpdateStatusText}"
+                                   FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Foreground="{DynamicResource TextGreyBrush}"/>
                     </StackPanel>
                 </Border>
 

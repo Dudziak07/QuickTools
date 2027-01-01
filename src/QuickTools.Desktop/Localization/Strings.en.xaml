@@ -171,6 +171,14 @@
     <sys:String x:Key="LangPolish">Polish</sys:String>
     <sys:String x:Key="LangEnglish">English</sys:String>
     <sys:String x:Key="SettingsDefaultDirLabel">Default Output Directory</sys:String>
+    <sys:String x:Key="SettingsUpdatesLabel">Updates</sys:String>
+    <sys:String x:Key="SettingsUpdatesHint">Zero background telemetry — checks GitHub Releases only when clicked.</sys:String>
+    <sys:String x:Key="SettingsCheckUpdatesBtn">Check for updates</sys:String>
+    <sys:String x:Key="SettingsOpenReleaseBtn">Open release page</sys:String>
+    <sys:String x:Key="SettingsUpdateChecking">Checking GitHub Releases...</sys:String>
+    <sys:String x:Key="SettingsUpdateUpToDate">You are on the latest version ({0}).</sys:String>
+    <sys:String x:Key="SettingsUpdateAvailable">New version available: {0}</sys:String>
+    <sys:String x:Key="SettingsUpdateError">Could not check for updates. Check your internet connection.</sys:String>
 
     <!-- Compressor View -->
     <sys:String x:Key="CompTitle">File Compressor</sys:String>
@@ -184,6 +192,11 @@
     <sys:String x:Key="CompLabelStrip">Strip metadata (EXIF, IPTC, comments) - recommended</sys:String>
     <sys:String x:Key="CompInfoLossless">PDF/Office documents are optimized losslessly. Images and videos (.mp4) are compressed according to the selected ratio (1% means minimal compression/highest quality, 100% means maximum compression).</sys:String>
     <sys:String x:Key="CompRatioLabel">Compression Ratio: {0}%</sys:String>
+    <sys:String x:Key="CompPresetLabel">Quick preset</sys:String>
+    <sys:String x:Key="CompPresetCustom">Custom</sys:String>
+    <sys:String x:Key="CompPresetBalanced">Web / Email (65%)</sys:String>
+    <sys:String x:Key="CompPresetArchive">Archive / Lossless (10%)</sys:String>
+    <sys:String x:Key="CompPresetMaximum">Maximum (85%)</sys:String>
     <sys:String x:Key="StatusCompressPending">Pending</sys:String>
     <sys:String x:Key="StatusCompressing">Compressing</sys:String>
     <sys:String x:Key="StatusCompressSuccess">Completed</sys:String>

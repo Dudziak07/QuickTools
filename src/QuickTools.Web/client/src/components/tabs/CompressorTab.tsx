@@ -103,6 +103,33 @@ export function CompressorTab({ language }: CompressorTabProps) {
 
         <div className="panel panel-stack">
           <div className="form-group">
+            <label>{t.compress.presetsLabel}</label>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.45rem' }}>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => { setRatio(10); setStripMetadata(false); }}
+              >
+                {t.compress.presetArchive}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => { setRatio(65); setStripMetadata(true); }}
+              >
+                {t.compress.presetBalanced}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => { setRatio(85); setStripMetadata(true); }}
+              >
+                {t.compress.presetMax}
+              </button>
+            </div>
+          </div>
+
+          <div className="form-group">
             <label className="tabular-nums">
               {t.compress.ratioLabel.replace('{ratio}', ratio.toString())}
             </label>
