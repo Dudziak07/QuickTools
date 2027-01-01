@@ -182,6 +182,8 @@
     <sys:String x:Key="CompHeaderOptions">Opcje kompresji</sys:String>
     <sys:String x:Key="CompHeaderDest">Katalog docelowy zapisu</sys:String>
     <sys:String x:Key="CompLabelStrip">Usuń metadane (EXIF, IPTC, komentarze) - zalecane</sys:String>
+    <sys:String x:Key="CompLabelGpu">Przyspieszenie GPU dla wideo (NVENC / AMF / QSV)</sys:String>
+    <sys:String x:Key="CompVideoCodecLabel">Kodek wideo</sys:String>
     <sys:String x:Key="CompInfoLossless">Pliki PDF/Office są optymalizowane bezstratnie. Obrazy i wideo (.mp4) są kompresowane zgodnie z wybranym współczynnikiem (1% oznacza minimalną kompresję i najwyższą jakość, a 100% maksymalną kompresję).</sys:String>
     <sys:String x:Key="CompRatioLabel">Współczynnik kompresji: {0}%</sys:String>
     <sys:String x:Key="StatusCompressPending">Oczekuje</sys:String>

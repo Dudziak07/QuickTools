@@ -63,53 +63,71 @@ public class ImageService : IImageService
         HashSet<string> usedPaths = [with(sourceFiles.Count, StringComparer.OrdinalIgnoreCase)];
         var pathLock = new Lock();
 
-        await Parallel.ForEachAsync(sourceFiles, options, async (filePath, ct) =>
+        // Prevent OpenMP thread oversubscription during large multi-file batches
+        bool limitOpenMp = sourceFiles.Count > 1;
+        ulong previousThreadLimit = ResourceLimits.Thread;
+        if (limitOpenMp)
         {
-            try
+            ResourceLimits.Thread = 1;
+        }
+
+        try
+        {
+            await Parallel.ForEachAsync(sourceFiles, options, async (filePath, ct) =>
             {
-                if (onFileStart != null)
+                try
                 {
-                    await onFileStart(filePath);
-                }
-
-                using (var image = new MagickImage())
-                {
-                    await image.ReadAsync(filePath, ct);
-
-                    if (onFileProgress != null)
+                    if (onFileStart != null)
                     {
-                        image.Progress += (_, e) =>
-                        {
-                            onFileProgress(filePath, (int)e.Progress);
-                        };
+                        await onFileStart(filePath);
                     }
 
-                    string fileName = Path.GetFileNameWithoutExtension(filePath);
-                    string destPath;
-                    lock (pathLock)
+                    using (var image = new MagickImage())
                     {
-                        destPath = Path.Combine(destinationDir, $"{fileName}.{targetExtension}");
-                        int suffix = 1;
-                        while (!usedPaths.Add(destPath))
+                        await image.ReadAsync(filePath, ct);
+
+                        if (onFileProgress != null)
                         {
-                            destPath = Path.Combine(destinationDir, $"{fileName}_{suffix++}.{targetExtension}");
+                            image.Progress += (_, e) =>
+                            {
+                                onFileProgress(filePath, (int)e.Progress);
+                            };
                         }
+
+                        string fileName = Path.GetFileNameWithoutExtension(filePath);
+                        string destPath;
+                        lock (pathLock)
+                        {
+                            destPath = Path.Combine(destinationDir, $"{fileName}.{targetExtension}");
+                            int suffix = 1;
+                            while (!usedPaths.Add(destPath))
+                            {
+                                destPath = Path.Combine(destinationDir, $"{fileName}_{suffix++}.{targetExtension}");
+                            }
+                        }
+
+                        await image.WriteAsync(destPath, targetFormat, ct);
                     }
 
-                    await image.WriteAsync(destPath, targetFormat, ct);
+                    if (onFileComplete != null)
+                    {
+                        await onFileComplete(filePath);
+                    }
                 }
-
-                if (onFileComplete != null)
+                catch (Exception ex)
                 {
-                    await onFileComplete(filePath);
+                    _logger.LogError(ex, "Failed to convert file {FilePath}", filePath);
+                    onFileError?.Invoke(filePath, ex);
                 }
-            }
-            catch (Exception ex)
+            });
+        }
+        finally
+        {
+            if (limitOpenMp)
             {
-                _logger.LogError(ex, "Failed to convert file {FilePath}", filePath);
-                onFileError?.Invoke(filePath, ex);
+                ResourceLimits.Thread = previousThreadLimit;
             }
-        });
+        }
     }
 
     /// <inheritdoc />

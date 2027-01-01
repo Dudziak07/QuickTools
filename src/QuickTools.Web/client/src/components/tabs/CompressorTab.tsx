@@ -13,6 +13,8 @@ export function CompressorTab({ language }: CompressorTabProps) {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [ratio, setRatio] = useState(50);
   const [stripMetadata, setStripMetadata] = useState(true);
+  const [useGpu, setUseGpu] = useState(true);
+  const [videoCodec, setVideoCodec] = useState<'H264' | 'H265'>('H264');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useDownloadResult();
@@ -36,6 +38,8 @@ export function CompressorTab({ language }: CompressorTabProps) {
       const formData = new FormData();
       formData.append('ratio', ratio.toString());
       formData.append('stripMetadata', stripMetadata.toString());
+      formData.append('useGpu', useGpu.toString());
+      formData.append('videoCodec', videoCodec);
 
       if (directSaveConfig.enabled && directSaveConfig.destinationDir.trim()) {
         formData.append('destinationDir', directSaveConfig.destinationDir.trim());
@@ -96,7 +100,7 @@ export function CompressorTab({ language }: CompressorTabProps) {
             language={language}
             files={files}
             onFilesChange={setFiles}
-            accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.tiff,.tif,.gif,.ico,.tga,.heic,.docx,.xlsx,.pptx,.svg,.html,.css,.js,.json,.xml"
+            accept=".pdf,.jpg,.jpeg,.png,.webp,.bmp,.tiff,.tif,.gif,.ico,.tga,.heic,.docx,.xlsx,.pptx,.svg,.html,.css,.js,.json,.xml,.mp4,.mkv,.mov,.avi,.webm,.m4v,.wmv,.flv,.ts"
             multiple={true}
           />
         </div>
@@ -125,6 +129,29 @@ export function CompressorTab({ language }: CompressorTabProps) {
             />
             <span>{t.compress.stripMetadata}</span>
           </label>
+
+          <label className="checkbox-label">
+            <input
+              type="checkbox"
+              className="checkbox-input"
+              checked={useGpu}
+              onChange={(e) => setUseGpu(e.target.checked)}
+            />
+            <span>{t.compress.gpuAcceleration}</span>
+          </label>
+
+          <div className="form-group">
+            <label htmlFor="video-codec">{t.compress.videoCodecLabel}</label>
+            <select
+              id="video-codec"
+              className="select-input"
+              value={videoCodec}
+              onChange={(e) => setVideoCodec(e.target.value as 'H264' | 'H265')}
+            >
+              <option value="H264">H.264 (MP4)</option>
+              <option value="H265">H.265 / HEVC</option>
+            </select>
+          </div>
 
           <DirectSaveControl language={language} onConfigChange={handleConfigChange} />
 

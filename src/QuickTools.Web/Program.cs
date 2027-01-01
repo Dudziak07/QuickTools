@@ -104,6 +104,7 @@ app.MapGet("/api/health", ([FromServices] IVideoService videoService) => Results
     version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.2.1",
     framework = ".NET 11",
     ffmpegAvailable = videoService.IsAvailable(),
+    videoGpuEncoder = videoService.DetectHardwareEncoder(),
     timestamp = DateTime.UtcNow
 }));
 
@@ -112,6 +113,8 @@ app.MapPost("/api/compress", async (
     [FromForm] IFormFile? file,
     [FromForm] int? ratio,
     [FromForm] bool? stripMetadata,
+    [FromForm] bool? useGpu,
+    [FromForm] string? videoCodec,
     [FromForm] string? destinationDir,
     [FromServices] IFileCompressionService compressionService,
     CancellationToken ct) =>
@@ -140,7 +143,9 @@ app.MapPost("/api/compress", async (
         var options = new CompressionOptions
         {
             CompressionRatio = Math.Clamp(ratio ?? 1, 1, 100),
-            StripMetadata = stripMetadata ?? true
+            StripMetadata = stripMetadata ?? true,
+            HardwareAcceleration = (useGpu ?? true) ? VideoHardwareAcceleration.Auto : VideoHardwareAcceleration.CpuOnly,
+            VideoCodec = string.Equals(videoCodec, "H265", StringComparison.OrdinalIgnoreCase) ? VideoCodec.H265 : VideoCodec.H264
         };
 
         var result = await compressionService.CompressAsync(tempInput, tempOutput, options, cancellationToken: ct);
@@ -160,6 +165,8 @@ app.MapPost("/api/compress/batch", async (
     [FromForm] IFormFileCollection? files,
     [FromForm] int? ratio,
     [FromForm] bool? stripMetadata,
+    [FromForm] bool? useGpu,
+    [FromForm] string? videoCodec,
     [FromForm] string? destinationDir,
     [FromServices] IFileCompressionService compressionService,
     CancellationToken ct) =>
@@ -172,7 +179,9 @@ app.MapPost("/api/compress/batch", async (
     var options = new CompressionOptions
     {
         CompressionRatio = Math.Clamp(ratio ?? 1, 1, 100),
-        StripMetadata = stripMetadata ?? true
+        StripMetadata = stripMetadata ?? true,
+        HardwareAcceleration = (useGpu ?? true) ? VideoHardwareAcceleration.Auto : VideoHardwareAcceleration.CpuOnly,
+        VideoCodec = string.Equals(videoCodec, "H265", StringComparison.OrdinalIgnoreCase) ? VideoCodec.H265 : VideoCodec.H264
     };
 
     List<(string TempInput, string TempOutput, string FileName)> tempInputs = [with(files.Count)];

@@ -52,7 +52,7 @@ public class FileCompressionService : IFileCompressionService
 
         return ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase) ||
                ext.Equals(".svg", StringComparison.OrdinalIgnoreCase) ||
-               ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+               _videoService.SupportedExtensions.Contains(ext) ||
                OfficeExtensions.Contains(ext) ||
                CodeExtensions.Contains(ext) ||
                _imageService.SupportedExtensions.Contains(ext);
@@ -87,7 +87,7 @@ public class FileCompressionService : IFileCompressionService
             return await _imageService.CompressImageAsync(sourcePath, destinationPath, options, cancellationToken);
         }
 
-        if (ext.Equals(".mp4", StringComparison.OrdinalIgnoreCase))
+        if (_videoService.SupportedExtensions.Contains(ext))
         {
             return await _videoService.CompressVideoAsync(sourcePath, destinationPath, options, progress, cancellationToken);
         }

@@ -133,8 +133,23 @@
                             <Slider x:Name="CompRatioSlider"
                                     Minimum="1" Maximum="100" Value="{Binding CompressionRatio, Mode=TwoWay}"
                                     IsSnapToTickEnabled="True" TickFrequency="1"
-                                    Margin="0,2,0,2"
+                                    Margin="0,2,0,10"
                                     ValueChanged="OnCompRatioSliderValueChanged"/>
+                            <CheckBox x:Name="GpuAccelCheck"
+                                      IsChecked="{Binding UseGpuAcceleration, Mode=TwoWay}" Margin="0,2,0,10"
+                                      Foreground="{DynamicResource TextWhiteBrush}">
+                                <TextBlock Text="{DynamicResource CompLabelGpu}" TextWrapping="Wrap"/>
+                            </CheckBox>
+                            <TextBlock Text="{DynamicResource CompVideoCodecLabel}"
+                                       FontSize="11.5" Margin="0,2,0,4"
+                                       Foreground="{DynamicResource TextWhiteBrush}"/>
+                            <ComboBox x:Name="VideoCodecCmb"
+                                      Style="{DynamicResource ModernComboBoxStyle}"
+                                      SelectedValuePath="Tag"
+                                      SelectedValue="{Binding SelectedVideoCodec, Mode=TwoWay}">
+                                <ComboBoxItem Content="H.264 (MP4)" Tag="H264"/>
+                                <ComboBoxItem Content="H.265 / HEVC" Tag="H265"/>
+                            </ComboBox>
                         </StackPanel>
                     </Border>
 
