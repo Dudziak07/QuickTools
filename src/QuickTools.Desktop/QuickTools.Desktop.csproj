@@ -6,7 +6,6 @@
     <RootNamespace>QuickTools.Desktop</RootNamespace>
     <AssemblyName>QuickTools</AssemblyName>
     <PublishSingleFile>true</PublishSingleFile>
-    <PublishReadyToRun Condition="'$(SelfContained)' == 'true'">true</PublishReadyToRun>
     <SelfContained>true</SelfContained>
     <!-- Required on .NET 11 WPF single-file builds so mixed-mode IJW assemblies (DirectWriteForwarder.dll) load cleanly -->
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>

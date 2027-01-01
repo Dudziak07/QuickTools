@@ -174,7 +174,7 @@ Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN
 ## 📦 Downloads & Updates
 
 * **Windows Desktop**: Pre-built single-file executables are published on the [GitHub Releases](https://github.com/Dudziak07/QuickTools/releases) page in two editions:
-  * **Standalone (Recommended)**: `QuickTools-win-x64.exe` / `.zip` — self-contained with .NET 11 and ReadyToRun (R2R) precompilation, no installation required.
+  * **Standalone (Recommended)**: `QuickTools-win-x64.exe` / `.zip` — self-contained with .NET 11 included, no installation required.
   * **Framework-Dependent**: `QuickTools-win-x64-framework-dependent.exe` / `.zip` — ~6x smaller download for systems that already have the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installed.
 * **Integrity Verification**: Each release includes `SHA256SUMS.txt` so you can verify downloaded binaries with `Get-FileHash .\QuickTools-win-x64.exe -Algorithm SHA256`.
 * **Checking for Updates**: QuickTools runs completely offline with zero telemetry; check the Releases page periodically for new versions and changelog notes.
@@ -208,11 +208,11 @@ cd ../../..
 
 ### Publish Desktop Single-File Executable
 ```powershell
-# Standalone (includes .NET 11 runtime, ReadyToRun)
-dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:PublishReadyToRun=true -p:IncludeAllContentForSelfExtract=true
+# Standalone (includes .NET 11 runtime)
+dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
 
 # Framework-Dependent (smaller, uses system .NET 11 Desktop Runtime)
-dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:PublishReadyToRun=false -p:IncludeAllContentForSelfExtract=true
+dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
 ```
 The ready-to-use executable will be placed in:
 `src/QuickTools.Desktop/bin/Release/net11.0-windows/win-x64/publish/QuickTools.exe`
