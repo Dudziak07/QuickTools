@@ -51,6 +51,8 @@ public class CompressorViewModel : ObservableObject
     private CompressorItemViewModel? _selectedFile;
     private bool _stripMetadata = true;
     private int _compressionRatio = 50;
+    private string _selectedPreset = "Custom";
+    private bool _applyingPreset;
     private string _destinationDir = string.Empty;
     private double _overallProgress;
     private string _overallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
@@ -80,7 +82,52 @@ public class CompressorViewModel : ObservableObject
     public int CompressionRatio
     {
         get => _compressionRatio;
-        set => SetProperty(ref _compressionRatio, value);
+        set
+        {
+            if (SetProperty(ref _compressionRatio, value) && !_applyingPreset)
+            {
+                _selectedPreset = "Custom";
+                OnPropertyChanged(nameof(SelectedPreset));
+            }
+        }
+    }
+
+    public string SelectedPreset
+    {
+        get => _selectedPreset;
+        set
+        {
+            if (!SetProperty(ref _selectedPreset, value)) return;
+            ApplyPreset(value);
+        }
+    }
+
+    private void ApplyPreset(string presetKey)
+    {
+        if (presetKey == "Custom") return;
+        _applyingPreset = true;
+        try
+        {
+            switch (presetKey)
+            {
+                case "Archive":
+                    CompressionRatio = 10;
+                    StripMetadata = false;
+                    break;
+                case "Balanced":
+                    CompressionRatio = 65;
+                    StripMetadata = true;
+                    break;
+                case "Maximum":
+                    CompressionRatio = 85;
+                    StripMetadata = true;
+                    break;
+            }
+        }
+        finally
+        {
+            _applyingPreset = false;
+        }
     }
 
     public string DestinationDir

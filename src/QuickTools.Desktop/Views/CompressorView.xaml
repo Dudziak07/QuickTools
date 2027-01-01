@@ -122,6 +122,19 @@
                             <TextBlock Text="{DynamicResource CompInfoLossless}"
                                        TextWrapping="Wrap" FontSize="11.5" Margin="0,0,0,10"
                                        Foreground="{DynamicResource TextGreyBrush}"/>
+                            <TextBlock Text="{DynamicResource CompPresetLabel}"
+                                       FontSize="11.5" Margin="0,0,0,4"
+                                       Foreground="{DynamicResource TextWhiteBrush}"/>
+                            <ComboBox x:Name="CompPresetCmb"
+                                      Style="{DynamicResource ModernComboBoxStyle}"
+                                      SelectedValuePath="Tag"
+                                      SelectedValue="{Binding SelectedPreset, Mode=TwoWay}"
+                                      Margin="0,0,0,10">
+                                <ComboBoxItem Content="{DynamicResource CompPresetCustom}" Tag="Custom"/>
+                                <ComboBoxItem Content="{DynamicResource CompPresetBalanced}" Tag="Balanced"/>
+                                <ComboBoxItem Content="{DynamicResource CompPresetArchive}" Tag="Archive"/>
+                                <ComboBoxItem Content="{DynamicResource CompPresetMaximum}" Tag="Maximum"/>
+                            </ComboBox>
                             <CheckBox x:Name="StripMetadataCheck"
                                       IsChecked="{Binding StripMetadata, Mode=TwoWay}" Margin="0,2,0,10"
                                       Foreground="{DynamicResource TextWhiteBrush}">
