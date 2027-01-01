@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - Unreleased
+## [1.2.0] - 2027-01-01
 
 ### Added
 - **Dual Desktop Release Artifacts**: GitHub Releases now ship both **Standalone** (`QuickTools-win-x64.exe` / `.zip`, self-contained with .NET 11) and **Framework-Dependent** (`QuickTools-win-x64-framework-dependent.exe` / `.zip`, smaller download for systems with .NET 11 Desktop Runtime installed), both included in `SHA256SUMS.txt`.
