@@ -8,6 +8,11 @@ namespace QuickTools.Core.Abstractions;
 public interface IVideoService
 {
     /// <summary>
+    /// Gets the set of supported video container extensions (case-insensitive).
+    /// </summary>
+    IReadOnlySet<string> SupportedExtensions { get; }
+
+    /// <summary>
     /// Checks whether FFmpeg executable is currently available on the system.
     /// </summary>
     bool IsAvailable();
@@ -18,7 +23,15 @@ public interface IVideoService
     string? GetExecutablePath();
 
     /// <summary>
-    /// Compresses an MP4 video file using H.264 / AAC encoding.
+    /// Detects the best working FFmpeg video encoder for the given codec and hardware acceleration preference.
+    /// Falls back to CPU (<c>libx264</c> / <c>libx265</c>) when no working GPU encoder is available.
+    /// </summary>
+    string DetectHardwareEncoder(
+        VideoCodec codec = VideoCodec.H264,
+        VideoHardwareAcceleration preference = VideoHardwareAcceleration.Auto);
+
+    /// <summary>
+    /// Compresses a video file using H.264 / H.265 and AAC encoding with optional GPU acceleration.
     /// </summary>
     Task<CompressionResult> CompressVideoAsync(
         string sourcePath,
@@ -27,4 +40,3 @@ public interface IVideoService
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default);
 }
-

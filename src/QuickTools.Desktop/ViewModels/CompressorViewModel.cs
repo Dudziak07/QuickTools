@@ -45,12 +45,14 @@ public class CompressorViewModel : ObservableObject
 
     private static readonly HashSet<string> SupportedVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".mp4"
+        ".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".wmv", ".flv", ".ts"
     };
 
     private CompressorItemViewModel? _selectedFile;
     private bool _stripMetadata = true;
     private int _compressionRatio = 50;
+    private bool _useGpuAcceleration = true;
+    private string _selectedVideoCodec = "H264";
     private string _destinationDir = string.Empty;
     private double _overallProgress;
     private string _overallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
@@ -81,6 +83,18 @@ public class CompressorViewModel : ObservableObject
     {
         get => _compressionRatio;
         set => SetProperty(ref _compressionRatio, value);
+    }
+
+    public bool UseGpuAcceleration
+    {
+        get => _useGpuAcceleration;
+        set => SetProperty(ref _useGpuAcceleration, value);
+    }
+
+    public string SelectedVideoCodec
+    {
+        get => _selectedVideoCodec;
+        set => SetProperty(ref _selectedVideoCodec, value);
     }
 
     public string DestinationDir
@@ -179,7 +193,7 @@ public class CompressorViewModel : ObservableObject
         var dlg = new OpenFileDialog
         {
             Multiselect = true,
-            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic;*.docx;*.xlsx;*.pptx;*.svg;*.html;*.css;*.js;*.json;*.xml;*.mp4"
+            Filter = "All Supported Files|*.pdf;*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tiff;*.tif;*.gif;*.ico;*.tga;*.heic;*.docx;*.xlsx;*.pptx;*.svg;*.html;*.css;*.js;*.json;*.xml;*.mp4;*.mkv;*.mov;*.avi;*.webm;*.m4v;*.wmv;*.flv;*.ts"
         };
         if (dlg.ShowDialog() == true)
         {
@@ -297,7 +311,9 @@ public class CompressorViewModel : ObservableObject
             var options = new CompressionOptions
             {
                 CompressionRatio = CompressionRatio,
-                StripMetadata = StripMetadata
+                StripMetadata = StripMetadata,
+                HardwareAcceleration = UseGpuAcceleration ? VideoHardwareAcceleration.Auto : VideoHardwareAcceleration.CpuOnly,
+                VideoCodec = string.Equals(SelectedVideoCodec, "H265", StringComparison.OrdinalIgnoreCase) ? VideoCodec.H265 : VideoCodec.H264
             };
 
             var parallelOptions = new ParallelOptions

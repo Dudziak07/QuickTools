@@ -182,6 +182,8 @@
     <sys:String x:Key="CompHeaderOptions">Compression Options</sys:String>
     <sys:String x:Key="CompHeaderDest">Target Destination Directory</sys:String>
     <sys:String x:Key="CompLabelStrip">Strip metadata (EXIF, IPTC, comments) - recommended</sys:String>
+    <sys:String x:Key="CompLabelGpu">GPU acceleration for video (NVENC / AMF / QSV)</sys:String>
+    <sys:String x:Key="CompVideoCodecLabel">Video codec</sys:String>
     <sys:String x:Key="CompInfoLossless">PDF/Office documents are optimized losslessly. Images and videos (.mp4) are compressed according to the selected ratio (1% means minimal compression/highest quality, 100% means maximum compression).</sys:String>
     <sys:String x:Key="CompRatioLabel">Compression Ratio: {0}%</sys:String>
     <sys:String x:Key="StatusCompressPending">Pending</sys:String>
