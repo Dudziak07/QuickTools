@@ -5,7 +5,7 @@
              Foreground="{DynamicResource TextWhiteBrush}">
     <UserControl.Resources>
         <DataTemplate x:Key="PdfFileItemTemplate">
-            <Grid Margin="0,2">
+            <Grid Margin="2,3">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
@@ -20,970 +20,668 @@
                            VerticalAlignment="Center"
                            TextAlignment="Right"
                            Margin="10,0,4,0"
-                           Opacity="0.6"/>
+                           Foreground="{DynamicResource TextGreyBrush}"/>
             </Grid>
         </DataTemplate>
     </UserControl.Resources>
-    <Grid Margin="10">
+
+    <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
         <!-- Header Panel -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+        <StackPanel Grid.Row="0" Margin="0,0,0,16">
             <TextBlock x:Name="TitleText"
                        Text="{DynamicResource PdfTitle}"
-                       FontSize="24" FontWeight="Bold"
-                       Foreground="{DynamicResource AccentBrush}"/>
+                       FontSize="22" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextWhiteBrush}"/>
             <TextBlock x:Name="SubtitleText"
                        Text="{DynamicResource PdfSubtitle}"
-                       FontSize="11" Margin="2,2,0,0"
+                       FontSize="12" Margin="0,3,0,0"
                        Foreground="{DynamicResource TextGreyBrush}"/>
         </StackPanel>
 
-        <!-- TabControl Workspace -->
+        <!-- TabControl Workspace (Unified 2-Column Layout Across All 9 Tabs) -->
         <TabControl Grid.Row="1"
-                    BorderThickness="1"
-                    Background="{DynamicResource CardBgBrush}"
-                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0"
+                    Background="Transparent"
+                    Padding="0,12,0,0"
                     ItemContainerStyle="{DynamicResource ModernTabItemStyle}">
 
-            <!-- Tab 1: Merge PDFs -->
+            <!-- 1. Merge PDFs (Multi-File) -->
             <TabItem Header="{DynamicResource TabMerge}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
 
-                        <!-- Workspace (List & Reorder buttons) -->
-                        <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button x:Name="MergeAddBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding AddMergeFilesCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="MergeRemoveBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeRemove}" Command="{Binding RemoveMergeFileCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="MergeUpBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeUp}" Command="{Binding MoveMergeUpCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="MergeDownBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeDown}" Command="{Binding MoveMergeDownCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="MergeClearBtn" Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearMergeCommand}" Padding="12,6"/>
+                        </StackPanel>
 
-                            <Grid Grid.Column="0" Margin="0,0,10,10">
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                            <Grid>
                                 <ListBox x:Name="MergeListBox"
                                          ItemsSource="{Binding MergeFiles}"
                                          SelectedItem="{Binding SelectedMergeFile, Mode=TwoWay}"
                                          ItemTemplate="{StaticResource PdfFileItemTemplate}"
-                                         AllowDrop="True"
-                                         DragOver="OnPdfDragOver"
-                                         Drop="OnMergeListDrop"/>
+                                         Background="Transparent" BorderThickness="0" Padding="4"
+                                         AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnMergeListDrop"/>
                                 <TextBlock x:Name="MergeDragDropWatermark"
                                            Text="{DynamicResource DragDropPrompt}"
                                            Visibility="{Binding MergeWatermarkVisibility}"
-                                           FontSize="14" Opacity="0.4"
+                                           FontSize="13" Opacity="0.6"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            IsHitTestVisible="False"
                                            Foreground="{DynamicResource TextGreyBrush}"/>
                             </Grid>
+                        </Border>
 
-                            <StackPanel Grid.Column="1">
-                                <Button x:Name="MergeAddBtn"
-                                        Style="{DynamicResource PrimaryActionButtonStyle}"
-                                        Content="{DynamicResource PdfMergeAdd}"
-                                        Command="{Binding AddMergeFilesCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="MergeRemoveBtn"
-                                        Style="{DynamicResource DangerButtonStyle}"
-                                        Content="{DynamicResource PdfMergeRemove}"
-                                        Command="{Binding RemoveMergeFileCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="MergeUpBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeUp}"
-                                        Command="{Binding MoveMergeUpCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="MergeDownBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeDown}"
-                                        Command="{Binding MoveMergeDownCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="MergeClearBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeClear}"
-                                        Command="{Binding ClearMergeCommand}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Destination File Selection -->
-                        <Grid Grid.Row="1" Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfMergeDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="MergeDestTextBox" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding MergeDestPath, UpdateSourceTrigger=PropertyChanged}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseMergeDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="MergeExecuteBtn" Grid.Row="2"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfMergeBtn}"
-                                Command="{Binding ExecuteMergeCommand}"
-                                Height="40"/>
-                    </Grid>
-                </Border>
-            </TabItem>
-
-            <!-- Tab 2: Extract Pages -->
-            <TabItem Header="{DynamicResource TabExtract}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnExtractDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfExtractSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="ExtractSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding ExtractSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseExtractSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Page Range -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfExtractRange}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBox x:Name="ExtractRangeTxt" Grid.Row="1"
-                                     Text="{Binding ExtractPageRange, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{DynamicResource ModernTextBoxStyle}"/>
-                        </Grid>
-
-                        <!-- Destination File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfExtractDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="ExtractDestTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding ExtractDestPath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseExtractDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="ExtractExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfExtractBtn}"
-                                Command="{Binding ExecuteExtractCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
-            </TabItem>
-
-            <!-- Tab: Split PDF -->
-            <TabItem Header="{DynamicResource TabSplit}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnSplitDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfSplitSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="SplitSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding SplitSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseSplitSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Pages per split -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfSplitPagesPer}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBox x:Name="SplitPagesTxt" Grid.Row="1"
-                                     Text="{Binding SplitPagesPerSplit, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{DynamicResource ModernTextBoxStyle}"/>
-                        </Grid>
-
-                        <!-- Destination Folder -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfSplitDestDir}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="SplitDestDirTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding SplitDestDir}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseSplitDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="SplitExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfSplitBtn}"
-                                Command="{Binding ExecuteSplitCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
-            </TabItem>
-
-            <!-- Tab 3: Insert Blank Page -->
-            <TabItem Header="{DynamicResource TabInsert}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnInsertDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfInsertSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="InsertSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding InsertSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseInsertSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- After Page Number -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfInsertAfter}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBox x:Name="InsertAfterTxt" Grid.Row="1"
-                                     Text="{Binding InsertAfterPage, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{DynamicResource ModernTextBoxStyle}"/>
-                        </Grid>
-
-                        <!-- Destination File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfInsertDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="InsertDestTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding InsertDestPath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseInsertDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="InsertExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfInsertBtn}"
-                                Command="{Binding ExecuteInsertCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
-            </TabItem>
-
-            <!-- Tab 4: Password & Encryption -->
-            <TabItem Header="{DynamicResource TabEncrypt}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <!-- Workspace Grid (Left: Files, Right: Passwords & Generator) -->
-                        <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="15"/>
-                                <ColumnDefinition Width="380"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Left: File List -->
-                            <Grid Grid.Column="0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="120"/>
-                                </Grid.ColumnDefinitions>
-
-                                <Grid Grid.Column="0" Margin="0,0,10,0">
-                                    <ListBox x:Name="EncryptListBox"
-                                             ItemsSource="{Binding EncryptFiles}"
-                                             SelectedItem="{Binding SelectedEncryptFile, Mode=TwoWay}"
-                                             ItemTemplate="{StaticResource PdfFileItemTemplate}"
-                                             AllowDrop="True"
-                                             DragOver="OnPdfDragOver"
-                                             Drop="OnEncryptContainerDrop"/>
-                                    <TextBlock x:Name="EncryptDragDropWatermark"
-                                               Text="{DynamicResource DragDropPrompt}"
-                                               Visibility="{Binding EncryptWatermarkVisibility}"
-                                               FontSize="14" Opacity="0.4"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               IsHitTestVisible="False"
-                                               Foreground="{DynamicResource TextGreyBrush}"/>
-                                </Grid>
-
-                                <StackPanel Grid.Column="1">
-                                    <Button x:Name="EncryptAddBtn"
-                                            Style="{DynamicResource PrimaryActionButtonStyle}"
-                                            Content="{DynamicResource PdfMergeAdd}"
-                                            Command="{Binding AddEncryptFilesCommand}"
-                                            Margin="0,0,0,5"/>
-                                    <Button x:Name="EncryptRemoveBtn"
-                                            Style="{DynamicResource DangerButtonStyle}"
-                                            Content="{DynamicResource PdfMergeRemove}"
-                                            Command="{Binding RemoveEncryptFileCommand}"
-                                            Margin="0,0,0,5"/>
-                                    <Button x:Name="EncryptUpBtn"
-                                            Style="{DynamicResource NeutralButtonStyle}"
-                                            Content="{DynamicResource PdfMergeUp}"
-                                            Command="{Binding MoveEncryptUpCommand}"
-                                            Margin="0,0,0,5"/>
-                                    <Button x:Name="EncryptDownBtn"
-                                            Style="{DynamicResource NeutralButtonStyle}"
-                                            Content="{DynamicResource PdfMergeDown}"
-                                            Command="{Binding MoveEncryptDownCommand}"
-                                            Margin="0,0,0,5"/>
-                                    <Button x:Name="EncryptClearBtn"
-                                            Style="{DynamicResource NeutralButtonStyle}"
-                                            Content="{DynamicResource PdfMergeClear}"
-                                            Command="{Binding ClearEncryptCommand}"/>
-                                </StackPanel>
-                            </Grid>
-
-                            <!-- Right: Password & Generator Panels -->
-                            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <!-- User Password Card -->
-                                    <Border Background="{DynamicResource CardBgBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
-                                        <StackPanel>
-                                            <TextBlock Text="{DynamicResource PdfEncryptUser}"
-                                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                                       Foreground="{DynamicResource AccentBrush}"/>
-                                            <PasswordBox x:Name="UserPasswordBox"
-                                                         Background="{DynamicResource InputBgBrush}"
-                                                         Foreground="{DynamicResource TextWhiteBrush}"
-                                                         BorderBrush="{DynamicResource BorderBrush}"
-                                                         Padding="6,4"/>
-                                        </StackPanel>
-                                    </Border>
-
-                                    <!-- Generator Card -->
-                                    <Border Background="{DynamicResource CardBgBrush}"
-                                            BorderBrush="{DynamicResource BorderBrush}"
-                                            BorderThickness="1" CornerRadius="8" Padding="14">
-                                        <StackPanel>
-                                            <TextBlock Text="{DynamicResource PdfGeneratorTitle}"
-                                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,10"
-                                                       Foreground="{DynamicResource AccentBrush}"/>
-
-                                            <!-- Length Row -->
-                                            <Grid Margin="0,0,0,10">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="Auto"/>
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock x:Name="GenLengthLabel" Grid.Column="0"
-                                                           Text="{Binding GenLengthText}"
-                                                           VerticalAlignment="Center"
-                                                           Foreground="{DynamicResource TextWhiteBrush}"/>
-                                                <Slider x:Name="GenLengthSlider" Grid.Column="1"
-                                                        Minimum="6" Maximum="32"
-                                                        Value="{Binding GenLength, Mode=TwoWay}"
-                                                        IsSnapToTickEnabled="True" TickFrequency="1"
-                                                        Width="130" VerticalAlignment="Center"/>
-                                            </Grid>
-
-                                            <!-- Checkboxes -->
-                                            <Grid Margin="0,0,0,12">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto"/>
-                                                    <RowDefinition Height="Auto"/>
-                                                </Grid.RowDefinitions>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <CheckBox x:Name="GenUpperCheck" Grid.Row="0" Grid.Column="0"
-                                                          Content="{DynamicResource PdfGenUpper}"
-                                                          IsChecked="{Binding GenUpper, Mode=TwoWay}" Margin="0,2"
-                                                          Foreground="{DynamicResource TextWhiteBrush}"/>
-                                                <CheckBox x:Name="GenLowerCheck" Grid.Row="0" Grid.Column="1"
-                                                          Content="{DynamicResource PdfGenLower}"
-                                                          IsChecked="{Binding GenLower, Mode=TwoWay}" Margin="0,2"
-                                                          Foreground="{DynamicResource TextWhiteBrush}"/>
-                                                <CheckBox x:Name="GenNumbersCheck" Grid.Row="1" Grid.Column="0"
-                                                          Content="{DynamicResource PdfGenNumbers}"
-                                                          IsChecked="{Binding GenDigits, Mode=TwoWay}" Margin="0,2"
-                                                          Foreground="{DynamicResource TextWhiteBrush}"/>
-                                                <CheckBox x:Name="GenSymbolsCheck" Grid.Row="1" Grid.Column="1"
-                                                          Content="{DynamicResource PdfGenSymbols}"
-                                                          IsChecked="{Binding GenSpecial, Mode=TwoWay}" Margin="0,2"
-                                                          Foreground="{DynamicResource TextWhiteBrush}"/>
-                                            </Grid>
-
-                                            <TextBox x:Name="GeneratedPasswordTxt"
-                                                     Style="{DynamicResource ModernTextBoxStyle}"
-                                                     Text="{Binding GeneratedPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                     IsReadOnly="True" Margin="0,0,0,8"/>
-
-                                            <Grid Margin="0,0,0,5">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*"/>
-                                                    <ColumnDefinition Width="10"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Button Grid.Column="0"
-                                                        Style="{DynamicResource PrimaryActionButtonStyle}"
-                                                        Content="{DynamicResource PdfGenBtn}"
-                                                        Command="{Binding GeneratePasswordCommand}"
-                                                        Padding="8,5"/>
-                                                <Button Grid.Column="2"
-                                                        Style="{DynamicResource NeutralButtonStyle}"
-                                                        Content="{DynamicResource PdfGenCopy}"
-                                                        Command="{Binding CopyPasswordCommand}"
-                                                        Padding="8,5"/>
-                                            </Grid>
-
-                                            <Button Style="{DynamicResource NeutralButtonStyle}"
-                                                    Content="{DynamicResource PdfGenApplyUser}"
-                                                    Command="{Binding UseGeneratedPasswordCommand}"
-                                                    Padding="8,5"/>
-                                        </StackPanel>
-                                    </Border>
+                                    <TextBlock Text="{DynamicResource PdfMergeDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="MergeDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding MergeDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseMergeDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
                                 </StackPanel>
-                            </ScrollViewer>
-                        </Grid>
+                            </Border>
 
-                        <!-- Destination Directory Row -->
-                        <Grid Grid.Row="1" Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfEncryptDestDir}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="EncryptDestDirTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding EncryptDestDir, UpdateSourceTrigger=PropertyChanged}"
-                                         VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseEncryptDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="EncryptExecuteBtn" Grid.Row="2"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfEncryptBtnMulti}"
-                                Command="{Binding ExecuteEncryptCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </Grid>
-                </Border>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="MergeExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeBtn}" Command="{Binding ExecuteMergeCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
 
-            <!-- Tab: Decrypt PDF -->
+            <!-- 2. Extract Pages (Single-File) -->
+            <TabItem Header="{DynamicResource TabExtract}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowseExtractSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearExtractSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnExtractDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding ExtractWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding ExtractFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding ExtractFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding ExtractFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding ExtractSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfExtractRange}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBox x:Name="ExtractRangeTextBox" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding ExtractPageRange, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfExtractDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="ExtractDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding ExtractDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseExtractDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="ExtractExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfExtractBtn}" Command="{Binding ExecuteExtractCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- 3. Split PDF (Single-File) -->
+            <TabItem Header="{DynamicResource TabSplit}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowseSplitSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearSplitSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnSplitDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding SplitWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding SplitFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding SplitFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding SplitFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding SplitSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfSplitPagesPer}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBox x:Name="SplitPagesPerTextBox" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding SplitPagesPerSplit, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfSplitDestDir}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="SplitDestDirTxt" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding SplitDestDir}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseSplitDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="SplitExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfSplitBtn}" Command="{Binding ExecuteSplitCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- 4. Insert Blank Page (Single-File) -->
+            <TabItem Header="{DynamicResource TabInsert}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowseInsertSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearInsertSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnInsertDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding InsertWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding InsertFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding InsertFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding InsertFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding InsertSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfInsertAfter}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBox x:Name="InsertPageNumberTextBox" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding InsertAfterPage, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfInsertDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="InsertDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding InsertDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseInsertDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="InsertExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfInsertBtn}" Command="{Binding ExecuteInsertCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- 5. Encrypt PDF (Multi-File + Password Generator) -->
+            <TabItem Header="{DynamicResource TabEncrypt}">
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button x:Name="EncryptAddBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding AddEncryptFilesCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="EncryptRemoveBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeRemove}" Command="{Binding RemoveEncryptFileCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="EncryptUpBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeUp}" Command="{Binding MoveEncryptUpCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="EncryptDownBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfMergeDown}" Command="{Binding MoveEncryptDownCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="EncryptClearBtn" Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearEncryptCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                            <Grid>
+                                <ListBox x:Name="EncryptListBox"
+                                         ItemsSource="{Binding EncryptFiles}"
+                                         SelectedItem="{Binding SelectedEncryptFile, Mode=TwoWay}"
+                                         ItemTemplate="{StaticResource PdfFileItemTemplate}"
+                                         Background="Transparent" BorderThickness="0" Padding="4"
+                                         AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnEncryptContainerDrop"/>
+                                <TextBlock x:Name="EncryptDragDropWatermark"
+                                           Text="{DynamicResource DragDropPrompt}"
+                                           Visibility="{Binding EncryptWatermarkVisibility}"
+                                           FontSize="13" Opacity="0.6"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsHitTestVisible="False"
+                                           Foreground="{DynamicResource TextGreyBrush}"/>
+                            </Grid>
+                        </Border>
+
+                    <!-- Right: Password, Generator, Destination & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfEncryptUser}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <PasswordBox x:Name="UserPasswordBox" Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextWhiteBrush}" BorderBrush="{DynamicResource BorderBrush}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfGeneratorTitle}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock x:Name="GenLengthLabel" Grid.Column="0" Text="{Binding GenLengthText}" VerticalAlignment="Center" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                        <Slider x:Name="GenLengthSlider" Grid.Column="1" Minimum="6" Maximum="32" Value="{Binding GenLength, Mode=TwoWay}" IsSnapToTickEnabled="True" TickFrequency="1" Width="120" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <StackPanel Margin="0,0,0,10">
+                                        <CheckBox x:Name="GenUpperCheck" Content="{DynamicResource PdfGenUpper}" IsChecked="{Binding GenUpper, Mode=TwoWay}" Margin="0,3" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                        <CheckBox x:Name="GenLowerCheck" Content="{DynamicResource PdfGenLower}" IsChecked="{Binding GenLower, Mode=TwoWay}" Margin="0,3" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                        <CheckBox x:Name="GenNumbersCheck" Content="{DynamicResource PdfGenNumbers}" IsChecked="{Binding GenDigits, Mode=TwoWay}" Margin="0,3" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                        <CheckBox x:Name="GenSymbolsCheck" Content="{DynamicResource PdfGenSymbols}" IsChecked="{Binding GenSpecial, Mode=TwoWay}" Margin="0,3" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    </StackPanel>
+                                    <TextBox x:Name="GeneratedPasswordTxt" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding GeneratedPassword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" Margin="0,0,0,8"/>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="8"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Button Grid.Column="0" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfGenBtn}" Command="{Binding GeneratePasswordCommand}" Padding="8,5"/>
+                                        <Button Grid.Column="2" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfGenCopy}" Command="{Binding CopyPasswordCommand}" Padding="8,5"/>
+                                    </Grid>
+                                    <Button Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfGenApplyUser}" Command="{Binding UseGeneratedPasswordCommand}" Padding="8,5"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfEncryptDestDir}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="EncryptDestDirTxt" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding EncryptDestDir, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseEncryptDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="EncryptExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfEncryptBtnMulti}" Command="{Binding ExecuteEncryptCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </TabItem>
+
+            <!-- 6. Decrypt PDF (Single-File) -->
             <TabItem Header="{DynamicResource TabDecrypt}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnDecryptDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfDecryptSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="DecryptSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding DecryptSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseDecryptSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowseDecryptSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearDecryptSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnDecryptDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding DecryptWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding DecryptFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding DecryptFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding DecryptFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding DecryptSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
                             </Grid>
-                        </Grid>
+                        </Border>
 
-                        <!-- Password -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfDecryptPassword}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBox x:Name="DecryptPasswordTxt" Grid.Row="1"
-                                     Text="{Binding DecryptPassword, UpdateSourceTrigger=PropertyChanged}"
-                                     Style="{DynamicResource ModernTextBoxStyle}"/>
-                        </Grid>
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfDecryptPassword}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBox x:Name="DecryptPasswordBox" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding DecryptPassword, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- Destination File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfDecryptDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="DecryptDestTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding DecryptDestPath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseDecryptDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfDecryptDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="DecryptDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding DecryptDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseDecryptDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- Action Button -->
-                        <Button x:Name="DecryptExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfDecryptBtn}"
-                                Command="{Binding ExecuteDecryptCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="DecryptExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfDecryptBtn}" Command="{Binding ExecuteDecryptCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
 
-            <!-- Tab 5: Images to PDF -->
+            <!-- 7. Images to PDF (Multi-File) -->
             <TabItem Header="{DynamicResource TabImagesToPdf}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
 
-                        <!-- Workspace (List & Controls) -->
-                        <Grid Grid.Row="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="120"/>
-                            </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button x:Name="ImagesAddBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfImagesToAdd}" Command="{Binding AddImagesCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="ImagesRemoveBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfImagesToRemove}" Command="{Binding RemoveImageCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="ImagesUpBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfImagesToUp}" Command="{Binding MoveImageUpCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="ImagesDownBtn" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource PdfImagesToDown}" Command="{Binding MoveImageDownCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button x:Name="ImagesClearBtn" Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfImagesToClear}" Command="{Binding ClearImagesCommand}" Padding="12,6"/>
+                        </StackPanel>
 
-                            <Grid Grid.Column="0" Margin="0,0,10,10">
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8">
+                            <Grid>
                                 <ListBox x:Name="ImagesListBox"
                                          ItemsSource="{Binding ImagesToPdfFiles}"
                                          SelectedItem="{Binding SelectedImagesToPdfFile, Mode=TwoWay}"
                                          ItemTemplate="{StaticResource PdfFileItemTemplate}"
-                                         AllowDrop="True"
-                                         DragOver="OnImagesDragOver"
-                                         Drop="OnImagesDrop"/>
+                                         Background="Transparent" BorderThickness="0" Padding="4"
+                                         AllowDrop="True" DragOver="OnImagesDragOver" Drop="OnImagesDrop"/>
                                 <TextBlock x:Name="ImagesDragDropWatermark"
                                            Text="{DynamicResource DragDropPrompt}"
                                            Visibility="{Binding ImagesWatermarkVisibility}"
-                                           FontSize="14" Opacity="0.4"
+                                           FontSize="13" Opacity="0.6"
                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                            IsHitTestVisible="False"
                                            Foreground="{DynamicResource TextGreyBrush}"/>
                             </Grid>
+                        </Border>
 
-                            <StackPanel Grid.Column="1">
-                                <Button x:Name="ImagesAddBtn"
-                                        Style="{DynamicResource PrimaryActionButtonStyle}"
-                                        Content="{DynamicResource PdfImagesToAdd}"
-                                        Command="{Binding AddImagesCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="ImagesRemoveBtn"
-                                        Style="{DynamicResource DangerButtonStyle}"
-                                        Content="{DynamicResource PdfImagesToRemove}"
-                                        Command="{Binding RemoveImageCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="ImagesUpBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfImagesToUp}"
-                                        Command="{Binding MoveImageUpCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="ImagesDownBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfImagesToDown}"
-                                        Command="{Binding MoveImageDownCommand}"
-                                        Margin="0,0,0,5"/>
-                                <Button x:Name="ImagesClearBtn"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfImagesToClear}"
-                                        Command="{Binding ClearImagesCommand}"/>
-                            </StackPanel>
-                        </Grid>
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfImagesToPdfDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="ImagesDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding ImagesToPdfDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseImagesDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                        <!-- Destination File Selection -->
-                        <Grid Grid.Row="1" Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfImagesToPdfDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="ImagesDestTextBox" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding ImagesToPdfDestPath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseImagesDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="ImagesExecuteBtn" Grid.Row="2"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfImagesToPdfBtn}"
-                                Command="{Binding ExecuteImagesToPdfCommand}"
-                                Height="40"/>
-                    </Grid>
-                </Border>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="ImagesExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfImagesToPdfBtn}" Command="{Binding ExecuteImagesToPdfCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
 
-            <!-- Tab: PDF to Images -->
+            <!-- 8. PDF to Images (Single-File) -->
             <TabItem Header="{DynamicResource TabPdfToImages}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnPdfToImagesDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfToImagesSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="PdfToImagesSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding PdfToImagesSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowsePdfToImagesSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowsePdfToImagesSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearPdfToImagesSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnPdfToImagesDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding PdfToImagesWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding PdfToImagesFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding PdfToImagesFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding PdfToImagesFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding PdfToImagesSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
                             </Grid>
-                        </Grid>
+                        </Border>
 
-                        <!-- Options: Format & DPI -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfToImagesFormat}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <ComboBox x:Name="PdfToImagesFormatCmb" Style="{DynamicResource ModernComboBoxStyle}" SelectedValuePath="Content" SelectedValue="{Binding PdfToImagesFormat, Mode=TwoWay}" Margin="0,0,0,14">
+                                        <ComboBoxItem Content="PNG"/>
+                                        <ComboBoxItem Content="JPG"/>
+                                        <ComboBoxItem Content="WebP"/>
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource PdfToImagesDpi}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <ComboBox x:Name="PdfToImagesDpiCmb" Style="{DynamicResource ModernComboBoxStyle}" SelectedValuePath="Tag" SelectedValue="{Binding PdfToImagesDpiTag, Mode=TwoWay}">
+                                        <ComboBoxItem Content="72 DPI" Tag="72"/>
+                                        <ComboBoxItem Content="96 DPI" Tag="96"/>
+                                        <ComboBoxItem Content="150 DPI" Tag="150"/>
+                                        <ComboBoxItem Content="300 DPI" Tag="300"/>
+                                        <ComboBoxItem Content="600 DPI" Tag="600"/>
+                                    </ComboBox>
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                <TextBlock Text="{DynamicResource PdfToImagesFormat}"
-                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                           Foreground="{DynamicResource AccentBrush}"/>
-                                <ComboBox x:Name="PdfToImagesFormatCmb"
-                                          Style="{DynamicResource ModernComboBoxStyle}"
-                                          SelectedValuePath="Content"
-                                          SelectedValue="{Binding PdfToImagesFormat, Mode=TwoWay}">
-                                    <ComboBoxItem Content="PNG"/>
-                                    <ComboBoxItem Content="JPG"/>
-                                    <ComboBoxItem Content="WebP"/>
-                                </ComboBox>
-                            </StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfToImagesDestDir}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="PdfToImagesDestDirTxt" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding PdfToImagesDestDir}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowsePdfToImagesDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                <TextBlock Text="{DynamicResource PdfToImagesDpi}"
-                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                           Foreground="{DynamicResource AccentBrush}"/>
-                                <ComboBox x:Name="PdfToImagesDpiCmb"
-                                          Style="{DynamicResource ModernComboBoxStyle}"
-                                          SelectedValuePath="Tag"
-                                          SelectedValue="{Binding PdfToImagesDpiTag, Mode=TwoWay}">
-                                    <ComboBoxItem Content="72 DPI" Tag="72"/>
-                                    <ComboBoxItem Content="96 DPI" Tag="96"/>
-                                    <ComboBoxItem Content="150 DPI" Tag="150"/>
-                                    <ComboBoxItem Content="300 DPI" Tag="300"/>
-                                    <ComboBoxItem Content="600 DPI" Tag="600"/>
-                                </ComboBox>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Destination Folder -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfToImagesDestDir}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="PdfToImagesDestDirTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding PdfToImagesDestDir}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowsePdfToImagesDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="PdfToImagesExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfToImagesBtn}"
-                                Command="{Binding ExecutePdfToImagesCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="PdfToImagesExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfToImagesBtn}" Command="{Binding ExecutePdfToImagesCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
 
-            <!-- Tab 6: Rotate PDF Pages -->
+            <!-- 9. Rotate PDF (Single-File) -->
             <TabItem Header="{DynamicResource TabRotatePdf}">
-                <Border Background="{DynamicResource CardBgBrush}" Padding="15"
-                        AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnRotateDrop">
-                    <StackPanel>
-                        <!-- Source File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfRotateSource}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="RotateSourceTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding RotateSourcePath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource BrowseFolder}"
-                                        Command="{Binding BrowseRotateSourceCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
+                <Grid Margin="0,12,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                            <Button Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfMergeAdd}" Command="{Binding BrowseRotateSourceCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                            <Button Style="{DynamicResource DangerButtonStyle}" Content="{DynamicResource PdfMergeClear}" Command="{Binding ClearRotateSourceCommand}" Padding="12,6"/>
+                        </StackPanel>
+
+                        <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" AllowDrop="True" DragOver="OnPdfDragOver" Drop="OnRotateDrop">
+                            <Grid Margin="24">
+                                <TextBlock Text="{DynamicResource DragDropPrompt}" Visibility="{Binding RotateWatermarkVisibility}" FontSize="13" Opacity="0.6" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextGreyBrush}"/>
+                                <StackPanel Visibility="{Binding RotateFileInfoVisibility}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+                                    <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource InputBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" HorizontalAlignment="Center" Margin="0,0,0,12">
+                                        <Path Data="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm0 1.5L18.5 8H14zM8 12h8v2H8zm0 4h5v2H8z" Fill="{DynamicResource AccentBrush}" Width="22" Height="22" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <TextBlock Text="{Binding RotateFileName}" FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBlock Text="{Binding RotateFileSizeFormatted}" FontSize="12" TextAlignment="Center" Margin="0,4,0,6" Foreground="{DynamicResource AccentBrush}"/>
+                                    <TextBlock Text="{Binding RotateSourcePath}" FontSize="11" TextAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextGreyBrush}"/>
+                                </StackPanel>
                             </Grid>
-                        </Grid>
+                        </Border>
 
-                        <!-- Options Row: Angle & Range -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="15"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
+                    <!-- Right: Inspector & Primary CTA -->
+                    <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfRotateAngle}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <ComboBox x:Name="RotateAngleCmb" Style="{DynamicResource ModernComboBoxStyle}" SelectedValuePath="Tag" SelectedValue="{Binding RotateAngleTag, Mode=TwoWay}" Margin="0,0,0,14">
+                                        <ComboBoxItem Content="{DynamicResource PdfAngle90}" Tag="90"/>
+                                        <ComboBoxItem Content="{DynamicResource PdfAngle180}" Tag="180"/>
+                                        <ComboBoxItem Content="{DynamicResource PdfAngle270}" Tag="270"/>
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource PdfRotateRange}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <TextBox x:Name="RotateRangeTextBox" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding RotatePageRange, UpdateSourceTrigger=PropertyChanged}" Padding="8,6"/>
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="0">
-                                <TextBlock Text="{DynamicResource PdfRotateAngle}"
-                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                           Foreground="{DynamicResource AccentBrush}"/>
-                                <ComboBox x:Name="RotateAngleCombo"
-                                          Style="{DynamicResource ModernComboBoxStyle}"
-                                          SelectedValuePath="Tag"
-                                          SelectedValue="{Binding RotateAngleTag, Mode=TwoWay}">
-                                    <ComboBoxItem Content="{DynamicResource PdfAngle90}" Tag="90"/>
-                                    <ComboBoxItem Content="{DynamicResource PdfAngle180}" Tag="180"/>
-                                    <ComboBoxItem Content="{DynamicResource PdfAngle270}" Tag="270"/>
-                                </ComboBox>
-                            </StackPanel>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="{DynamicResource PdfRotateDest}" FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10" Foreground="{DynamicResource TextWhiteBrush}"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="RotateDestTextBox" Grid.Column="0" Style="{DynamicResource ModernTextBoxStyle}" Text="{Binding RotateDestPath, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="True" Padding="8,6" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="1" Style="{DynamicResource NeutralButtonStyle}" Content="{DynamicResource BrowseFolder}" Command="{Binding BrowseRotateDestCommand}" Padding="12,6" Margin="6,0,0,0"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
 
-                            <StackPanel Grid.Column="2">
-                                <TextBlock Text="{DynamicResource PdfRotateRange}"
-                                           FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                           Foreground="{DynamicResource AccentBrush}"/>
-                                <TextBox x:Name="RotateRangeTxt"
-                                         Text="{Binding RotatePageRange, UpdateSourceTrigger=PropertyChanged}"
-                                         Style="{DynamicResource ModernTextBoxStyle}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <!-- Destination File -->
-                        <Grid Margin="0,5,0,15">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="Auto"/>
-                            </Grid.RowDefinitions>
-                            <TextBlock Text="{DynamicResource PdfRotateDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,4"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Grid.Row="1">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="RotateDestTxt" Grid.Column="0"
-                                         Style="{DynamicResource ModernTextBoxStyle}"
-                                         Text="{Binding RotateDestPath}"
-                                         IsReadOnly="True" VerticalAlignment="Center"/>
-                                <Button Grid.Column="1"
-                                        Style="{DynamicResource NeutralButtonStyle}"
-                                        Content="{DynamicResource PdfMergeSaveAs}"
-                                        Command="{Binding BrowseRotateDestCommand}"
-                                        Padding="12,6" Margin="6,0,0,0"/>
-                            </Grid>
-                        </Grid>
-
-                        <!-- Action Button -->
-                        <Button x:Name="RotateExecuteBtn"
-                                Style="{DynamicResource PrimaryActionButtonStyle}"
-                                Content="{DynamicResource PdfRotateBtn}"
-                                Command="{Binding ExecuteRotateCommand}"
-                                Height="40" Margin="0,10,0,0"/>
-                    </StackPanel>
-                </Border>
+                            <Border Background="{DynamicResource CardBgBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
+                                <Button x:Name="RotateExecuteBtn" Style="{DynamicResource PrimaryActionButtonStyle}" Content="{DynamicResource PdfRotateBtn}" Command="{Binding ExecuteRotateCommand}" Height="40" FontSize="13" FontWeight="SemiBold"/>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
             </TabItem>
+
         </TabControl>
     </Grid>
 </UserControl>

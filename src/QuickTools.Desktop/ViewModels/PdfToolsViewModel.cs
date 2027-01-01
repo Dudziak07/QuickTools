@@ -27,6 +27,9 @@ public class PdfToolsViewModel : ObservableObject
 
     private readonly IPdfService _pdfService;
 
+    // Shared single-file sync guard
+    private bool _syncingSinglePdf;
+
     // Merge
     private string _mergeDestPath = string.Empty;
     private PdfItemViewModel? _selectedMergeFile;
@@ -91,17 +94,89 @@ public class PdfToolsViewModel : ObservableObject
     #region Properties
 
     public string MergeDestPath { get => _mergeDestPath; set => SetProperty(ref _mergeDestPath, value); }
-    public PdfItemViewModel? SelectedMergeFile { get => _selectedMergeFile; set => SetProperty(ref _selectedMergeFile, value); }
+    public PdfItemViewModel? SelectedMergeFile
+    {
+        get => _selectedMergeFile;
+        set
+        {
+            if (SetProperty(ref _selectedMergeFile, value))
+            {
+                RemoveMergeFileCommand?.RaiseCanExecuteChanged();
+                MoveMergeUpCommand?.RaiseCanExecuteChanged();
+                MoveMergeDownCommand?.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
-    public string ExtractSourcePath { get => _extractSourcePath; set => SetProperty(ref _extractSourcePath, value); }
+    public string ExtractSourcePath
+    {
+        get => _extractSourcePath;
+        set
+        {
+            if (SetProperty(ref _extractSourcePath, value))
+            {
+                OnPropertyChanged(nameof(ExtractWatermarkVisibility));
+                OnPropertyChanged(nameof(ExtractFileInfoVisibility));
+                OnPropertyChanged(nameof(ExtractFileName));
+                OnPropertyChanged(nameof(ExtractFileSizeFormatted));
+                ClearExtractSourceCommand?.RaiseCanExecuteChanged();
+                ExecuteExtractCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility ExtractWatermarkVisibility => string.IsNullOrWhiteSpace(_extractSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility ExtractFileInfoVisibility => string.IsNullOrWhiteSpace(_extractSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string ExtractFileName => string.IsNullOrWhiteSpace(_extractSourcePath) ? string.Empty : Path.GetFileName(_extractSourcePath);
+    public string ExtractFileSizeFormatted => FormatFileSizeSafe(_extractSourcePath);
     public string ExtractDestPath { get => _extractDestPath; set => SetProperty(ref _extractDestPath, value); }
     public string ExtractPageRange { get => _extractPageRange; set => SetProperty(ref _extractPageRange, value); }
 
-    public string InsertSourcePath { get => _insertSourcePath; set => SetProperty(ref _insertSourcePath, value); }
+    public string InsertSourcePath
+    {
+        get => _insertSourcePath;
+        set
+        {
+            if (SetProperty(ref _insertSourcePath, value))
+            {
+                OnPropertyChanged(nameof(InsertWatermarkVisibility));
+                OnPropertyChanged(nameof(InsertFileInfoVisibility));
+                OnPropertyChanged(nameof(InsertFileName));
+                OnPropertyChanged(nameof(InsertFileSizeFormatted));
+                ClearInsertSourceCommand?.RaiseCanExecuteChanged();
+                ExecuteInsertCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility InsertWatermarkVisibility => string.IsNullOrWhiteSpace(_insertSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility InsertFileInfoVisibility => string.IsNullOrWhiteSpace(_insertSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string InsertFileName => string.IsNullOrWhiteSpace(_insertSourcePath) ? string.Empty : Path.GetFileName(_insertSourcePath);
+    public string InsertFileSizeFormatted => FormatFileSizeSafe(_insertSourcePath);
     public string InsertDestPath { get => _insertDestPath; set => SetProperty(ref _insertDestPath, value); }
     public int InsertAfterPage { get => _insertAfterPage; set => SetProperty(ref _insertAfterPage, value); }
 
-    public string RotateSourcePath { get => _rotateSourcePath; set => SetProperty(ref _rotateSourcePath, value); }
+    public string RotateSourcePath
+    {
+        get => _rotateSourcePath;
+        set
+        {
+            if (SetProperty(ref _rotateSourcePath, value))
+            {
+                OnPropertyChanged(nameof(RotateWatermarkVisibility));
+                OnPropertyChanged(nameof(RotateFileInfoVisibility));
+                OnPropertyChanged(nameof(RotateFileName));
+                OnPropertyChanged(nameof(RotateFileSizeFormatted));
+                ClearRotateSourceCommand?.RaiseCanExecuteChanged();
+                ExecuteRotateCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility RotateWatermarkVisibility => string.IsNullOrWhiteSpace(_rotateSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility RotateFileInfoVisibility => string.IsNullOrWhiteSpace(_rotateSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string RotateFileName => string.IsNullOrWhiteSpace(_rotateSourcePath) ? string.Empty : Path.GetFileName(_rotateSourcePath);
+    public string RotateFileSizeFormatted => FormatFileSizeSafe(_rotateSourcePath);
     public string RotateDestPath { get => _rotateDestPath; set => SetProperty(ref _rotateDestPath, value); }
     public int RotateAngle
     {
@@ -125,17 +200,89 @@ public class PdfToolsViewModel : ObservableObject
 
     public string EncryptDestDir { get => _encryptDestDir; set => SetProperty(ref _encryptDestDir, value); }
     public string EncryptPassword { get => _encryptPassword; set => SetProperty(ref _encryptPassword, value); }
-    public PdfItemViewModel? SelectedEncryptFile { get => _selectedEncryptFile; set => SetProperty(ref _selectedEncryptFile, value); }
+    public PdfItemViewModel? SelectedEncryptFile
+    {
+        get => _selectedEncryptFile;
+        set
+        {
+            if (SetProperty(ref _selectedEncryptFile, value))
+            {
+                RemoveEncryptFileCommand?.RaiseCanExecuteChanged();
+                MoveEncryptUpCommand?.RaiseCanExecuteChanged();
+                MoveEncryptDownCommand?.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
-    public string DecryptSourcePath { get => _decryptSourcePath; set => SetProperty(ref _decryptSourcePath, value); }
+    public string DecryptSourcePath
+    {
+        get => _decryptSourcePath;
+        set
+        {
+            if (SetProperty(ref _decryptSourcePath, value))
+            {
+                OnPropertyChanged(nameof(DecryptWatermarkVisibility));
+                OnPropertyChanged(nameof(DecryptFileInfoVisibility));
+                OnPropertyChanged(nameof(DecryptFileName));
+                OnPropertyChanged(nameof(DecryptFileSizeFormatted));
+                ClearDecryptSourceCommand?.RaiseCanExecuteChanged();
+                ExecuteDecryptCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility DecryptWatermarkVisibility => string.IsNullOrWhiteSpace(_decryptSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility DecryptFileInfoVisibility => string.IsNullOrWhiteSpace(_decryptSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string DecryptFileName => string.IsNullOrWhiteSpace(_decryptSourcePath) ? string.Empty : Path.GetFileName(_decryptSourcePath);
+    public string DecryptFileSizeFormatted => FormatFileSizeSafe(_decryptSourcePath);
     public string DecryptDestPath { get => _decryptDestPath; set => SetProperty(ref _decryptDestPath, value); }
     public string DecryptPassword { get => _decryptPassword; set => SetProperty(ref _decryptPassword, value); }
 
-    public string SplitSourcePath { get => _splitSourcePath; set => SetProperty(ref _splitSourcePath, value); }
+    public string SplitSourcePath
+    {
+        get => _splitSourcePath;
+        set
+        {
+            if (SetProperty(ref _splitSourcePath, value))
+            {
+                OnPropertyChanged(nameof(SplitWatermarkVisibility));
+                OnPropertyChanged(nameof(SplitFileInfoVisibility));
+                OnPropertyChanged(nameof(SplitFileName));
+                OnPropertyChanged(nameof(SplitFileSizeFormatted));
+                ClearSplitSourceCommand?.RaiseCanExecuteChanged();
+                ExecuteSplitCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility SplitWatermarkVisibility => string.IsNullOrWhiteSpace(_splitSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility SplitFileInfoVisibility => string.IsNullOrWhiteSpace(_splitSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string SplitFileName => string.IsNullOrWhiteSpace(_splitSourcePath) ? string.Empty : Path.GetFileName(_splitSourcePath);
+    public string SplitFileSizeFormatted => FormatFileSizeSafe(_splitSourcePath);
     public string SplitDestDir { get => _splitDestDir; set => SetProperty(ref _splitDestDir, value); }
     public int SplitPagesPerSplit { get => _splitPagesPerSplit; set => SetProperty(ref _splitPagesPerSplit, value); }
 
-    public string PdfToImagesSourcePath { get => _pdfToImagesSourcePath; set => SetProperty(ref _pdfToImagesSourcePath, value); }
+    public string PdfToImagesSourcePath
+    {
+        get => _pdfToImagesSourcePath;
+        set
+        {
+            if (SetProperty(ref _pdfToImagesSourcePath, value))
+            {
+                OnPropertyChanged(nameof(PdfToImagesWatermarkVisibility));
+                OnPropertyChanged(nameof(PdfToImagesFileInfoVisibility));
+                OnPropertyChanged(nameof(PdfToImagesFileName));
+                OnPropertyChanged(nameof(PdfToImagesFileSizeFormatted));
+                ClearPdfToImagesSourceCommand?.RaiseCanExecuteChanged();
+                ExecutePdfToImagesCommand?.RaiseCanExecuteChanged();
+                SyncSinglePdfSource(value);
+            }
+        }
+    }
+    public Visibility PdfToImagesWatermarkVisibility => string.IsNullOrWhiteSpace(_pdfToImagesSourcePath) ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PdfToImagesFileInfoVisibility => string.IsNullOrWhiteSpace(_pdfToImagesSourcePath) ? Visibility.Collapsed : Visibility.Visible;
+    public string PdfToImagesFileName => string.IsNullOrWhiteSpace(_pdfToImagesSourcePath) ? string.Empty : Path.GetFileName(_pdfToImagesSourcePath);
+    public string PdfToImagesFileSizeFormatted => FormatFileSizeSafe(_pdfToImagesSourcePath);
     public string PdfToImagesDestDir { get => _pdfToImagesDestDir; set => SetProperty(ref _pdfToImagesDestDir, value); }
     public string PdfToImagesFormat { get => _pdfToImagesFormat; set => SetProperty(ref _pdfToImagesFormat, value); }
     public int PdfToImagesDpi
@@ -158,7 +305,19 @@ public class PdfToolsViewModel : ObservableObject
     }
 
     public string ImagesToPdfDestPath { get => _imagesToPdfDestPath; set => SetProperty(ref _imagesToPdfDestPath, value); }
-    public PdfItemViewModel? SelectedImagesToPdfFile { get => _selectedImagesToPdfFile; set => SetProperty(ref _selectedImagesToPdfFile, value); }
+    public PdfItemViewModel? SelectedImagesToPdfFile
+    {
+        get => _selectedImagesToPdfFile;
+        set
+        {
+            if (SetProperty(ref _selectedImagesToPdfFile, value))
+            {
+                RemoveImageCommand?.RaiseCanExecuteChanged();
+                MoveImageUpCommand?.RaiseCanExecuteChanged();
+                MoveImageDownCommand?.RaiseCanExecuteChanged();
+            }
+        }
+    }
 
     public int GenLength
     {
@@ -191,16 +350,19 @@ public class PdfToolsViewModel : ObservableObject
 
     // Extract
     public RelayCommand BrowseExtractSourceCommand { get; }
+    public RelayCommand ClearExtractSourceCommand { get; }
     public RelayCommand BrowseExtractDestCommand { get; }
     public AsyncRelayCommand ExecuteExtractCommand { get; }
 
     // Insert
     public RelayCommand BrowseInsertSourceCommand { get; }
+    public RelayCommand ClearInsertSourceCommand { get; }
     public RelayCommand BrowseInsertDestCommand { get; }
     public AsyncRelayCommand ExecuteInsertCommand { get; }
 
     // Rotate
     public RelayCommand BrowseRotateSourceCommand { get; }
+    public RelayCommand ClearRotateSourceCommand { get; }
     public RelayCommand BrowseRotateDestCommand { get; }
     public AsyncRelayCommand ExecuteRotateCommand { get; }
 
@@ -215,16 +377,19 @@ public class PdfToolsViewModel : ObservableObject
 
     // Decrypt
     public RelayCommand BrowseDecryptSourceCommand { get; }
+    public RelayCommand ClearDecryptSourceCommand { get; }
     public RelayCommand BrowseDecryptDestCommand { get; }
     public AsyncRelayCommand ExecuteDecryptCommand { get; }
 
     // Split
     public RelayCommand BrowseSplitSourceCommand { get; }
+    public RelayCommand ClearSplitSourceCommand { get; }
     public RelayCommand BrowseSplitDestCommand { get; }
     public AsyncRelayCommand ExecuteSplitCommand { get; }
 
     // PDF to Images
     public RelayCommand BrowsePdfToImagesSourceCommand { get; }
+    public RelayCommand ClearPdfToImagesSourceCommand { get; }
     public RelayCommand BrowsePdfToImagesDestCommand { get; }
     public AsyncRelayCommand ExecutePdfToImagesCommand { get; }
 
@@ -261,74 +426,146 @@ public class PdfToolsViewModel : ObservableObject
 
         // Merge Commands
         AddMergeFilesCommand = new RelayCommand(AddMergeFiles);
-        RemoveMergeFileCommand = new RelayCommand(RemoveMergeFile);
-        MoveMergeUpCommand = new RelayCommand(MoveMergeUp);
-        MoveMergeDownCommand = new RelayCommand(MoveMergeDown);
-        ClearMergeCommand = new RelayCommand(() => MergeFiles.Clear());
+        RemoveMergeFileCommand = new RelayCommand(RemoveMergeFile, () => SelectedMergeFile != null);
+        MoveMergeUpCommand = new RelayCommand(MoveMergeUp, () => SelectedMergeFile != null);
+        MoveMergeDownCommand = new RelayCommand(MoveMergeDown, () => SelectedMergeFile != null);
+        ClearMergeCommand = new RelayCommand(() => MergeFiles.Clear(), () => MergeFiles.Count > 0);
         BrowseMergeDestCommand = new RelayCommand(BrowseMergeDest);
-        ExecuteMergeCommand = new AsyncRelayCommand(ExecuteMergeAsync);
+        ExecuteMergeCommand = new AsyncRelayCommand(ExecuteMergeAsync, () => MergeFiles.Count >= 2);
 
         // Extract Commands
         BrowseExtractSourceCommand = new RelayCommand(BrowseExtractSource);
+        ClearExtractSourceCommand = new RelayCommand(() => ExtractSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(ExtractSourcePath));
         BrowseExtractDestCommand = new RelayCommand(BrowseExtractDest);
-        ExecuteExtractCommand = new AsyncRelayCommand(ExecuteExtractAsync);
+        ExecuteExtractCommand = new AsyncRelayCommand(ExecuteExtractAsync, () => !string.IsNullOrWhiteSpace(ExtractSourcePath));
 
         // Insert Commands
         BrowseInsertSourceCommand = new RelayCommand(BrowseInsertSource);
+        ClearInsertSourceCommand = new RelayCommand(() => InsertSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(InsertSourcePath));
         BrowseInsertDestCommand = new RelayCommand(BrowseInsertDest);
-        ExecuteInsertCommand = new AsyncRelayCommand(ExecuteInsertAsync);
+        ExecuteInsertCommand = new AsyncRelayCommand(ExecuteInsertAsync, () => !string.IsNullOrWhiteSpace(InsertSourcePath));
 
         // Rotate Commands
         BrowseRotateSourceCommand = new RelayCommand(BrowseRotateSource);
+        ClearRotateSourceCommand = new RelayCommand(() => RotateSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(RotateSourcePath));
         BrowseRotateDestCommand = new RelayCommand(BrowseRotateDest);
-        ExecuteRotateCommand = new AsyncRelayCommand(ExecuteRotateAsync);
+        ExecuteRotateCommand = new AsyncRelayCommand(ExecuteRotateAsync, () => !string.IsNullOrWhiteSpace(RotateSourcePath));
 
         // Encrypt Commands
         AddEncryptFilesCommand = new RelayCommand(AddEncryptFiles);
-        RemoveEncryptFileCommand = new RelayCommand(RemoveEncryptFile);
-        MoveEncryptUpCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, -1));
-        MoveEncryptDownCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, 1));
-        ClearEncryptCommand = new RelayCommand(() => EncryptFiles.Clear());
+        RemoveEncryptFileCommand = new RelayCommand(RemoveEncryptFile, () => SelectedEncryptFile != null);
+        MoveEncryptUpCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, -1), () => SelectedEncryptFile != null);
+        MoveEncryptDownCommand = new RelayCommand(() => MoveItem(EncryptFiles, SelectedEncryptFile, 1), () => SelectedEncryptFile != null);
+        ClearEncryptCommand = new RelayCommand(() => EncryptFiles.Clear(), () => EncryptFiles.Count > 0);
         BrowseEncryptDestCommand = new RelayCommand(BrowseEncryptDest);
-        ExecuteEncryptCommand = new AsyncRelayCommand(ExecuteEncryptAsync);
+        ExecuteEncryptCommand = new AsyncRelayCommand(ExecuteEncryptAsync, () => EncryptFiles.Count > 0);
 
         // Decrypt Commands
         BrowseDecryptSourceCommand = new RelayCommand(BrowseDecryptSource);
+        ClearDecryptSourceCommand = new RelayCommand(() => DecryptSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(DecryptSourcePath));
         BrowseDecryptDestCommand = new RelayCommand(BrowseDecryptDest);
-        ExecuteDecryptCommand = new AsyncRelayCommand(ExecuteDecryptAsync);
+        ExecuteDecryptCommand = new AsyncRelayCommand(ExecuteDecryptAsync, () => !string.IsNullOrWhiteSpace(DecryptSourcePath));
 
         // Split Commands
         BrowseSplitSourceCommand = new RelayCommand(BrowseSplitSource);
+        ClearSplitSourceCommand = new RelayCommand(() => SplitSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(SplitSourcePath));
         BrowseSplitDestCommand = new RelayCommand(BrowseSplitDest);
-        ExecuteSplitCommand = new AsyncRelayCommand(ExecuteSplitAsync);
+        ExecuteSplitCommand = new AsyncRelayCommand(ExecuteSplitAsync, () => !string.IsNullOrWhiteSpace(SplitSourcePath));
 
         // PDF to Images Commands
         BrowsePdfToImagesSourceCommand = new RelayCommand(BrowsePdfToImagesSource);
+        ClearPdfToImagesSourceCommand = new RelayCommand(() => PdfToImagesSourcePath = string.Empty, () => !string.IsNullOrWhiteSpace(PdfToImagesSourcePath));
         BrowsePdfToImagesDestCommand = new RelayCommand(BrowsePdfToImagesDest);
-        ExecutePdfToImagesCommand = new AsyncRelayCommand(ExecutePdfToImagesAsync);
+        ExecutePdfToImagesCommand = new AsyncRelayCommand(ExecutePdfToImagesAsync, () => !string.IsNullOrWhiteSpace(PdfToImagesSourcePath));
 
         // Images to PDF Commands
         AddImagesCommand = new RelayCommand(AddImages);
-        RemoveImageCommand = new RelayCommand(RemoveImage);
-        MoveImageUpCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, -1));
-        MoveImageDownCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, 1));
-        ClearImagesCommand = new RelayCommand(() => ImagesToPdfFiles.Clear());
+        RemoveImageCommand = new RelayCommand(RemoveImage, () => SelectedImagesToPdfFile != null);
+        MoveImageUpCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, -1), () => SelectedImagesToPdfFile != null);
+        MoveImageDownCommand = new RelayCommand(() => MoveItem(ImagesToPdfFiles, SelectedImagesToPdfFile, 1), () => SelectedImagesToPdfFile != null);
+        ClearImagesCommand = new RelayCommand(() => ImagesToPdfFiles.Clear(), () => ImagesToPdfFiles.Count > 0);
         BrowseImagesDestCommand = new RelayCommand(BrowseImagesDest);
-        ExecuteImagesToPdfCommand = new AsyncRelayCommand(ExecuteImagesToPdfAsync);
+        ExecuteImagesToPdfCommand = new AsyncRelayCommand(ExecuteImagesToPdfAsync, () => ImagesToPdfFiles.Count > 0);
 
         // Password Generator Commands
         GeneratePasswordCommand = new RelayCommand(GeneratePassword);
         CopyPasswordCommand = new RelayCommand(CopyPassword);
         UseGeneratedPasswordCommand = new RelayCommand(UseGeneratedPassword);
 
-        MergeFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(MergeWatermarkVisibility));
-        EncryptFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(EncryptWatermarkVisibility));
-        ImagesToPdfFiles.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ImagesWatermarkVisibility));
+        MergeFiles.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(MergeWatermarkVisibility));
+            ClearMergeCommand.RaiseCanExecuteChanged();
+            ExecuteMergeCommand.RaiseCanExecuteChanged();
+        };
+        EncryptFiles.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(EncryptWatermarkVisibility));
+            ClearEncryptCommand.RaiseCanExecuteChanged();
+            ExecuteEncryptCommand.RaiseCanExecuteChanged();
+        };
+        ImagesToPdfFiles.CollectionChanged += (_, _) =>
+        {
+            OnPropertyChanged(nameof(ImagesWatermarkVisibility));
+            ClearImagesCommand.RaiseCanExecuteChanged();
+            ExecuteImagesToPdfCommand.RaiseCanExecuteChanged();
+        };
 
         GeneratePassword();
     }
 
     public void RefreshLocalization() => OnPropertyChanged(nameof(GenLengthText));
+
+    public void ClearAllFiles()
+    {
+        MergeFiles.Clear();
+        SelectedMergeFile = null;
+        EncryptFiles.Clear();
+        SelectedEncryptFile = null;
+        ImagesToPdfFiles.Clear();
+        SelectedImagesToPdfFile = null;
+        SyncSinglePdfSource(string.Empty);
+    }
+
+    private void SyncSinglePdfSource(string path)
+    {
+        if (_syncingSinglePdf) return;
+        _syncingSinglePdf = true;
+        try
+        {
+            ExtractSourcePath = path;
+            InsertSourcePath = path;
+            RotateSourcePath = path;
+            DecryptSourcePath = path;
+            SplitSourcePath = path;
+            PdfToImagesSourcePath = path;
+        }
+        finally
+        {
+            _syncingSinglePdf = false;
+        }
+    }
+
+    private static string FormatFileSizeSafe(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return string.Empty;
+            double len = new FileInfo(path).Length;
+            string[] units = ["B", "KB", "MB", "GB"];
+            int i = 0;
+            while (len >= 1024 && i < units.Length - 1)
+            {
+                len /= 1024;
+                i++;
+            }
+            return $"{len:0.#} {units[i]}";
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
 
     private static string L(string key, string fallback)
         => Application.Current?.TryFindResource(key) as string ?? fallback;

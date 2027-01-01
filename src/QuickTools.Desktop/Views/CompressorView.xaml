@@ -3,95 +3,96 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="{DynamicResource WindowBgBrush}"
              Foreground="{DynamicResource TextWhiteBrush}">
-    <Grid Margin="10">
+    <Grid Margin="24,20,24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- Header Panel -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,15">
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
             <TextBlock x:Name="TitleText"
                        Text="{DynamicResource CompTitle}"
-                       FontSize="24" FontWeight="Bold"
-                       Foreground="{DynamicResource AccentBrush}"/>
+                       FontSize="22" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextWhiteBrush}"/>
             <TextBlock x:Name="SubtitleText"
                        Text="{DynamicResource CompSubtitle}"
-                       FontSize="11" Margin="2,2,0,0"
+                       FontSize="12" Margin="0,3,0,0"
                        Foreground="{DynamicResource TextGreyBrush}"/>
         </StackPanel>
 
-        <!-- Workspace Split Grid (Left: List, Right: Options) -->
+        <!-- Workspace Split Grid (Row 0: Toolbar, Row 1: DropZone & Inspector aligned pixel-for-pixel) -->
         <Grid Grid.Row="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="15"/>
-                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="340"/>
             </Grid.ColumnDefinitions>
 
-            <!-- Left: Files Area -->
-            <Grid Grid.Column="0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="80"/>
-                </Grid.ColumnDefinitions>
+            <!-- Unified File Toolbar -->
+            <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="AddBtn"
+                        Style="{DynamicResource PrimaryActionButtonStyle}"
+                        Content="{DynamicResource AddFiles}"
+                        Command="{Binding AddFilesCommand}"
+                        Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="AddFolderBtn"
+                        Style="{DynamicResource NeutralButtonStyle}"
+                        Content="{DynamicResource AddFolder}"
+                        Command="{Binding AddFolderCommand}"
+                        Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="RemoveBtn"
+                        Style="{DynamicResource NeutralButtonStyle}"
+                        Content="{DynamicResource PdfMergeRemove}"
+                        Command="{Binding RemoveSelectedCommand}"
+                        Padding="12,6" Margin="0,0,6,0"/>
+                <Button x:Name="ClearBtn"
+                        Style="{DynamicResource DangerButtonStyle}"
+                        Content="{DynamicResource ClearList}"
+                        Command="{Binding ClearCommand}"
+                        Padding="12,6"/>
+            </StackPanel>
 
-                <!-- File Toolbar -->
-                <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" Margin="0,0,0,5">
-                    <Button x:Name="AddBtn"
-                            Style="{DynamicResource PrimaryActionButtonStyle}"
-                            Content="{DynamicResource AddFiles}"
-                            Command="{Binding AddFilesCommand}"
-                            Padding="12,6" Margin="0,0,5,0"/>
-                    <Button x:Name="AddFolderBtn"
-                            Style="{DynamicResource NeutralButtonStyle}"
-                            Content="{DynamicResource AddFolder}"
-                            Command="{Binding AddFolderCommand}"
-                            Padding="12,6" Margin="0,0,5,0"/>
-                    <Button x:Name="ClearBtn"
-                            Style="{DynamicResource DangerButtonStyle}"
-                            Content="{DynamicResource ClearList}"
-                            Command="{Binding ClearCommand}"
-                            Padding="12,6"/>
-                </StackPanel>
-
-                <!-- ListBox Wrapper with Drag & Drop Watermark -->
-                <Grid Grid.Row="1" Grid.Column="0" Margin="0,5,10,5">
+            <!-- Left: Rounded File Drop Area -->
+            <Border Grid.Row="1" Grid.Column="0"
+                    Background="{DynamicResource CardBgBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="8">
+                <Grid>
                     <ListBox x:Name="FileListBox"
                              ItemsSource="{Binding Files}"
                              SelectedItem="{Binding SelectedFile, Mode=TwoWay}"
                              AllowDrop="True"
-                             Background="{DynamicResource CardBgBrush}"
-                             BorderBrush="{DynamicResource BorderBrush}"
-                             BorderThickness="1"
+                             Background="Transparent"
+                             BorderThickness="0"
+                             Padding="4"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto"
                              DragOver="OnDragOverCheck"
                              Drop="OnFileListDrop">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Grid Margin="0,2,0,2">
+                                <Grid Margin="2,3">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="75"/>
-                                        <ColumnDefinition Width="15"/>
+                                        <ColumnDefinition Width="18"/>
                                         <ColumnDefinition Width="75"/>
                                         <ColumnDefinition Width="55"/>
                                         <ColumnDefinition Width="100"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding FileName}" ToolTip="{Binding FilePath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2"/>
-                                    <TextBlock Grid.Column="1" Text="{Binding OriginalSizeFormatted}" VerticalAlignment="Center" TextAlignment="Right" Margin="5,0"/>
+                                    <TextBlock Grid.Column="0" Text="{Binding FileName}" ToolTip="{Binding FilePath}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="2,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding OriginalSizeFormatted}" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource TextGreyBrush}" Margin="4,0"/>
                                     <TextBlock Grid.Column="2" Text="→" VerticalAlignment="Center" TextAlignment="Center" Foreground="{DynamicResource TextGreyBrush}"/>
-                                    <TextBlock Grid.Column="3" Text="{Binding ResultSizeFormatted}" VerticalAlignment="Center" TextAlignment="Right" Opacity="0.8" Margin="5,0"/>
-                                    <TextBlock Grid.Column="4" Text="{Binding SavedPercentFormatted}" VerticalAlignment="Center" TextAlignment="Right" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" Margin="5,0"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding ResultSizeFormatted}" VerticalAlignment="Center" TextAlignment="Right" Foreground="{DynamicResource TextGreyBrush}" Margin="4,0"/>
+                                    <TextBlock Grid.Column="4" Text="{Binding SavedPercentFormatted}" VerticalAlignment="Center" TextAlignment="Right" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="4,0"/>
                                     <Grid Grid.Column="5" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="10" FontWeight="Bold" Visibility="{Binding StatusVisibility}"/>
-                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Visibility="{Binding ProgressVisibility}" Height="10" Width="90"/>
+                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="11" FontWeight="SemiBold" Visibility="{Binding StatusVisibility}"/>
+                                        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" Visibility="{Binding ProgressVisibility}" Height="8" Width="90"/>
                                     </Grid>
                                 </Grid>
                             </DataTemplate>
@@ -100,47 +101,39 @@
                     <TextBlock x:Name="DragDropWatermark"
                                Text="{DynamicResource DragDropPrompt}"
                                Visibility="{Binding WatermarkVisibility}"
-                               FontSize="14" Opacity="0.4"
+                               FontSize="13" Opacity="0.6"
                                HorizontalAlignment="Center" VerticalAlignment="Center"
                                IsHitTestVisible="False"
                                Foreground="{DynamicResource TextGreyBrush}"/>
                 </Grid>
+            </Border>
 
-                <!-- Side Action (Remove) -->
-                <StackPanel Grid.Row="1" Grid.Column="1" VerticalAlignment="Top" Margin="5,5,5,0">
-                    <Button x:Name="RemoveBtn"
-                            Style="{DynamicResource DangerButtonStyle}"
-                            Content="{DynamicResource PdfMergeRemove}"
-                            Command="{Binding RemoveSelectedCommand}"
-                            Padding="8,6"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- Right: Settings & Progress -->
-            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <!-- Right: Inspector & Primary Action Card -->
+            <ScrollViewer Grid.Row="1" Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
                     <!-- Options Card -->
                     <Border Background="{DynamicResource CardBgBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="{DynamicResource CompHeaderOptions}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,8"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <TextBlock Text="{DynamicResource CompInfoLossless}"
-                                       TextWrapping="Wrap" FontSize="11" Opacity="0.7" Margin="0,0,0,6"
+                                       FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10"
                                        Foreground="{DynamicResource TextWhiteBrush}"/>
+                            <TextBlock Text="{DynamicResource CompInfoLossless}"
+                                       TextWrapping="Wrap" FontSize="11.5" Margin="0,0,0,10"
+                                       Foreground="{DynamicResource TextGreyBrush}"/>
                             <CheckBox x:Name="StripMetadataCheck"
-                                      IsChecked="{Binding StripMetadata, Mode=TwoWay}" Margin="0,6,0,4"
-                                      Content="{DynamicResource CompLabelStrip}"
-                                      Foreground="{DynamicResource TextWhiteBrush}"/>
+                                      IsChecked="{Binding StripMetadata, Mode=TwoWay}" Margin="0,2,0,10"
+                                      Foreground="{DynamicResource TextWhiteBrush}">
+                                <TextBlock Text="{DynamicResource CompLabelStrip}" TextWrapping="Wrap"/>
+                            </CheckBox>
                             <TextBlock x:Name="CompRatioLabel"
-                                       FontSize="11" Margin="0,8,0,2"
+                                       FontSize="11.5" Margin="0,2,0,4"
                                        Foreground="{DynamicResource TextWhiteBrush}"/>
                             <Slider x:Name="CompRatioSlider"
                                     Minimum="1" Maximum="100" Value="{Binding CompressionRatio, Mode=TwoWay}"
                                     IsSnapToTickEnabled="True" TickFrequency="1"
-                                    Margin="0,2,0,8"
+                                    Margin="0,2,0,2"
                                     ValueChanged="OnCompRatioSliderValueChanged"/>
                         </StackPanel>
                     </Border>
@@ -148,12 +141,12 @@
                     <!-- Destination Directory Card -->
                     <Border Background="{DynamicResource CardBgBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="14" Margin="0,0,0,10">
+                            BorderThickness="1" CornerRadius="8" Padding="16" Margin="0,0,0,12">
                         <StackPanel>
                             <TextBlock Text="{DynamicResource CompHeaderDest}"
-                                       FontSize="10" FontWeight="Bold" Margin="0,0,0,8"
-                                       Foreground="{DynamicResource AccentBrush}"/>
-                            <Grid Margin="0,5">
+                                       FontSize="12.5" FontWeight="SemiBold" Margin="0,0,0,10"
+                                       Foreground="{DynamicResource TextWhiteBrush}"/>
+                            <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
@@ -161,27 +154,44 @@
                                 <TextBox x:Name="DestDirTxt" Grid.Column="0"
                                          Style="{DynamicResource ModernTextBoxStyle}"
                                          Text="{Binding DestinationDir, Mode=TwoWay}"
-                                         Padding="6,4" VerticalAlignment="Center"/>
+                                         Padding="8,6" VerticalAlignment="Center"/>
                                 <Button Grid.Column="1"
                                         Style="{DynamicResource NeutralButtonStyle}"
                                         Content="{DynamicResource BrowseFolder}"
                                         Command="{Binding BrowseDestCommand}"
-                                        Padding="10,6" Margin="6,0,0,0"/>
+                                        Padding="12,6" Margin="6,0,0,0"/>
                             </Grid>
                         </StackPanel>
                     </Border>
 
-                    <!-- Overall Progress Card -->
+                    <!-- Action & Progress Card (Consistent with ImageConverterView) -->
                     <Border Background="{DynamicResource CardBgBrush}"
                             BorderBrush="{DynamicResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="8" Padding="14">
+                            BorderThickness="1" CornerRadius="8" Padding="16">
                         <StackPanel>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button x:Name="CompressBtn" Grid.Column="0"
+                                        Style="{DynamicResource PrimaryActionButtonStyle}"
+                                        Content="{DynamicResource CompBtn}"
+                                        Command="{Binding CompressCommand}"
+                                        Height="40" FontSize="13" FontWeight="SemiBold"/>
+                                <Button x:Name="CancelBtn" Grid.Column="1"
+                                        Style="{DynamicResource DangerButtonStyle}"
+                                        Content="{DynamicResource BtnCancel}"
+                                        Command="{Binding CancelCommand}"
+                                        Height="40" Padding="14,0" Margin="8,0,0,0"
+                                        Visibility="{Binding ProcessingVisibility}"/>
+                            </Grid>
                             <TextBlock x:Name="OverallText"
                                        Text="{Binding OverallText}"
-                                       FontSize="11" Margin="0,0,0,6"
+                                       FontSize="11.5" Margin="0,0,0,6"
                                        Foreground="{DynamicResource TextGreyBrush}"/>
                             <ProgressBar x:Name="OverallBar"
-                                         Height="10" Minimum="0" Maximum="100" Value="{Binding OverallProgress}"
+                                         Height="8" Minimum="0" Maximum="100" Value="{Binding OverallProgress}"
                                          Background="{DynamicResource InputBgBrush}"
                                          Foreground="{DynamicResource AccentBrush}"
                                          BorderBrush="{DynamicResource BorderBrush}"/>
@@ -189,25 +199,6 @@
                     </Border>
                 </StackPanel>
             </ScrollViewer>
-        </Grid>
-
-        <!-- Compress Action Button -->
-        <Grid Grid.Row="2" Margin="0,10,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="Auto"/>
-            </Grid.ColumnDefinitions>
-            <Button x:Name="CompressBtn" Grid.Column="0"
-                    Style="{DynamicResource PrimaryActionButtonStyle}"
-                    Content="{DynamicResource CompBtn}"
-                    Command="{Binding CompressCommand}"
-                    Height="45" FontSize="14" FontWeight="Bold"/>
-            <Button x:Name="CancelBtn" Grid.Column="1"
-                    Style="{DynamicResource DangerButtonStyle}"
-                    Content="{DynamicResource BtnCancel}"
-                    Command="{Binding CancelCommand}"
-                    Height="45" FontSize="14" FontWeight="Bold" Margin="10,0,0,0" Padding="20,0"
-                    Visibility="{Binding ProcessingVisibility}"/>
         </Grid>
     </Grid>
 </UserControl>

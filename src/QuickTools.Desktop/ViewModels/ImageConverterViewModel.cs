@@ -33,7 +33,7 @@ public class ImageConverterViewModel : ObservableObject
     private bool _saveToCustomDir;
     private string? _customDestDir;
     private double _overallProgress;
-    private string _overallText = "Overall Progress: Idle";
+    private string _overallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
     private bool _isProcessing;
     private bool _hasErrors;
     private string? _errorLogPath;
@@ -88,7 +88,7 @@ public class ImageConverterViewModel : ObservableObject
     }
 
     public string DisplayDestDir => SaveToSourceDir
-        ? "Save in source directory"
+        ? ThemeAndLocaleManager.GetString("SaveSource", "Save in source directory")
         : (_customDestDir ?? ThemeAndLocaleManager.DefaultOutputDir);
 
     public bool CanBrowseFolder => SaveToCustomDir && !_isProcessing;
@@ -137,7 +137,7 @@ public class ImageConverterViewModel : ObservableObject
         }
     }
 
-    public string FilesCountText => $"Files selected: {Files.Count}";
+    public string FilesCountText => string.Format(ThemeAndLocaleManager.GetString("SelectedCount", "Files selected: {0}"), Files.Count);
     public bool HasFiles => Files.Count > 0;
     public bool CanModify => !_isProcessing;
     public Visibility ProcessingVisibility => _isProcessing ? Visibility.Visible : Visibility.Collapsed;
@@ -156,6 +156,15 @@ public class ImageConverterViewModel : ObservableObject
     public ImageConverterViewModel(IImageService imageService)
     {
         _imageService = imageService ?? throw new ArgumentNullException(nameof(imageService));
+        ThemeAndLocaleManager.ResourceChanged += () =>
+        {
+            OnPropertyChanged(nameof(DisplayDestDir));
+            OnPropertyChanged(nameof(FilesCountText));
+            if (!_isProcessing && Files.Count == 0)
+            {
+                OverallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
+            }
+        };
 
         AddFilesCommand = new RelayCommand(AddFiles, () => !_isProcessing);
         AddFolderCommand = new RelayCommand(AddFolder, () => !_isProcessing);
@@ -217,7 +226,7 @@ public class ImageConverterViewModel : ObservableObject
     {
         Files.Clear();
         OverallProgress = 0;
-        OverallText = "Overall Progress: Idle";
+        OverallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
         HasErrors = false;
         _errorLogPath = null;
     }

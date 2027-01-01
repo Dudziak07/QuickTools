@@ -30,6 +30,19 @@ public static class ThemeAndLocaleManager
     public static string DefaultOutputDir { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
     public static bool IsLightTheme { get; private set; }
 
+    public static string GetString(string key, string fallback = "")
+    {
+        try
+        {
+            if (Application.Current?.TryFindResource(key) is string s && !string.IsNullOrEmpty(s))
+            {
+                return s;
+            }
+        }
+        catch { }
+        return fallback;
+    }
+
     public static event Action? ResourceChanged;
 
     public class AppSettingsModel

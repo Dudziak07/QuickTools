@@ -96,7 +96,8 @@
                     <TextBlock Text="QuickTools Desktop"
                                FontSize="11" FontWeight="Medium" HorizontalAlignment="Center"
                                Foreground="{DynamicResource TextGreyBrush}"/>
-                    <TextBlock Text="v1.1.0"
+                    <TextBlock x:Name="AppVersionText"
+                               Text=""
                                FontSize="10" HorizontalAlignment="Center" Margin="0,2,0,0"
                                Foreground="{DynamicResource TextGreyBrush}"/>
                 </StackPanel>

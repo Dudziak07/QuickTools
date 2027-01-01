@@ -29,6 +29,9 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        var version = typeof(MainWindow).Assembly.GetName().Version;
+        AppVersionText.Text = version is not null ? $"v{version.ToString(3)}" : "v1.2.1";
+
         _imageConverterView = new ImageConverterView();
         _pdfToolsView = new PdfToolsView();
         _compressorView = new CompressorView();
@@ -78,6 +81,22 @@ public partial class MainWindow : Window
 
     private void SwitchToView(string viewName)
     {
+        if (viewName != _currentView && viewName != "Settings" && _currentView != "Settings")
+        {
+            if (_currentView == "Compress" && !_compressorView.ViewModel.IsProcessing)
+            {
+                _compressorView.ViewModel.ClearFiles();
+            }
+            else if (_currentView == "Images" && !_imageConverterView.ViewModel.IsProcessing)
+            {
+                _imageConverterView.ViewModel.ClearFiles();
+            }
+            else if (_currentView == "PDF")
+            {
+                _pdfToolsView.ViewModel.ClearAllFiles();
+            }
+        }
+
         _currentView = viewName;
         if (viewName == "Images")
         {

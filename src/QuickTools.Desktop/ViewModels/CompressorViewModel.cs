@@ -53,7 +53,7 @@ public class CompressorViewModel : ObservableObject
     private int _compressionRatio = 50;
     private string _destinationDir = string.Empty;
     private double _overallProgress;
-    private string _overallText = "Overall Progress: Idle";
+    private string _overallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
     private bool _isProcessing;
     private CancellationTokenSource? _cts;
 
@@ -141,6 +141,13 @@ public class CompressorViewModel : ObservableObject
         _videoService = videoService ?? throw new ArgumentNullException(nameof(videoService));
 
         DestinationDir = ThemeAndLocaleManager.DefaultOutputDir;
+        ThemeAndLocaleManager.ResourceChanged += () =>
+        {
+            if (!_isProcessing && Files.Count == 0)
+            {
+                OverallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
+            }
+        };
 
         AddFilesCommand = new RelayCommand(AddFiles, () => !_isProcessing);
         AddFolderCommand = new RelayCommand(AddFolder, () => !_isProcessing);
@@ -209,7 +216,7 @@ public class CompressorViewModel : ObservableObject
         Files.Clear();
         SelectedFile = null;
         OverallProgress = 0;
-        OverallText = "Overall Progress: Idle";
+        OverallText = ThemeAndLocaleManager.GetString("OverallIdle", "Ready");
     }
 
     public void RemoveSelected()

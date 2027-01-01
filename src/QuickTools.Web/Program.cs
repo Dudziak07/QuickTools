@@ -101,7 +101,7 @@ TempFileManager.CleanupOrphanedFiles();
 app.MapGet("/api/health", ([FromServices] IVideoService videoService) => Results.Ok(new
 {
     status = "healthy",
-    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.2.0",
+    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.2.1",
     framework = ".NET 11",
     ffmpegAvailable = videoService.IsAvailable(),
     timestamp = DateTime.UtcNow

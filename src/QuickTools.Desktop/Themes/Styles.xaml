@@ -176,9 +176,8 @@
     <Style TargetType="TabItem" x:Key="ModernTabItemStyle">
         <Setter Property="Foreground" Value="{DynamicResource TextGreyBrush}"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="16,10"/>
+        <Setter Property="Padding" Value="0,10,20,10"/>
+        <Setter Property="Margin" Value="0,0,4,0"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -188,7 +187,12 @@
                             BorderBrush="Transparent"
                             BorderThickness="0,0,0,2"
                             Padding="{TemplateBinding Padding}">
-                        <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <ContentPresenter x:Name="headerPresenter"
+                                          ContentSource="Header"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center"
+                                          TextElement.FontSize="13"
+                                          TextElement.FontWeight="Medium"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
@@ -196,7 +200,7 @@
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
-                            <Setter Property="FontWeight" Value="Bold"/>
+                            <Setter TargetName="headerPresenter" Property="TextElement.FontWeight" Value="SemiBold"/>
                             <Setter TargetName="border" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -221,14 +225,15 @@
                         </Grid.RowDefinitions>
                         <!-- Tab Headers Strip -->
                         <Border Grid.Row="0"
-                                Background="{DynamicResource SidebarBgBrush}"
+                                Background="Transparent"
                                 BorderBrush="{DynamicResource BorderBrush}"
                                 BorderThickness="0,0,0,1"
-                                Padding="8,4,8,0">
+                                Padding="0">
                             <TabPanel IsItemsHost="True"/>
                         </Border>
                         <!-- Tab Body Content -->
                         <Border Grid.Row="1"
+                                TextElement.FontWeight="Normal"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}">

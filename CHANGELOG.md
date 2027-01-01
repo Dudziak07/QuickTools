@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] - 2027-01-01
+
+### Added
+- **Shared Single-File PDF & Auto-Clear**: Single-file PDF tools (`Extract`, `Split`, `Insert`, `Decrypt`, `PDF to Images`, `Rotate`) now share the active dropped/selected PDF across tabs; switching between main sidebar tools (`Compressor`, `Image Converter`, `PDF Tools`) automatically clears the previous tool's file list when idle.
+- **GitHub Social Preview**: Added a `1280×640` repository preview banner at `docs/social-preview.png`.
+
+### Changed
+- **Unified Desktop 2-Column Layout**: Standardized `CompressorView`, `ImageConverterView`, and all 9 `PdfToolsView` tabs to the same pixel-aligned workspace grid (left toolbar + rounded DropZone, right `340px` inspector ending with the primary action button), neutral typography, and a constrained `SettingsView` layout.
+- **Dynamic Assembly Version**: Footer in `QuickTools.Desktop` now reads the version dynamically from the assembly instead of a hardcoded string.
+
+### Fixed
+- **WPF Tab Font Inheritance & Clipping**: Scoped `TabItem` font weight to header text so child controls never inherit bold styling, wrapped long checkbox labels in `CompressorView` and `PdfToolsView`, and aligned the tab strip flush with the page title.
+- **Consistent PDF Command States**: Added `canExecute` predicates for multi-file and single-file PDF commands so empty-list buttons (`Clear All`, `Remove`, `Move Up/Down`, primary actions) are disabled consistently.
+- **Desktop Localization**: Localized remaining hardcoded English status strings (`OverallIdle`, `SaveSource`, `SelectedCount`) in `CompressorViewModel` and `ImageConverterViewModel`.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

@@ -26,6 +26,7 @@
     <sys:String x:Key="BtnCancel">Cancel</sys:String>
     <sys:String x:Key="OpenLog">Open Error Log</sys:String>
     <sys:String x:Key="ProgressIdle">Overall Progress: Idle</sys:String>
+    <sys:String x:Key="OverallIdle">Ready</sys:String>
     <sys:String x:Key="ProgressOverall">Overall Progress: {0}% ({1}/{2})</sys:String>
     <sys:String x:Key="ProgressCancelled">Operation cancelled by user</sys:String>
     <sys:String x:Key="StatusPending">Pending</sys:String>

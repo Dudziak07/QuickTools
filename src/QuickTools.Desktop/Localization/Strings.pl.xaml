@@ -26,6 +26,7 @@
     <sys:String x:Key="BtnCancel">Anuluj</sys:String>
     <sys:String x:Key="OpenLog">Otwórz dziennik błędów</sys:String>
     <sys:String x:Key="ProgressIdle">Postęp całkowity: Oczekiwanie</sys:String>
+    <sys:String x:Key="OverallIdle">Gotowy</sys:String>
     <sys:String x:Key="ProgressOverall">Postęp całkowity: {0}% ({1}/{2})</sys:String>
     <sys:String x:Key="ProgressCancelled">Operacja została anulowana</sys:String>
     <sys:String x:Key="StatusPending">Oczekuje</sys:String>
