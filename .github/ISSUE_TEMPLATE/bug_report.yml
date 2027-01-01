@@ -11,7 +11,7 @@ body:
     attributes:
       label: Environment
       description: OS version, .NET SDK version, Desktop or Web mode
-      placeholder: e.g. Windows 11 23H2 / Docker Ubuntu 24.04, .NET 10.0.403
+      placeholder: e.g. Windows 11 23H2 / Docker Ubuntu 24.04, .NET 11.0.101
     validations:
       required: true
   - type: textarea

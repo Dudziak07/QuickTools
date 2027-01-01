@@ -5,7 +5,7 @@ Thank you for your interest in contributing to QuickTools!
 ## Development Setup
 
 ### Prerequisites
-- [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
+- [.NET 11.0 SDK](https://dotnet.microsoft.com/download)
 - [Node.js](https://nodejs.org/) (v24 LTS or v26) and [pnpm](https://pnpm.io/)
 - Windows 10/11 (for WPF Desktop application) or Linux / macOS / Docker (for Core and Web server)
 

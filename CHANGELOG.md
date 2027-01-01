@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - Unreleased
+
+### Added
+- **Dual Desktop Release Artifacts**: GitHub Releases now ship both **Standalone** (`QuickTools-win-x64.exe` / `.zip`, self-contained with .NET 11) and **Framework-Dependent** (`QuickTools-win-x64-framework-dependent.exe` / `.zip`, smaller download for systems with .NET 11 Desktop Runtime installed), both included in `SHA256SUMS.txt`.
+- **Single-File WPF on .NET 11**: Switched to `IncludeAllContentForSelfExtract=true` for `.NET 11` WPF IJW mixed-mode assembly compatibility (`DirectWriteForwarder.dll`). Standard CoreCLR JIT is used after benchmarks showed faster cold/warm startup and smaller binaries than ReadyToRun.
+
+### Changed
+- **Upgraded to .NET 11 & C# 15**: Updated all projects, tests, Docker images (`sdk:11.0` / `aspnet:11.0`), GitHub Actions workflows, and Dependabot rules to `.NET 11` and `11.0.1` Microsoft packages (keeping `PdfSharp 6.2.4` MIT and `Magick.NET-Q8-AnyCPU 15.1.2` Apache-2.0).
+- **Performance & Language Optimizations**: Switched static extension lookup tables to `FrozenSet<string>`, removed unnecessary `.ToLowerInvariant()` allocations in `FileCompressionService`, and adopted C# 15 collection expression arguments (`[with(...)]`) for pre-sized collections in `ImageService` and `QuickTools.Web`.
+
+### Fixed
+- **PDF Stream Warnings**: Replaced obsolete `TryUnfilter()` calls with `TryUncompress()` in `PdfService.cs` to achieve zero compiler warnings.
+
 ## [1.1.0] - 2026-12-27
 
 ### Added

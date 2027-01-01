@@ -11,9 +11,9 @@ permissions:
 
 jobs:
   publish-desktop:
-    name: Build & Publish Desktop Executable
+    name: Build & Publish Desktop Executables
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
       - name: Checkout repository
@@ -22,33 +22,44 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
-      - name: Publish Desktop Single-File EXE
+      - name: Publish Desktop Single-File EXEs (Standalone & Framework-Dependent)
         shell: pwsh
         run: |
-          dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./dist/desktop
-          
-          # Rename for release clarity
-          Move-Item ./dist/desktop/QuickTools.exe ./dist/desktop/QuickTools-win-x64.exe
-          
-          # Create zip archive
-          Compress-Archive -Path ./dist/desktop/QuickTools-win-x64.exe -DestinationPath ./dist/QuickTools-win-x64.zip
+          New-Item -ItemType Directory -Force -Path ./dist/desktop | Out-Null
 
-          # Generate SHA256 checksums
-          $exeHash = (Get-FileHash ./dist/desktop/QuickTools-win-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
-          $zipHash = (Get-FileHash ./dist/QuickTools-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          @(
-            "$exeHash  QuickTools-win-x64.exe"
-            "$zipHash  QuickTools-win-x64.zip"
-          ) | Set-Content -Path ./dist/desktop/SHA256SUMS.txt -Encoding ascii
+          # 1. Standalone (Self-Contained, no runtime required)
+          dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o ./dist/desktop-standalone
+          Move-Item ./dist/desktop-standalone/QuickTools.exe ./dist/desktop/QuickTools-win-x64.exe
+          Compress-Archive -Path ./dist/desktop/QuickTools-win-x64.exe -DestinationPath ./dist/desktop/QuickTools-win-x64.zip
+
+          # 2. Framework-Dependent (uses system's .NET 11 Desktop Runtime)
+          dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true -o ./dist/desktop-fd
+          Move-Item ./dist/desktop-fd/QuickTools.exe ./dist/desktop/QuickTools-win-x64-framework-dependent.exe
+          Compress-Archive -Path ./dist/desktop/QuickTools-win-x64-framework-dependent.exe -DestinationPath ./dist/desktop/QuickTools-win-x64-framework-dependent.zip
+
+          # Generate SHA256 checksums for all Desktop artifacts
+          $files = @(
+            "QuickTools-win-x64.exe"
+            "QuickTools-win-x64.zip"
+            "QuickTools-win-x64-framework-dependent.exe"
+            "QuickTools-win-x64-framework-dependent.zip"
+          )
+          $checksums = foreach ($file in $files) {
+            $hash = (Get-FileHash "./dist/desktop/$file" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $file"
+          }
+          $checksums | Set-Content -Path ./dist/desktop/SHA256SUMS.txt -Encoding ascii
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           files: |
             ./dist/desktop/QuickTools-win-x64.exe
-            ./dist/QuickTools-win-x64.zip
+            ./dist/desktop/QuickTools-win-x64.zip
+            ./dist/desktop/QuickTools-win-x64-framework-dependent.exe
+            ./dist/desktop/QuickTools-win-x64-framework-dependent.zip
             ./dist/desktop/SHA256SUMS.txt
           body_path: .github/RELEASE_TEMPLATE.md
           generate_release_notes: true

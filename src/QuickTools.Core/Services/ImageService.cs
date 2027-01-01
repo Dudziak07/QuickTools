@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using ImageMagick;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -15,10 +16,10 @@ public class ImageService : IImageService
     private readonly ILogger<ImageService> _logger;
     private readonly int _maxDegreeOfParallelism;
 
-    private static readonly HashSet<string> Extensions = new(StringComparer.OrdinalIgnoreCase)
+    private static readonly FrozenSet<string> Extensions = new[]
     {
         ".jpg", ".jpeg", ".png", ".webp", ".heic", ".bmp", ".tiff", ".tif", ".gif", ".ico", ".tga"
-    };
+    }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     public IReadOnlySet<string> SupportedExtensions => Extensions;
 
@@ -58,9 +59,8 @@ public class ImageService : IImageService
             CancellationToken = cancellationToken
         };
 
-        Directory.CreateDirectory(destinationDir);
         string targetExtension = GetExtensionForFormat(targetFormat);
-        var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> usedPaths = [with(sourceFiles.Count, StringComparer.OrdinalIgnoreCase)];
         var pathLock = new Lock();
 
         await Parallel.ForEachAsync(sourceFiles, options, async (filePath, ct) =>

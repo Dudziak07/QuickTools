@@ -49,7 +49,7 @@ jobs:
         run: docker build -t quicktools:ci .
 
   build-and-test:
-    name: Build & Test (.NET 10 & React)
+    name: Build & Test (.NET 11 & React)
     runs-on: windows-latest
     timeout-minutes: 15
     needs: [security]
@@ -63,7 +63,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v6

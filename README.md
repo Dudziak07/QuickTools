@@ -1,7 +1,7 @@
 # QuickTools — High-Performance Offline Multi-Tool Box
 
 [![CI](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml/badge.svg)](https://github.com/Dudziak07/QuickTools/actions/workflows/ci.yml)
-[![.NET Version](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![.NET Version](https://img.shields.io/badge/.NET-11.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
 [![React Version](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.1-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![Vite](https://img.shields.io/badge/Vite-8.4-646CFF?logo=vite)](https://vite.dev/)
@@ -10,7 +10,7 @@
 [![License: Source-Available](https://img.shields.io/badge/License-Source--Available-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20(Docker)-lightgrey)]()
 
-**QuickTools** is a high-performance, privacy-first desktop utility and self-hosted web service written in modern **C# (.NET 10)** with **React 19**. It combines bulk multi-threaded image format conversion, low-level PDF manipulation, and multi-format lossless file compression into a unified, zero-telemetry tool.
+**QuickTools** is a high-performance, privacy-first desktop utility and self-hosted web service written in modern **C# (.NET 11)** with **React 19**. It combines bulk multi-threaded image format conversion, low-level PDF manipulation, and multi-format lossless file compression into a unified, zero-telemetry tool.
 
 All file processing happens **100% locally on your machine or home server** — no cloud uploads, no subscriptions, no file size limitations.
 
@@ -86,13 +86,13 @@ QuickTools is architected as a modular system with two distinct user interfaces 
 ```text
 QuickTools/
 ├── src/
-│   ├── QuickTools.Core/           # Pure decoupled domain library (.NET 10)
+│   ├── QuickTools.Core/           # Pure decoupled domain library (.NET 11)
 │   │   ├── Abstractions/          # IPdfService, IImageService, IFileCompressionService, IVideoService
 │   │   ├── Services/              # Engine implementations (PdfService, ImageService, etc.)
 │   │   ├── Models/                # CompressionResult, CompressionOptions, PdfRotationAngle
 │   │   └── Extensions/            # ServiceCollectionExtensions (AddQuickToolsCore)
 │   │
-│   ├── QuickTools.Desktop/        # Windows WPF Desktop Application (.NET 10)
+│   ├── QuickTools.Desktop/        # Windows WPF Desktop Application (.NET 11)
 │   │   ├── App.xaml / App.xaml.cs # WPF Application Lifecycle & Dependency Injection
 │   │   ├── MainWindow.xaml / .cs  # Declarative XAML navigation shell and layout
 │   │   ├── Common/                # ObservableObject, RelayCommand, AsyncRelayCommand
@@ -173,7 +173,9 @@ Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN
 
 ## 📦 Downloads & Updates
 
-* **Windows Desktop**: Pre-built standalone executables (`QuickTools-win-x64.exe` and `.zip`) are published on the [GitHub Releases](https://github.com/Dudziak07/QuickTools/releases) page.
+* **Windows Desktop**: Pre-built single-file executables are published on the [GitHub Releases](https://github.com/Dudziak07/QuickTools/releases) page in two editions:
+  * **Standalone (Recommended)**: `QuickTools-win-x64.exe` / `.zip` — self-contained with .NET 11 included, no installation required.
+  * **Framework-Dependent**: `QuickTools-win-x64-framework-dependent.exe` / `.zip` — ~6x smaller download for systems that already have the [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) installed.
 * **Integrity Verification**: Each release includes `SHA256SUMS.txt` so you can verify downloaded binaries with `Get-FileHash .\QuickTools-win-x64.exe -Algorithm SHA256`.
 * **Checking for Updates**: QuickTools runs completely offline with zero telemetry; check the Releases page periodically for new versions and changelog notes.
 
@@ -182,7 +184,7 @@ Open your browser at `http://<your-server-ip>:8080` (or access via your home VPN
 ## 💻 Building from Source
 
 ### Prerequisites
-* [.NET 10.0 SDK](https://dotnet.microsoft.com/download)
+* [.NET 11.0 SDK](https://dotnet.microsoft.com/download)
 * [Node.js](https://nodejs.org/) (v24 LTS or v26) and [pnpm](https://pnpm.io/) (v10+)
 * Windows 10/11 (for WPF Desktop application)
 
@@ -206,10 +208,14 @@ cd ../../..
 
 ### Publish Desktop Single-File Executable
 ```powershell
-dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+# Standalone (includes .NET 11 runtime)
+dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
+
+# Framework-Dependent (smaller, uses system .NET 11 Desktop Runtime)
+dotnet publish src/QuickTools.Desktop/QuickTools.Desktop.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true
 ```
 The ready-to-use executable will be placed in:
-`src/QuickTools.Desktop/bin/Release/net10.0-windows/win-x64/publish/QuickTools.exe`
+`src/QuickTools.Desktop/bin/Release/net11.0-windows/win-x64/publish/QuickTools.exe`
 
 ---
 

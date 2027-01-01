@@ -101,8 +101,8 @@ TempFileManager.CleanupOrphanedFiles();
 app.MapGet("/api/health", ([FromServices] IVideoService videoService) => Results.Ok(new
 {
     status = "healthy",
-    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.1.0",
-    framework = ".NET 10",
+    version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "1.2.0",
+    framework = ".NET 11",
     ffmpegAvailable = videoService.IsAvailable(),
     timestamp = DateTime.UtcNow
 }));
@@ -146,7 +146,7 @@ app.MapPost("/api/compress", async (
         var result = await compressionService.CompressAsync(tempInput, tempOutput, options, cancellationToken: ct);
 
         string downloadName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_compressed{ext}";
-        return CreateFileResponse(new[] { (tempOutput, downloadName) }, destinationDir, $"{downloadName}.zip");
+        return CreateFileResponse([(tempOutput, downloadName)], destinationDir, $"{downloadName}.zip");
     }
     finally
     {
@@ -175,7 +175,7 @@ app.MapPost("/api/compress/batch", async (
         StripMetadata = stripMetadata ?? true
     };
 
-    var tempInputs = new List<(string TempInput, string TempOutput, string FileName)>();
+    List<(string TempInput, string TempOutput, string FileName)> tempInputs = [with(files.Count)];
 
     try
     {
@@ -200,7 +200,7 @@ app.MapPost("/api/compress/batch", async (
             return Results.BadRequest(new { error = "None of the uploaded files are supported for compression." });
         }
 
-        var compressedItems = new List<(string FilePath, string EntryName)>();
+        List<(string FilePath, string EntryName)> compressedItems = [with(tempInputs.Count)];
         foreach (var (tempIn, tempOut, originalName) in tempInputs)
         {
             await compressionService.CompressAsync(tempIn, tempOut, options, cancellationToken: ct);
@@ -257,7 +257,7 @@ app.MapPost("/api/convert", async (
         }
 
         await imageService.ConvertBatchAsync(
-            new[] { tempInput },
+            [tempInput],
             tempDir,
             format,
             cancellationToken: ct);
@@ -271,7 +271,7 @@ app.MapPost("/api/convert", async (
         string outputFile = convertedFiles[0];
         string downloadName = Path.GetFileName(outputFile);
 
-        return CreateFileResponse(new[] { (outputFile, downloadName) }, destinationDir, $"{downloadName}.zip");
+        return CreateFileResponse([(outputFile, downloadName)], destinationDir, $"{downloadName}.zip");
     }
     finally
     {
@@ -301,7 +301,7 @@ app.MapPost("/api/convert/batch", async (
         return Results.BadRequest(new { error = $"Target format '{targetFormat}' is invalid." });
     }
 
-    var tempInputs = new List<string>();
+    List<string> tempInputs = [with(files.Count)];
     string tempDir = Path.Combine(TempFileManager.GetTempDirectory(), $"img_batch_{Guid.NewGuid():N}");
     Directory.CreateDirectory(tempDir);
 
@@ -358,7 +358,7 @@ app.MapPost("/api/pdf/merge", async (
         return Results.BadRequest(new { error = "At least two PDF files are required for merging." });
     }
 
-    var tempInputs = new List<string>();
+    List<string> tempInputs = [with(files.Count)];
     string tempOutput = TempFileManager.CreateTempFilePath(".pdf");
 
     try
@@ -375,7 +375,7 @@ app.MapPost("/api/pdf/merge", async (
 
         await pdfService.MergeAsync(tempInputs, tempOutput, ct);
 
-        return CreateFileResponse(new[] { (tempOutput, "merged_document.pdf") }, destinationDir, "merged_document.zip", "application/pdf");
+        return CreateFileResponse([(tempOutput, "merged_document.pdf")], destinationDir, "merged_document.zip", "application/pdf");
     }
     finally
     {
@@ -415,7 +415,7 @@ app.MapPost("/api/pdf/extract", async (
         await pdfService.ExtractPagesAsync(tempInput, tempOutput, pageRange, ct);
 
         string downloadName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_extracted.pdf";
-        return CreateFileResponse(new[] { (tempOutput, downloadName) }, destinationDir, $"{downloadName}.zip", "application/pdf");
+        return CreateFileResponse([(tempOutput, downloadName)], destinationDir, $"{downloadName}.zip", "application/pdf");
     }
     finally
     {
@@ -455,7 +455,7 @@ app.MapPost("/api/pdf/insert", async (
         await pdfService.InsertBlankPageAsync(tempInput, tempOutput, afterPage.Value, ct);
 
         string downloadName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_modified.pdf";
-        return CreateFileResponse(new[] { (tempOutput, downloadName) }, destinationDir, $"{downloadName}.zip", "application/pdf");
+        return CreateFileResponse([(tempOutput, downloadName)], destinationDir, $"{downloadName}.zip", "application/pdf");
     }
     finally
     {
@@ -496,7 +496,7 @@ app.MapPost("/api/pdf/rotate", async (
         await pdfService.RotatePagesAsync(tempInput, tempOutput, (PdfRotationAngle)angle.Value, pageRange ?? "all", ct);
 
         string downloadName = $"{Path.GetFileNameWithoutExtension(file.FileName)}_rotated.pdf";
-        return CreateFileResponse(new[] { (tempOutput, downloadName) }, destinationDir, $"{downloadName}.zip", "application/pdf");
+        return CreateFileResponse([(tempOutput, downloadName)], destinationDir, $"{downloadName}.zip", "application/pdf");
     }
     finally
     {
@@ -523,7 +523,7 @@ app.MapPost("/api/pdf/encrypt", async (
         return Results.BadRequest(new { error = "Password cannot be empty." });
     }
 
-    var tempFiles = new List<(string InPath, string OutPath, string OriginalName)>();
+    List<(string InPath, string OutPath, string OriginalName)> tempFiles = [with(files.Count)];
 
     try
     {
@@ -586,7 +586,7 @@ app.MapPost("/api/pdf/decrypt", async (
         return Results.BadRequest(new { error = "Password cannot be empty." });
     }
 
-    var tempFiles = new List<(string InPath, string OutPath, string OriginalName)>();
+    List<(string InPath, string OutPath, string OriginalName)> tempFiles = [with(files.Count)];
 
     try
     {
@@ -754,7 +754,7 @@ app.MapPost("/api/pdf/images-to-pdf", async (
         return Results.BadRequest(new { error = "At least one image file is required." });
     }
 
-    var tempInputs = new List<string>();
+    List<string> tempInputs = [with(files.Count)];
     string tempOutput = TempFileManager.CreateTempFilePath(".pdf");
 
     try
@@ -772,7 +772,7 @@ app.MapPost("/api/pdf/images-to-pdf", async (
 
         await pdfService.ConvertImagesToPdfAsync(tempInputs, tempOutput, ct);
 
-        return CreateFileResponse(new[] { (tempOutput, "images_converted.pdf") }, destinationDir, "images_converted.zip", "application/pdf");
+        return CreateFileResponse([(tempOutput, "images_converted.pdf")], destinationDir, "images_converted.zip", "application/pdf");
     }
     finally
     {
@@ -810,7 +810,7 @@ app.MapFallback(async context =>
             </head>
             <body>
                 <h1>⚡ QuickTools Web Service</h1>
-                <p>Minimal API is running successfully on .NET 10.</p>
+                <p>Minimal API is running successfully on .NET 11.</p>
                 <div class="card">
                     <h3>Frontend Build Notice</h3>
                     <p>The React web client has not been built yet.</p>
@@ -872,7 +872,7 @@ public static class EndpointResponseHelper
             try
             {
                 Directory.CreateDirectory(destinationDir);
-                var saved = new List<string>();
+                List<string> saved = [with(items.Count)];
                 foreach (var (filePath, fileName) in items)
                 {
                     string safeFileName = Path.GetFileName(fileName);
